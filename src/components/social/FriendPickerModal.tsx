@@ -56,11 +56,11 @@ export function FriendPickerModal({ item, onClose, lang }: Props) {
         <motion.div
           initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
           transition={{ type: 'spring', damping: 22, stiffness: 300 }}
-          className="w-full max-w-sm bg-[#022C22] border border-white/10 rounded-3xl overflow-hidden shadow-2xl"
+          className="w-full max-w-sm bg-ink border border-white/10 rounded-3xl overflow-hidden shadow-lg"
         >
           <div className="flex items-center justify-between px-5 pt-5 pb-3">
             <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <Send size={16} className="text-[#FCD34D]" />
+              <Send size={16} className="text-gold" />
               {labels.title}
             </h3>
             <button onClick={onClose} className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/50">
@@ -70,13 +70,13 @@ export function FriendPickerModal({ item, onClose, lang }: Props) {
 
           <div className="px-3 pb-4 max-h-72 overflow-y-auto space-y-1.5">
             {!enabled || !user ? (
-              <p className="text-center text-sm text-[#A7F3D0]/60 py-8">{labels.signIn}</p>
+              <p className="text-center text-sm text-sage/60 py-8">{labels.signIn}</p>
             ) : loading ? (
-              <div className="flex justify-center py-8"><Loader2 size={22} className="animate-spin text-[#FCD34D]" /></div>
+              <div className="flex justify-center py-8"><Loader2 size={22} className="animate-spin text-gold" /></div>
             ) : friends.length === 0 ? (
               <div className="text-center py-8 space-y-2">
                 <Users size={28} className="mx-auto text-white/20" />
-                <p className="text-sm text-[#A7F3D0]/50">{labels.noFriends}</p>
+                <p className="text-sm text-sage/50">{labels.noFriends}</p>
               </div>
             ) : (
               friends.map(f => {
@@ -95,9 +95,9 @@ export function FriendPickerModal({ item, onClose, lang }: Props) {
                       : <div className="w-9 h-9 rounded-xl bg-emerald-700 grid place-items-center font-bold text-white shrink-0 text-sm">{name.slice(0, 1).toUpperCase()}</div>}
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-white text-sm truncate">{name}</p>
-                      <p className="text-[11px] text-[#A7F3D0]/50 font-mono">@{f.profile.username}</p>
+                      <p className="text-[11px] text-sage/50 tabular-nums">@{f.profile.username}</p>
                     </div>
-                    <span className={`shrink-0 w-8 h-8 rounded-xl grid place-items-center transition-all ${isSent ? 'bg-emerald-500 text-white' : 'bg-[#059669]/20 text-emerald-300'}`}>
+                    <span className={`shrink-0 w-8 h-8 rounded-xl grid place-items-center transition-all ${isSent ? 'bg-emerald-500 text-white' : 'bg-accent/20 text-emerald-300'}`}>
                       {isSending ? <Loader2 size={14} className="animate-spin" /> : isSent ? <Check size={14} /> : <Send size={13} />}
                     </span>
                   </button>

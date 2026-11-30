@@ -111,7 +111,8 @@ export default async function handler(req: any, res: any) {
   const hash = await digestHash(subscription.endpoint);
   // Prefer an existing Supabase record; fall back to the legacy Edge Config one
   // so dedup state (fired[]) survives the migration.
-  const existing = (await sbGet(`${STATE_PREFIX}sub_${hash}.json`)) || (await ecReadItem(`sub_${hash}`));
+  const [sbExisting, ecExisting] = await Promise.all([sbGet(`${STATE_PREFIX}sub_${hash}.json`), ecReadItem(`sub_${hash}`)]);
+  const existing = sbExisting || ecExisting;
 
   const record = {
     subscription,

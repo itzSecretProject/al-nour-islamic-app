@@ -93,16 +93,16 @@ export function MemorizeScreen({ onClose }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 bg-[#011410]/95 backdrop-blur-xl overflow-y-auto app-scroll text-[#F3F4F6]"
+      className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl overflow-y-auto app-scroll text-fg"
     >
       <div className="max-w-lg mx-auto px-5 pt-safe pb-12">
         {/* Header */}
         <div className="flex items-center justify-between mb-4 pt-2">
           <div className="flex items-center gap-2.5">
-            <Brain size={22} className="text-[#FCD34D]" />
-            <h1 className="text-xl font-bold text-[#FCD34D]">{t.title}</h1>
+            <Brain size={22} className="text-gold" />
+            <h1 className="text-xl font-bold text-gold">{t.title}</h1>
           </div>
-          <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-white transition-colors">
+          <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-white transition-colors">
             <X size={18} />
           </button>
         </div>
@@ -118,13 +118,13 @@ export function MemorizeScreen({ onClose }: Props) {
                 transition={{ duration: 0.7 }}
               />
             </svg>
-            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-white">{pct}%</div>
+            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white">{pct}%</div>
           </div>
           <div>
-            <p className="text-2xl font-black text-white tabular-nums leading-none">
-              {count}<span className="text-sm text-[#A7F3D0]/50 font-bold"> / {total}</span>
+            <p className="text-2xl font-bold text-white tabular-nums leading-none">
+              {count}<span className="text-sm text-sage/50 font-bold"> / {total}</span>
             </p>
-            <p className="text-[10px] text-[#A7F3D0]/70 uppercase tracking-widest font-bold mt-1">{t.memorized}</p>
+            <p className="text-xs text-sage/70 font-bold mt-1">{t.memorized}</p>
           </div>
         </div>
 
@@ -135,7 +135,7 @@ export function MemorizeScreen({ onClose }: Props) {
               key={m}
               onClick={() => setMode(m)}
               className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                mode === m ? 'bg-[#059669] text-white shadow' : 'text-[#A7F3D0]/60 hover:text-white'
+                mode === m ? 'bg-accent text-white shadow' : 'text-sage/60 hover:text-white'
               }`}
             >
               {m === 'library' ? <GraduationCap size={14} /> : <Sparkles size={14} />}
@@ -176,7 +176,7 @@ function FilterPills({ filter, setFilter, t }: { filter: Filter; setFilter: (f: 
           key={it.id}
           onClick={() => setFilter(it.id)}
           className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
-            filter === it.id ? 'bg-[#FCD34D] text-[#022C22]' : 'bg-white/5 border border-white/10 text-[#A7F3D0] hover:text-white'
+            filter === it.id ? 'bg-gold text-ink' : 'bg-white/5 border border-white/10 text-sage hover:text-white'
           }`}
         >
           {it.label}
@@ -208,13 +208,13 @@ function LibraryView({
             <div
               key={dua.id}
               className={`flex items-center gap-3 p-4 rounded-2xl border transition-all ${
-                mem ? 'bg-[#059669]/10 border-[#059669]/30' : 'bg-white/[0.03] border-white/10'
+                mem ? 'bg-accent/10 border-accent/30' : 'bg-white/[0.03] border-white/10'
               }`}
             >
               <button
                 onClick={() => toggle(dua.id)}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-90 ${
-                  mem ? 'bg-[#059669] text-white' : 'bg-white/5 border border-white/15 text-[#A7F3D0]'
+                  mem ? 'bg-accent text-white' : 'bg-white/5 border border-white/15 text-sage'
                 }`}
               >
                 {mem ? <Check size={18} strokeWidth={3} /> : <Star size={16} />}
@@ -223,14 +223,14 @@ function LibraryView({
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-bold text-white text-sm truncate">{dua.title}</h4>
                   {rec && (
-                    <span className="text-[8px] font-black bg-[#FCD34D]/15 text-[#FCD34D] border border-[#FCD34D]/30 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                    <span className="text-[11px] font-bold bg-gold/15 text-gold border border-gold/30 px-1.5 py-0.5 rounded">
                       {t.recommended}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#A7F3D0]/70 italic truncate mt-0.5">{dua.transliteration}</p>
+                <p className="text-[11px] text-sage/70 italic truncate mt-0.5">{dua.transliteration}</p>
               </div>
-              <span className="font-arabic text-[#FCD34D]/80 text-base shrink-0" dir="rtl">
+              <span className="font-arabic text-gold/80 text-base shrink-0" dir="rtl">
                 {dua.arabic.length > 18 ? dua.arabic.slice(0, 16) + '…' : dua.arabic}
               </span>
             </div>
@@ -264,17 +264,17 @@ function QuizView({
   };
 
   if (duas.length === 0) {
-    return <p className="text-center text-sm text-[#A7F3D0]/60 py-16 px-6 leading-relaxed">{t.emptyQuiz}</p>;
+    return <p className="text-center text-sm text-sage/60 py-16 px-6 leading-relaxed">{t.emptyQuiz}</p>;
   }
 
   if (!started) {
     return (
       <div className="text-center py-12">
-        <Sparkles size={40} className="text-[#FCD34D] mx-auto mb-4" />
-        <p className="text-sm text-[#A7F3D0]/80 leading-relaxed mb-6 px-4">{t.hint}</p>
+        <Sparkles size={40} className="text-gold mx-auto mb-4" />
+        <p className="text-sm text-sage/80 leading-relaxed mb-6 px-4">{t.hint}</p>
         <button
           onClick={restart}
-          className="bg-[#059669] hover:bg-[#047857] text-white font-bold text-sm py-3 px-8 rounded-2xl shadow-lg active:scale-95 transition-all"
+          className="bg-accent hover:bg-accent-deep text-white font-bold text-sm py-3 px-8 rounded-2xl shadow-lg active:scale-95 transition-all"
         >
           {t.startQuiz}
         </button>
@@ -285,10 +285,10 @@ function QuizView({
   if (idx >= deck.length) {
     return (
       <div className="text-center py-12">
-        <Trophy size={48} className="text-[#FCD34D] mx-auto mb-4" />
+        <Trophy size={48} className="text-gold mx-auto mb-4" />
         <h3 className="text-lg font-bold text-white mb-1">{t.finished}</h3>
-        <p className="text-sm text-[#A7F3D0]/80 mb-6">
-          <span className="text-[#FCD34D] font-black text-xl">{learned}</span> {t.learnedThis}
+        <p className="text-sm text-sage/80 mb-6">
+          <span className="text-gold font-bold text-xl">{learned}</span> {t.learnedThis}
         </p>
         <button
           onClick={restart}
@@ -315,9 +315,9 @@ function QuizView({
       {/* Progress bar */}
       <div className="flex items-center gap-3 mb-5">
         <div className="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <motion.div className="h-full bg-[#FCD34D]" animate={{ width: `${(idx / deck.length) * 100}%` }} />
+          <motion.div className="h-full bg-gold" animate={{ width: `${(idx / deck.length) * 100}%` }} />
         </div>
-        <span className="text-[10px] font-mono text-[#A7F3D0]/60 tabular-nums">{idx + 1} {t.progress} {deck.length}</span>
+        <span className="text-xs tabular-nums text-sage/60 tabular-nums">{idx + 1} {t.progress} {deck.length}</span>
       </div>
 
       <AnimatePresence mode="wait">
@@ -328,23 +328,23 @@ function QuizView({
           exit={{ opacity: 0, x: -30 }}
           className="bg-white/[0.03] border border-white/10 rounded-3xl p-6 shadow-xl min-h-[280px] flex flex-col"
         >
-          <h3 className="font-bold text-[#FCD34D] text-base mb-3">{dua.title}</h3>
+          <h3 className="font-bold text-gold text-base mb-3">{dua.title}</h3>
           <div className="bg-black/25 rounded-2xl px-4 py-3.5 border border-white/5 mb-4">
-            <p className="text-sm text-[#A7F3D0] leading-relaxed">"{dua.translation}"</p>
+            <p className="text-sm text-sage leading-relaxed">"{dua.translation}"</p>
           </div>
 
           <AnimatePresence mode="wait">
             {revealed ? (
               <motion.div key="rev" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex-1 space-y-3">
                 <p className="text-2xl font-arabic text-white text-right leading-loose" dir="rtl">{dua.arabic}</p>
-                <p className="text-sm italic text-[#FCD34D]/90 leading-relaxed">{dua.transliteration}</p>
-                <p className="text-[9px] font-bold text-[#A7F3D0]/40 uppercase tracking-widest">{dua.reference}</p>
+                <p className="text-sm italic text-gold/90 leading-relaxed">{dua.transliteration}</p>
+                <p className="text-[11px] font-bold text-sage/40">{dua.reference}</p>
               </motion.div>
             ) : (
               <div className="flex-1 flex items-center justify-center">
                 <button
                   onClick={() => setRevealed(true)}
-                  className="bg-[#FCD34D]/10 border border-[#FCD34D]/30 text-[#FCD34D] font-bold text-sm py-3 px-7 rounded-2xl flex items-center gap-2 active:scale-95 transition-all"
+                  className="bg-gold/10 border border-gold/30 text-gold font-bold text-sm py-3 px-7 rounded-2xl flex items-center gap-2 active:scale-95 transition-all"
                 >
                   <Eye size={16} /> {t.reveal}
                 </button>
@@ -356,13 +356,13 @@ function QuizView({
             <div className="flex gap-3 mt-5">
               <button
                 onClick={() => advance(false)}
-                className="flex-1 bg-white/5 border border-white/10 text-[#A7F3D0] hover:text-white font-bold text-xs py-3 rounded-2xl active:scale-95 transition-all"
+                className="flex-1 bg-white/5 border border-white/10 text-sage hover:text-white font-bold text-xs py-3 rounded-2xl active:scale-95 transition-all"
               >
                 {t.practice}
               </button>
               <button
                 onClick={() => advance(true)}
-                className="flex-1 bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs py-3 rounded-2xl active:scale-95 transition-all"
+                className="flex-1 bg-accent hover:bg-accent-deep text-white font-bold text-xs py-3 rounded-2xl active:scale-95 transition-all"
               >
                 {t.know}
               </button>

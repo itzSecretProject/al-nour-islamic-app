@@ -371,14 +371,12 @@ export function usePushNotifications() {
         const nextYear = nextDate.getFullYear();
         const nextMonth = nextDate.getMonth() + 1;
 
-        // Load current month (from cache or API)
-        let curData = getMonthCache(curYear, curMonth);
-        if (!curData.length) curData = await fetchAndCacheMonth(curYear, curMonth);
-        if (cancelled) return;
-
-        // Load next month (from cache or API) — ensures end-of-month coverage
-        let nxtData = getMonthCache(nextYear, nextMonth);
-        if (!nxtData.length) nxtData = await fetchAndCacheMonth(nextYear, nextMonth);
+        // Current + next month (cache or API, in parallel) — ensures end-of-month coverage
+        const cached = [getMonthCache(curYear, curMonth), getMonthCache(nextYear, nextMonth)];
+        const [curData, nxtData] = await Promise.all([
+          cached[0].length ? cached[0] : fetchAndCacheMonth(curYear, curMonth),
+          cached[1].length ? cached[1] : fetchAndCacheMonth(nextYear, nextMonth),
+        ]);
         if (cancelled) return;
 
         const schedule = buildSchedule([...curData, ...nxtData], settings, lang);

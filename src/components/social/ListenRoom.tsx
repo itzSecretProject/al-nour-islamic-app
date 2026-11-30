@@ -81,7 +81,7 @@ export function ListenRoom({ roomCode, onLeave }: Props) {
           <Radio size={16} className={connected ? 'text-emerald-400' : 'text-white/30'} />
           <div>
             <p className="text-sm font-bold text-white">Escuchar juntos</p>
-            <p className="text-[10px] text-[#A7F3D0]/60 font-mono">Sala {roomCode.slice(0, 6).toUpperCase()}</p>
+            <p className="text-xs text-sage/60 tabular-nums">Sala {roomCode.slice(0, 6).toUpperCase()}</p>
           </div>
         </div>
         <button onClick={onLeave} className="p-2 bg-white/5 border border-white/10 rounded-full hover:bg-white/10">
@@ -91,15 +91,15 @@ export function ListenRoom({ roomCode, onLeave }: Props) {
 
       {/* Presence */}
       <div className="flex items-center gap-2 mb-4">
-        <Users size={14} className="text-[#A7F3D0]/60" />
+        <Users size={14} className="text-sage/60" />
         <div className="flex -space-x-2">
           {members.slice(0, 6).map(m => (
             m.avatar
-              ? <img key={m.id} src={m.avatar} alt={m.name} className="w-7 h-7 rounded-full border-2 border-[#022C22] object-cover" />
-              : <div key={m.id} className="w-7 h-7 rounded-full border-2 border-[#022C22] bg-emerald-600 grid place-items-center text-[10px] font-bold text-white">{m.name.slice(0, 1).toUpperCase()}</div>
+              ? <img key={m.id} src={m.avatar} alt={m.name} className="w-7 h-7 rounded-full border-2 border-ink object-cover" />
+              : <div key={m.id} className="w-7 h-7 rounded-full border-2 border-ink bg-emerald-600 grid place-items-center text-xs font-bold text-white">{m.name.slice(0, 1).toUpperCase()}</div>
           ))}
         </div>
-        <span className="text-[11px] text-[#A7F3D0]/60">{members.length} escuchando</span>
+        <span className="text-[11px] text-sage/60">{members.length} escuchando</span>
       </div>
 
       {/* Surah selector */}
@@ -109,7 +109,7 @@ export function ListenRoom({ roomCode, onLeave }: Props) {
             key={s}
             onClick={() => changeSurah(s)}
             className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all ${
-              s === surah ? 'bg-[#059669] text-white' : 'bg-white/5 text-[#A7F3D0]/70 hover:bg-white/10'
+              s === surah ? 'bg-accent text-white' : 'bg-white/5 text-sage/70 hover:bg-white/10'
             }`}
           >
             {SURAH_NAMES[s] || `Surah ${s}`}
@@ -131,11 +131,11 @@ export function ListenRoom({ roomCode, onLeave }: Props) {
         <button onClick={restart} className="p-3 bg-white/5 border border-white/10 rounded-full hover:bg-white/10 text-white">
           <SkipBack size={18} />
         </button>
-        <button onClick={toggle} className="p-4 bg-[#FCD34D] text-[#022C22] rounded-full hover:bg-amber-300 transition-colors shadow-lg">
+        <button onClick={toggle} className="p-4 bg-gold text-ink rounded-full hover:bg-amber-300 transition-colors shadow-lg">
           {playing ? <Pause size={22} /> : <Play size={22} />}
         </button>
       </div>
-      <p className="text-center text-[10px] text-[#A7F3D0]/50 mt-3">
+      <p className="text-center text-xs text-sage/50 mt-3">
         {SURAH_NAMES[surah] || `Surah ${surah}`} · {RECITER === 'ar.alafasy' ? 'Mishary Alafasy' : RECITER}
       </p>
     </div>

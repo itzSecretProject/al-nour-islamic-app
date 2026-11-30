@@ -23,14 +23,14 @@ export function LoadingScreen({ message }: { message?: string }) {
     : 'Preparing Prayer Times...';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#022C22]/90 backdrop-blur-xl animate-fade-in">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink/90 backdrop-blur-xl animate-fade-in">
       {/* Background radial glow */}
       <div className="absolute w-[280px] h-[280px] bg-emerald-500/10 rounded-full blur-[90px] -z-10" />
 
       {/* Pulse Logo container */}
       <div className="relative w-24 h-24 mb-6 flex items-center justify-center">
         {/* Soft glowing ring */}
-        <div className="absolute inset-0 rounded-full border border-[#FCD34D]/20 animate-ping opacity-60" style={{ animationDuration: '3s' }} />
+        <div className="absolute inset-0 rounded-full border border-gold/20 animate-ping opacity-60" style={{ animationDuration: '3s' }} />
         
         <img 
           src={logoSrc} 
@@ -40,15 +40,15 @@ export function LoadingScreen({ message }: { message?: string }) {
       </div>
 
       {/* Title */}
-      <h2 className="text-xl font-bold text-[#FCD34D] tracking-wide mb-3 drop-shadow-md font-sans">
+      <h2 className="text-xl font-bold text-gold mb-3 drop-shadow-md font-sans">
         Al Nour
       </h2>
 
       {/* Spinning Ring */}
-      <div className="w-7 h-7 rounded-full border-[2.5px] border-white/5 border-t-[#FCD34D] animate-spin mb-4" />
+      <div className="w-7 h-7 rounded-full border-[2.5px] border-white/5 border-t-gold animate-spin mb-4" />
 
       {/* Subtitle / Custom Message */}
-      <p className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-semibold animate-pulse px-6 text-center leading-normal">
+      <p className="text-xs text-sage font-semibold animate-pulse px-6 text-center leading-normal">
         {message || defaultMessage}
       </p>
     </div>

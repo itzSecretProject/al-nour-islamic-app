@@ -794,9 +794,9 @@ export function LearnPrayerScreen({ onClose }: Props) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-40 bg-[#022C22] text-[#F3F4F6] flex flex-col"
+      className="fixed inset-0 z-40 bg-ink text-fg flex flex-col"
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-[#022C22] to-[#011410] -z-10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ink to-canvas -z-10 pointer-events-none" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-emerald-500/10 rounded-full blur-[100px] -z-10 pointer-events-none" />
 
       {/* ── Fixed top area ── */}
@@ -807,8 +807,8 @@ export function LearnPrayerScreen({ onClose }: Props) {
             <ChevronLeft size={20} className={isRTL ? 'rotate-180' : ''} />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-[#FCD34D] tracking-tight">{t.title}</h1>
-            <p className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-semibold opacity-75 mt-0.5">{t.subtitle}</p>
+            <h1 className="text-xl font-bold text-gold tracking-tight">{t.title}</h1>
+            <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">{t.subtitle}</p>
           </div>
         </div>
 
@@ -819,7 +819,7 @@ export function LearnPrayerScreen({ onClose }: Props) {
               key={tb.id}
               onClick={() => switchTab(tb.id)}
               className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
-                tab === tb.id ? 'bg-[#059669] text-white shadow-md' : 'text-[#A7F3D0]/60 hover:text-white'
+                tab === tb.id ? 'bg-accent text-white shadow-md' : 'text-sage/60 hover:text-white'
               }`}
             >
               {tb.icon}
@@ -836,7 +836,7 @@ export function LearnPrayerScreen({ onClose }: Props) {
                 key={idx}
                 onClick={() => setI(idx)}
                 aria-label={`${t.step} ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all ${idx === i ? 'w-6 bg-[#FCD34D]' : idx < i ? 'w-1.5 bg-emerald-400/60' : 'w-1.5 bg-white/15'}`}
+                className={`h-1.5 rounded-full transition-all ${idx === i ? 'w-6 bg-gold' : idx < i ? 'w-1.5 bg-emerald-400/60' : 'w-1.5 bg-white/15'}`}
               />
             ))}
           </div>
@@ -859,23 +859,23 @@ export function LearnPrayerScreen({ onClose }: Props) {
                 className="flex flex-col gap-4 pb-6"
               >
                 {DAILY_PRAYERS.map((prayer) => (
-                  <div key={prayer.id} className="bg-white/[0.03] border border-white/10 rounded-[2rem] p-5 flex flex-col gap-3">
+                  <div key={prayer.id} className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 flex flex-col gap-3">
                     {/* Prayer header */}
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-[#FCD34D] text-2xl font-bold" style={{ fontFamily: 'serif' }} dir="rtl">{prayer.arabic}</p>
-                        <p className="text-white font-bold text-sm mt-0.5">{prayer.translit} · <span className="text-[#A7F3D0]/70 font-normal">{pick(prayer.name, lang)}</span></p>
-                        <p className="text-[10px] text-white/40 mt-0.5">{pick(prayer.time, lang)}</p>
+                        <p className="text-gold text-2xl font-bold" style={{ fontFamily: 'serif' }} dir="rtl">{prayer.arabic}</p>
+                        <p className="text-white font-bold text-sm mt-0.5">{prayer.translit} · <span className="text-sage/70 font-normal">{pick(prayer.name, lang)}</span></p>
+                        <p className="text-xs text-white/40 mt-0.5">{pick(prayer.time, lang)}</p>
                       </div>
                       {/* Rakat blocks summary */}
                       <div className="flex flex-col gap-1 items-end">
                         {prayer.blocks.map((b, bi) => (
-                          <div key={bi} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-bold ${
+                          <div key={bi} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold ${
                             b.type === 'fard' ? 'bg-emerald-500/20 text-emerald-300' :
                             b.type === 'witr' ? 'bg-purple-500/20 text-purple-300' :
                             'bg-white/8 text-white/50'
                           }`}>
-                            <span className="text-sm font-black">{b.count}</span>
+                            <span className="text-sm font-bold">{b.count}</span>
                             <span>{t[b.type]}</span>
                           </div>
                         ))}
@@ -885,7 +885,7 @@ export function LearnPrayerScreen({ onClose }: Props) {
                     {/* Recitation info */}
                     <div className="flex flex-wrap gap-1.5">
                       {prayer.blocks.filter(b => b.type === 'fard').map((b, bi) => (
-                        <span key={bi} className="text-[9px] px-2 py-0.5 rounded-full border border-white/10 text-white/50">
+                        <span key={bi} className="text-[11px] px-2 py-0.5 rounded-full border border-white/10 text-white/50">
                           {b.recitation === 'aloud' ? `${t.fard}: ${t.aloud}` :
                            b.recitation === 'mixed' ? `${t.fard}: ${t.aloud} (R1–2) · ${t.silent} (R3+)` :
                            `${t.fard}: ${t.silent}`}
@@ -895,21 +895,21 @@ export function LearnPrayerScreen({ onClose }: Props) {
 
                     {/* Rakat structure */}
                     <div className="bg-black/20 border border-white/8 rounded-2xl p-3.5">
-                      <p className="text-[9px] uppercase tracking-widest text-[#FCD34D]/60 font-bold mb-2">
+                      <p className="text-[11px] text-gold/60 font-bold mb-2">
                         {pick({ en: 'Rakat structure', es: 'Estructura de raka\'as', ar: 'بنية الركعات' }, lang)}
                       </p>
-                      <p className="text-xs text-[#A7F3D0]/80 leading-relaxed">{pick(prayer.rakatStructure, lang)}</p>
+                      <p className="text-xs text-sage/80 leading-relaxed">{pick(prayer.rakatStructure, lang)}</p>
                     </div>
 
                     {/* After Fatiha note */}
-                    <div className="bg-[#FCD34D]/[0.04] border border-[#FCD34D]/15 rounded-2xl p-3">
-                      <p className="text-[9px] uppercase tracking-widest text-[#FCD34D]/60 font-bold mb-1.5">
+                    <div className="bg-gold/[0.04] border border-gold/15 rounded-2xl p-3">
+                      <p className="text-[11px] text-gold/60 font-bold mb-1.5">
                         {pick({ en: 'What to recite', es: 'Qué recitar', ar: 'ماذا تقرأ' }, lang)}
                       </p>
-                      <p className="text-[10px] text-white/60 mb-2">{t.reciteAfterFatiha}</p>
+                      <p className="text-xs text-white/60 mb-2">{t.reciteAfterFatiha}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {prayer.surahs.map((s) => (
-                          <span key={s.name} className="text-[10px] px-2 py-0.5 rounded-full bg-[#FCD34D]/10 border border-[#FCD34D]/20 text-[#FCD34D]/80 font-medium">
+                          <span key={s.name} className="text-xs px-2 py-0.5 rounded-full bg-gold/10 border border-gold/20 text-gold/80 font-medium">
                             {s.number}. {s.name}
                           </span>
                         ))}
@@ -919,13 +919,13 @@ export function LearnPrayerScreen({ onClose }: Props) {
                 ))}
 
                 {/* General recitation tip */}
-                <div className="bg-black/25 border border-white/8 rounded-[2rem] p-5">
-                  <p className="text-[9px] uppercase tracking-widest text-[#A7F3D0]/50 font-bold mb-2 flex items-center gap-1.5">
+                <div className="bg-black/25 border border-white/8 rounded-3xl p-5">
+                  <p className="text-[11px] text-sage/50 font-bold mb-2 flex items-center gap-1.5">
                     <Sparkles size={10} />
                     {pick({ en: 'Key rule for 3–4 rakat prayers', es: 'Regla clave para oraciones de 3–4 raka\'as', ar: 'قاعدة مهمة في صلوات 3-4 ركعات' }, lang)}
                   </p>
-                  <p className="text-xs text-[#A7F3D0]/75 leading-relaxed">{t.onlyFatiha}</p>
-                  <p className="text-[10px] text-white/40 mt-2 leading-relaxed">
+                  <p className="text-xs text-sage/75 leading-relaxed">{t.onlyFatiha}</p>
+                  <p className="text-xs text-white/40 mt-2 leading-relaxed">
                     {pick({ en: 'In Rakats 3 & 4 (Dhuhr/Asr/Isha) or Rakat 3 of Maghrib, recite Al-Fatiha only — no extra surah. The extra surah is only in Rakats 1 & 2.', es: 'En las raka\'as 3 y 4 (Dhuhr/Asr/Isha) o la raka\'a 3 del Maghrib, recita solo Al-Fatiha — sin sura adicional. La sura extra es solo en las raka\'as 1 y 2.', ar: 'في الركعتين 3 و4 (الظهر/العصر/العشاء) أو الركعة 3 من المغرب، اقرأ الفاتحة فقط دون سورة. السورة الإضافية في الركعتين 1 و2 فقط.' }, lang)}
                   </p>
                 </div>
@@ -942,29 +942,29 @@ export function LearnPrayerScreen({ onClose }: Props) {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: isRTL ? 24 : -24 }}
                 transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-white/[0.03] border border-white/10 rounded-[2rem] p-5 shadow-lg flex flex-col"
+                className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 shadow-lg flex flex-col"
               >
                 {/* Figure */}
                 <div className="mx-auto w-32 h-32 mb-3 p-3 rounded-3xl bg-emerald-500/[0.06] border border-emerald-500/15 shrink-0">
                   <Figure kind={step.fig} />
                 </div>
 
-                <span className="text-[10px] font-mono text-[#A7F3D0]/50 uppercase tracking-widest text-center">
+                <span className="text-xs tabular-nums text-sage/50 text-center">
                   {t.step} {i + 1} {t.of} {steps.length}
                 </span>
                 <h2 className="text-base font-bold text-white text-center mt-1 mb-2">{pick(step.title, lang)}</h2>
-                <p className="text-sm text-[#A7F3D0]/85 leading-relaxed text-center font-light">{pick(step.instruction, lang)}</p>
+                <p className="text-sm text-sage/85 leading-relaxed text-center font-light">{pick(step.instruction, lang)}</p>
 
                 {step.arabic && (
                   <div className="mt-4 bg-black/20 border border-white/10 rounded-2xl p-4 text-center">
-                    <p className="text-[9px] uppercase tracking-widest text-[#FCD34D]/70 font-bold mb-2 flex items-center justify-center gap-1.5">
+                    <p className="text-[11px] text-gold/70 font-bold mb-2 flex items-center justify-center gap-1.5">
                       <Sparkles size={11} /> {t.say}
                     </p>
                     <p dir="rtl" className="text-lg text-white leading-loose font-semibold" style={{ fontFamily: 'serif' }}>{step.arabic}</p>
-                    {step.translit && <p className="text-xs text-[#A7F3D0]/70 italic mt-2 leading-relaxed">{step.translit}</p>}
+                    {step.translit && <p className="text-xs text-sage/70 italic mt-2 leading-relaxed">{step.translit}</p>}
                     {step.meaning && (
                       <p className="text-xs text-white/60 mt-2 leading-relaxed">
-                        <span className="text-[#FCD34D]/60">{t.meaning}: </span>{pick(step.meaning, lang)}
+                        <span className="text-gold/60">{t.meaning}: </span>{pick(step.meaning, lang)}
                       </p>
                     )}
                   </div>
@@ -977,7 +977,7 @@ export function LearnPrayerScreen({ onClose }: Props) {
 
       {/* ── Fixed bottom nav — only for step tabs ── */}
       {isStepTab && (
-      <div className="flex-none px-5 pt-3 pb-8 bg-gradient-to-t from-[#011410] to-transparent">
+      <div className="flex-none px-5 pt-3 pb-8 bg-gradient-to-t from-canvas to-transparent">
         <div className="flex items-center gap-3 max-w-md mx-auto">
           <button
             onClick={() => setI((v) => Math.max(0, v - 1))}
@@ -989,14 +989,14 @@ export function LearnPrayerScreen({ onClose }: Props) {
           {isLast ? (
             <button
               onClick={() => setI(0)}
-              className="flex-1 py-3.5 rounded-2xl bg-[#059669] text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-colors shadow-md"
+              className="flex-1 py-3.5 rounded-2xl bg-accent text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-colors shadow-md"
             >
               {t.start}
             </button>
           ) : (
             <button
               onClick={() => setI((v) => Math.min(steps.length - 1, v + 1))}
-              className="flex-1 py-3.5 rounded-2xl bg-[#059669] text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-colors shadow-md"
+              className="flex-1 py-3.5 rounded-2xl bg-accent text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-emerald-600 transition-colors shadow-md"
             >
               {t.next} <ChevronRight size={16} className={isRTL ? 'rotate-180' : ''} />
             </button>

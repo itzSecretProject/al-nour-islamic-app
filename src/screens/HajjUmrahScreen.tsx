@@ -909,9 +909,9 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
   const selectedStep = steps.find(s => s.id === selectedStepId) || steps[0];
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#022C22] text-[#F3F4F6] overflow-y-auto px-5 pt-12 pb-12 flex flex-col justify-start">
+    <div className="fixed inset-0 z-40 bg-ink text-fg overflow-y-auto px-5 pt-12 pb-12 flex flex-col justify-start">
       {/* Background gradients */}
-      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-[#022C22] to-[#011410] -z-10" />
+      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-ink to-canvas -z-10" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-emerald-500/10 rounded-full blur-[100px] -z-10" />
 
       {/* Header */}
@@ -923,10 +923,10 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
           <ChevronLeft size={20} />
         </button>
         <div>
-          <h1 className="text-xl font-bold text-[#FCD34D] tracking-tight">
+          <h1 className="text-xl font-bold text-gold tracking-tight">
             {t.title}
           </h1>
-          <p className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-semibold opacity-75 mt-0.5">
+          <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">
             {t.subtitle}
           </p>
         </div>
@@ -938,8 +938,8 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
           onClick={() => setActiveTab('umrah')}
           className={`flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
             activeTab === 'umrah'
-              ? 'bg-[#059669] text-white shadow-md'
-              : 'text-[#A7F3D0]/60 hover:text-white'
+              ? 'bg-accent text-white shadow-md'
+              : 'text-sage/60 hover:text-white'
           }`}
         >
           <Compass size={14} />
@@ -949,8 +949,8 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
           onClick={() => setActiveTab('hajj')}
           className={`flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
             activeTab === 'hajj'
-              ? 'bg-[#059669] text-white shadow-md'
-              : 'text-[#A7F3D0]/60 hover:text-white'
+              ? 'bg-accent text-white shadow-md'
+              : 'text-sage/60 hover:text-white'
           }`}
         >
           <Award size={14} />
@@ -960,12 +960,12 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
 
       {/* Overview Intro Banner */}
       <div className="bg-white/[0.03] border border-white/10 p-4 rounded-3xl mb-6 text-left flex gap-3.5 items-start max-w-xl mx-auto shadow-sm">
-        <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-[#FCD34D] rounded-2xl shrink-0 mt-0.5">
+        <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 text-gold rounded-2xl shrink-0 mt-0.5">
           <BookOpen size={16} />
         </div>
         <div>
-          <h4 className="text-xs font-bold text-[#FCD34D] uppercase tracking-wider mb-1">{t.introTitle}</h4>
-          <p className="text-[11px] text-[#A7F3D0]/80 leading-relaxed font-light">
+          <h4 className="text-xs font-bold text-gold mb-1">{t.introTitle}</h4>
+          <p className="text-[11px] text-sage/80 leading-relaxed font-light">
             {t.introDesc}
           </p>
         </div>
@@ -985,7 +985,7 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
                 onClick={() => setSelectedStepId(step.id)}
                 className={`p-4 rounded-3xl border text-left cursor-pointer transition-all flex items-center gap-4 relative overflow-hidden ${
                   isSelected
-                    ? 'bg-[#059669] border-[#10B981] shadow-lg shadow-[#059669]/15'
+                    ? 'bg-accent border-accent-bright shadow-lg shadow-accent/15'
                     : 'bg-white/[0.02] border-white/10 hover:bg-white/[0.04]'
                 }`}
               >
@@ -993,18 +993,18 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
                   onClick={(e) => toggleStepCompleted(step.id, e)}
                   className={`w-9 h-9 rounded-2xl flex items-center justify-center border transition-all ${
                     isCompleted
-                      ? 'bg-[#FCD34D] text-[#022C22] border-[#FCD34D]'
+                      ? 'bg-gold text-ink border-gold'
                       : isSelected
-                      ? 'bg-white/15 text-[#A7F3D0] border-white/20'
-                      : 'bg-black/25 text-[#A7F3D0]/60 border-white/5 hover:border-white/10'
+                      ? 'bg-white/15 text-sage border-white/20'
+                      : 'bg-black/25 text-sage/60 border-white/5 hover:border-white/10'
                   }`}
                 >
-                  {isCompleted ? <CheckCircle2 size={16} /> : <span className="text-xs font-bold font-mono">#{step.number}</span>}
+                  {isCompleted ? <CheckCircle2 size={16} /> : <span className="text-xs font-bold tabular-nums">#{step.number}</span>}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <span className={`text-[8px] font-extrabold uppercase tracking-widest block mb-0.5 ${
-                    isSelected ? 'text-white/70' : 'text-[#A7F3D0]/50'
+                  <span className={`text-[11px] font-semibold block mb-0.5 ${
+                    isSelected ? 'text-white/70' : 'text-sage/50'
                   }`}>
                     {t.step} {step.number}
                   </span>
@@ -1028,12 +1028,12 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
-              className="bg-white/[0.03] border border-white/10 rounded-[2rem] p-6 text-left space-y-5 shadow-lg relative overflow-hidden"
+              className="bg-white/[0.03] border border-white/10 rounded-3xl p-6 text-left space-y-5 shadow-lg relative overflow-hidden"
             >
               {/* Top Banner with Quick Actions */}
               <div className="flex justify-between items-center pb-4 border-b border-white/5">
                 <div>
-                  <span className="text-[9px] font-black text-[#FCD34D] uppercase tracking-widest">
+                  <span className="text-[11px] font-bold text-gold">
                     {t.step} {selectedStep.number} / {steps.length}
                   </span>
                   <h2 className="text-lg font-bold text-white leading-tight mt-0.5">
@@ -1043,10 +1043,10 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
 
                 <button
                   onClick={(e) => toggleStepCompleted(selectedStep.id, e)}
-                  className={`px-3 py-1.5 rounded-xl border text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition-all ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
                     completedSteps[selectedStep.id]
-                      ? 'bg-[#FCD34D] text-[#022C22] border-[#FCD34D]'
-                      : 'bg-white/5 text-[#A7F3D0] border-white/10 hover:bg-white/10'
+                      ? 'bg-gold text-ink border-gold'
+                      : 'bg-white/5 text-sage border-white/10 hover:bg-white/10'
                   }`}
                 >
                   <CheckCircle2 size={12} />
@@ -1056,18 +1056,18 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
 
               {/* Description */}
               <div className="space-y-1.5">
-                <h4 className="text-[9px] font-bold text-[#A7F3D0] uppercase tracking-widest">
+                <h4 className="text-[11px] font-bold text-sage">
                   {lang === 'es' ? 'Descripción del Ritual' : 'Ritual Description'}
                 </h4>
-                <p className="text-xs text-[#A7F3D0] leading-relaxed font-light">
+                <p className="text-xs text-sage leading-relaxed font-light">
                   {selectedStep.description[lang] || selectedStep.description.en}
                 </p>
               </div>
 
               {/* Instructions */}
               <div className="bg-emerald-950/20 p-4.5 border border-emerald-900/30 rounded-3xl space-y-1.5">
-                <h4 className="text-[9px] font-bold text-[#FCD34D] uppercase tracking-widest flex items-center gap-1">
-                  <Compass size={11} className="text-[#FCD34D]" />
+                <h4 className="text-[11px] font-bold text-gold flex items-center gap-1">
+                  <Compass size={11} className="text-gold" />
                   {lang === 'es' ? 'Instrucciones Prácticas' : 'Practical Instructions'}
                 </h4>
                 <p className="text-xs text-white/90 leading-relaxed font-light">
@@ -1078,7 +1078,7 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
               {/* Duas / Recitation Section */}
               {selectedStep.duas && selectedStep.duas.length > 0 && (
                 <div className="space-y-3.5 pt-2">
-                  <h4 className="text-[9px] font-bold text-[#A7F3D0]/60 uppercase tracking-widest">
+                  <h4 className="text-[11px] font-bold text-sage/60">
                     {t.duasHeader}
                   </h4>
 
@@ -1090,16 +1090,16 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
                         <div key={index} className="bg-black/25 p-4.5 rounded-3xl border border-white/5 space-y-3 shadow-inner">
                           {/* Audio TTS Controls */}
                           <div className="flex justify-between items-center gap-3">
-                            <span className="text-[8px] font-bold text-[#A7F3D0]/50 uppercase tracking-widest">
+                            <span className="text-[11px] font-bold text-sage/50">
                               {lang === 'es' ? `Súplica #${index + 1}` : `Dua #${index + 1}`}
                             </span>
 
                             <button
                               onClick={(e) => handlePlayDua(dua.arabic, e)}
-                              className={`px-3 py-1.5 rounded-xl border text-[9px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all ${
+                              className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition-all ${
                                 isPlaying
-                                  ? 'bg-[#FCD34D] text-[#022C22] border-[#FCD34D]'
-                                  : 'bg-[#059669]/20 text-[#A7F3D0] border-[#059669]/30 hover:bg-[#059669]/30'
+                                  ? 'bg-gold text-ink border-gold'
+                                  : 'bg-accent/20 text-sage border-accent/30 hover:bg-accent/30'
                               }`}
                             >
                               {isPlaying ? <Pause size={10} /> : <Play size={10} />}
@@ -1113,7 +1113,7 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
                           </p>
 
                           {/* Transliteration */}
-                          <p className="text-[10px] text-[#A7F3D0]/80 italic leading-relaxed pt-1 select-all">
+                          <p className="text-xs text-sage/80 italic leading-relaxed pt-1 select-all">
                             {dua.transliteration}
                           </p>
 
@@ -1135,8 +1135,8 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
       {/* TTS Processing Overlay */}
       {playingDuaText && (
         <div className="fixed bottom-6 left-6 z-50 bg-black/85 backdrop-blur border border-white/10 px-4 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-xl animate-fade-in">
-          <div className="w-2 h-2 rounded-full bg-[#FCD34D] animate-ping" />
-          <span className="text-[10px] font-bold text-white uppercase tracking-wider">
+          <div className="w-2 h-2 rounded-full bg-gold animate-ping" />
+          <span className="text-xs font-bold text-white">
             {t.ttsActive}
           </span>
         </div>

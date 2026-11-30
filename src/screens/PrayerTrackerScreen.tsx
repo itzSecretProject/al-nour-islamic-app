@@ -134,48 +134,47 @@ export function PrayerTrackerScreen({ onClose }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 bg-[#011410]/95 backdrop-blur-xl overflow-y-auto app-scroll text-[#F3F4F6]"
+      className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl overflow-y-auto app-scroll text-fg"
     >
       <div className="max-w-lg mx-auto px-5 pt-safe pb-12">
         {/* Header */}
         <div className="flex items-center justify-between mb-6 pt-2">
-          <h1 className="text-xl font-bold text-[#FCD34D]">{t.title}</h1>
+          <h1 className="text-xl font-bold text-gold">{t.title}</h1>
           <div className="flex items-center gap-2">
             <button
               onClick={() => exportSalahLogCSV(log)}
               title={lang === 'es' ? 'Exportar CSV' : lang === 'ar' ? 'تصدير CSV' : 'Export CSV'}
-              className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-[#FCD34D] transition-colors"
+              className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-gold transition-colors"
             >
               <Download size={16} />
             </button>
-            <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-white transition-colors">
+            <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-white transition-colors">
               <X size={18} />
             </button>
           </div>
         </div>
 
         {/* Streak hero */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#FCD34D]/15 via-[#059669]/10 to-transparent border border-[#FCD34D]/25 rounded-[2rem] p-6 mb-5 shadow-2xl">
-          <div className="absolute -right-6 -top-6 w-32 h-32 bg-[#FCD34D]/10 rounded-full blur-2xl" />
+        <div className="relative overflow-hidden bg-gradient-to-br from-gold/15 via-accent/10 to-transparent border border-gold/25 rounded-3xl p-6 mb-5 shadow-lg">
           <div className="flex items-center gap-4 relative">
-            <div className="w-16 h-16 rounded-2xl bg-[#FCD34D]/15 border border-[#FCD34D]/30 flex items-center justify-center shrink-0">
-              {isKid ? <Star size={30} className="text-[#FCD34D] fill-[#FCD34D]/40" /> : <Flame size={30} className="text-[#FCD34D]" />}
+            <div className="w-16 h-16 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center shrink-0">
+              {isKid ? <Star size={30} className="text-gold fill-gold/40" /> : <Flame size={30} className="text-gold" />}
             </div>
             <div className="flex-1">
-              <div className="text-5xl font-black text-white tabular-nums leading-none">{streak}</div>
-              <p className="text-xs text-[#A7F3D0] font-bold uppercase tracking-widest mt-1.5">{isKid ? t.kidStreak : t.streak}</p>
+              <div className="text-5xl font-bold text-white tabular-nums leading-none">{streak}</div>
+              <p className="text-xs text-sage font-bold mt-1.5">{isKid ? t.kidStreak : t.streak}</p>
             </div>
             {streak > 0 && (
               <button
                 onClick={() => shareStreakCard(streak, lang)}
-                className="p-3 rounded-2xl bg-[#FCD34D]/15 border border-[#FCD34D]/30 text-[#FCD34D] active:scale-90 transition-all shrink-0"
+                className="p-3 rounded-2xl bg-gold/15 border border-gold/30 text-gold active:scale-90 transition-all shrink-0"
                 title="Share"
               >
                 <Share2 size={18} />
               </button>
             )}
           </div>
-          <p className="text-xs text-[#A7F3D0]/80 leading-relaxed mt-4 relative">{isKid ? t.encChild : t.encAdult}</p>
+          <p className="text-xs text-sage/80 leading-relaxed mt-4 relative">{isKid ? t.encChild : t.encAdult}</p>
         </div>
 
         {/* Qada — obligation framing for accountable users: missed = to make up, not "failed" */}
@@ -184,24 +183,24 @@ export function PrayerTrackerScreen({ onClose }: Props) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${
-                  qadaPending > 0 ? 'bg-amber-500/10 border-amber-500/30' : 'bg-[#059669]/15 border-[#059669]/30'}`}>
+                  qadaPending > 0 ? 'bg-amber-500/10 border-amber-500/30' : 'bg-accent/15 border-accent/30'}`}>
                   <RotateCcw size={18} className={qadaPending > 0 ? 'text-amber-300' : 'text-emerald-300'} />
                 </div>
                 <div>
                   <p className="text-xs font-bold text-white">{t.qadaTitle}</p>
-                  <p className="text-[10px] text-[#A7F3D0]/60 mt-0.5 leading-relaxed max-w-[200px]">
+                  <p className="text-xs text-sage/60 mt-0.5 leading-relaxed max-w-[200px]">
                     {qadaPending > 0 ? t.qadaDesc : t.qadaNone}
                   </p>
                 </div>
               </div>
               <div className="flex flex-col items-end gap-1.5 shrink-0">
-                <span className={`text-2xl font-black tabular-nums ${qadaPending > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
+                <span className={`text-2xl font-bold tabular-nums ${qadaPending > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
                   {qadaPending}
                 </span>
                 {qadaPending > 0 && (
                   <button
                     onClick={recoverOne}
-                    className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#059669] text-white active:scale-95 transition-all"
+                    className="text-xs font-bold px-2.5 py-1 rounded-lg bg-accent text-white active:scale-95 transition-all"
                   >
                     {t.qadaDone}
                   </button>
@@ -214,8 +213,8 @@ export function PrayerTrackerScreen({ onClose }: Props) {
         {/* Today quick row */}
         <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 mb-5 shadow-xl">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-bold text-white uppercase tracking-widest opacity-70">{t.today}</h3>
-            <span className="text-[10px] text-[#A7F3D0]/50">{t.tap}</span>
+            <h3 className="text-xs font-bold text-white opacity-70">{t.today}</h3>
+            <span className="text-xs text-sage/50">{t.tap}</span>
           </div>
           <div className="grid grid-cols-5 gap-2">
             {OBLIGATORY_PRAYERS.map((p) => {
@@ -223,14 +222,14 @@ export function PrayerTrackerScreen({ onClose }: Props) {
               return (
                 <button key={p} onClick={() => cycle(todayKey, p)} className="flex flex-col items-center gap-2 group">
                   <div className={`w-full aspect-square rounded-2xl border flex items-center justify-center transition-all active:scale-90 ${
-                    st === 'prayed' ? 'bg-[#059669] border-[#10B981] shadow-lg shadow-[#059669]/25'
+                    st === 'prayed' ? 'bg-accent border-accent-bright shadow-lg shadow-accent/25'
                     : st === 'missed' ? 'bg-red-500/15 border-red-500/40'
                     : 'bg-white/[0.02] border-white/10 group-hover:border-white/25'}`}>
                     {st === 'prayed' ? <Check size={20} className="text-white" strokeWidth={3} />
                       : st === 'missed' ? <X size={18} className="text-red-300" strokeWidth={3} />
                       : <div className="w-2 h-2 rounded-full bg-white/20" />}
                   </div>
-                  <span className={`text-[9px] font-bold ${st === 'prayed' ? 'text-[#FCD34D]' : 'text-[#A7F3D0]/70'}`}>{pl[p]}</span>
+                  <span className={`text-[11px] font-bold ${st === 'prayed' ? 'text-gold' : 'text-sage/70'}`}>{pl[p]}</span>
                 </button>
               );
             })}
@@ -240,23 +239,23 @@ export function PrayerTrackerScreen({ onClose }: Props) {
         {/* History calendar */}
         <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 shadow-xl">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="text-xs font-bold text-white uppercase tracking-widest opacity-70">{t.history}</h3>
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#FCD34D]">
+            <h3 className="text-xs font-bold text-white opacity-70">{t.history}</h3>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-gold">
               <span className="tabular-nums">{pct}%</span>
-              <span className="text-[#A7F3D0]/50 font-normal">{t.monthRate}</span>
+              <span className="text-sage/50 font-normal">{t.monthRate}</span>
             </div>
           </div>
 
           {/* Month navigator */}
           <div className="flex items-center justify-between my-3">
-            <button onClick={prevMonth} className="p-2 rounded-xl bg-white/5 border border-white/10 text-[#A7F3D0] hover:text-white active:scale-90 transition-all">
+            <button onClick={prevMonth} className="p-2 rounded-xl bg-white/5 border border-white/10 text-sage hover:text-white active:scale-90 transition-all">
               <ChevronLeft size={16} />
             </button>
             <span className="text-sm font-bold text-white capitalize">{monthTitle}</span>
             <button
               onClick={nextMonth}
               disabled={isCurrentMonth}
-              className="p-2 rounded-xl bg-white/5 border border-white/10 text-[#A7F3D0] hover:text-white active:scale-90 transition-all disabled:opacity-25 disabled:cursor-not-allowed"
+              className="p-2 rounded-xl bg-white/5 border border-white/10 text-sage hover:text-white active:scale-90 transition-all disabled:opacity-25 disabled:cursor-not-allowed"
             >
               <ChevronRight size={16} />
             </button>
@@ -265,32 +264,32 @@ export function PrayerTrackerScreen({ onClose }: Props) {
           {/* Per-prayer completion bars for the viewed month */}
           {mTotal > 0 && (
             <div className="mb-4 space-y-1.5">
-              <p className="text-[9px] font-bold text-[#A7F3D0]/40 uppercase tracking-widest mb-2">{t.byPrayer}</p>
+              <p className="text-[11px] font-bold text-sage/40 mb-2">{t.byPrayer}</p>
               {OBLIGATORY_PRAYERS.map((p) => {
                 const s = perPrayer[p];
                 const ppc = s.total > 0 ? Math.round((s.prayed / s.total) * 100) : 0;
                 return (
                   <div key={p} className="flex items-center gap-2">
-                    <span className="text-[9px] font-bold text-[#A7F3D0]/70 w-14 shrink-0">{pl[p]}</span>
+                    <span className="text-[11px] font-bold text-sage/70 w-14 shrink-0">{pl[p]}</span>
                     <div className="flex-1 h-2 rounded-full bg-white/5 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${ppc >= 80 ? 'bg-[#059669]' : ppc >= 50 ? 'bg-[#FCD34D]/70' : 'bg-amber-600/70'}`}
+                        className={`h-full rounded-full transition-all ${ppc >= 80 ? 'bg-accent' : ppc >= 50 ? 'bg-gold/70' : 'bg-amber-600/70'}`}
                         style={{ width: `${ppc}%` }}
                       />
                     </div>
-                    <span className="text-[9px] font-mono text-[#A7F3D0]/50 w-8 text-right tabular-nums">{s.total > 0 ? `${ppc}%` : '—'}</span>
+                    <span className="text-[11px] tabular-nums text-sage/50 w-8 text-right tabular-nums">{s.total > 0 ? `${ppc}%` : '—'}</span>
                   </div>
                 );
               })}
             </div>
           )}
 
-          <p className="text-[10px] text-[#A7F3D0]/40 text-center mb-3">{t.tapDay}</p>
+          <p className="text-xs text-sage/40 text-center mb-3">{t.tapDay}</p>
 
           {/* Weekday header */}
           <div className="grid grid-cols-7 gap-1.5 mb-1.5">
             {weekdayNames.map((w, i) => (
-              <span key={i} className="text-[9px] font-bold text-[#A7F3D0]/40 text-center uppercase">{w}</span>
+              <span key={i} className="text-[11px] font-bold text-sage/40 text-center">{w}</span>
             ))}
           </div>
 
@@ -312,15 +311,15 @@ export function PrayerTrackerScreen({ onClose }: Props) {
                   disabled={isFuture}
                   onClick={() => setSelectedDay(selectedDay === key ? null : key)}
                   className={`aspect-square rounded-xl flex flex-col items-center justify-center border text-[11px] font-bold transition-all active:scale-90 disabled:opacity-20 ${
-                    selectedDay === key ? 'border-[#FCD34D] bg-[#FCD34D]/10'
-                    : full ? 'bg-[#059669] border-[#10B981] text-white'
-                    : prayed > 0 ? 'bg-[#059669]/25 border-[#059669]/40 text-white'
+                    selectedDay === key ? 'border-gold bg-gold/10'
+                    : full ? 'bg-accent border-accent-bright text-white'
+                    : prayed > 0 ? 'bg-accent/25 border-accent/40 text-white'
                     : missed > 0 ? 'bg-red-500/10 border-red-500/30 text-red-200'
-                    : isToday ? 'border-[#FCD34D]/40 bg-white/[0.03] text-white'
-                    : 'border-white/8 bg-white/[0.02] text-[#A7F3D0]/70'}`}
+                    : isToday ? 'border-gold/40 bg-white/[0.03] text-white'
+                    : 'border-white/8 bg-white/[0.02] text-sage/70'}`}
                 >
                   <span>{d}</span>
-                  {prayed > 0 && !full && <span className="text-[7px] font-mono opacity-80 leading-none">{prayed}/5</span>}
+                  {prayed > 0 && !full && <span className="text-[7px] tabular-nums opacity-80 leading-none">{prayed}/5</span>}
                 </button>
               );
             })}
@@ -337,7 +336,7 @@ export function PrayerTrackerScreen({ onClose }: Props) {
               >
                 <div className="mt-4 pt-4 border-t border-white/10">
                   <div className="flex items-center gap-2 mb-3">
-                    <Pencil size={13} className="text-[#FCD34D]" />
+                    <Pencil size={13} className="text-gold" />
                     <span className="text-xs font-bold text-white">
                       {t.editDay}: {new Date(selectedDay + 'T00:00:00').toLocaleDateString(loc, { day: 'numeric', month: 'short' })}
                     </span>
@@ -348,14 +347,14 @@ export function PrayerTrackerScreen({ onClose }: Props) {
                       return (
                         <button key={p} onClick={() => cycle(selectedDay, p)} className="flex flex-col items-center gap-1.5 group">
                           <div className={`w-full aspect-square rounded-xl border flex items-center justify-center transition-all active:scale-90 ${
-                            st === 'prayed' ? 'bg-[#059669] border-[#10B981]'
+                            st === 'prayed' ? 'bg-accent border-accent-bright'
                             : st === 'missed' ? 'bg-red-500/15 border-red-500/40'
                             : 'bg-white/[0.02] border-white/10 group-hover:border-white/25'}`}>
                             {st === 'prayed' ? <Check size={14} className="text-white" strokeWidth={3} />
                               : st === 'missed' ? <X size={12} className="text-red-300" strokeWidth={3} />
                               : <div className="w-1.5 h-1.5 rounded-full bg-white/20" />}
                           </div>
-                          <span className="text-[8px] font-bold text-[#A7F3D0]/60">{pl[p]}</span>
+                          <span className="text-[11px] font-bold text-sage/60">{pl[p]}</span>
                         </button>
                       );
                     })}

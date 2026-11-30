@@ -229,20 +229,20 @@ export function TasbihScreen() {
   };
 
   return (
-    <div className="flex flex-col min-h-full font-sans bg-transparent items-center px-6 pt-12 pb-24 text-[#F3F4F6]">
+    <div className="flex flex-col min-h-full font-sans bg-transparent items-center px-6 pt-12 pb-24 text-fg">
       {/* Header */}
       <div className="w-full flex justify-between items-center mb-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight">{t.tabTasbih}</h1>
+          <h1 className="text-2xl font-bold text-gold tracking-tight">{t.tabTasbih}</h1>
           {sessionTotal > 0 && (
-            <p className="text-xs text-[#A7F3D0] opacity-75 mt-0.5">
+            <p className="text-xs text-sage opacity-75 mt-0.5">
               {t.tasbihSessionTotal}: {sessionTotal}
             </p>
           )}
         </div>
         <button
           onClick={handleReset}
-          className="p-2.5 text-[#A7F3D0] hover:text-white bg-white/5 border border-white/10 rounded-full transition-all active:scale-95 shadow-lg"
+          className="p-2.5 text-sage hover:text-white bg-white/5 border border-white/10 rounded-full transition-all active:scale-95 shadow-lg"
           title="Reset current counter"
         >
           <RotateCcw size={18} />
@@ -253,7 +253,7 @@ export function TasbihScreen() {
 
       {/* Zikr Carousel */}
       <div className="flex items-center w-full mb-6 bg-white/[0.03] backdrop-blur-md rounded-3xl p-5 border border-white/10 shadow-xl">
-        <button onClick={prevZikr} className="p-2 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors shrink-0">
+        <button onClick={prevZikr} className="p-2 text-sage hover:text-gold transition-colors shrink-0">
           <ChevronLeft size={22} />
         </button>
 
@@ -269,11 +269,11 @@ export function TasbihScreen() {
               <div className="text-3xl font-arabic text-white mb-2 leading-relaxed">
                 {activeZikr.arabic}
               </div>
-              <div className="text-sm font-bold text-[#FCD34D] tracking-wide mb-1">
+              <div className="text-sm font-bold text-gold mb-1">
                 {activeZikr.transliteration}
               </div>
               {activeZikr.translation && (
-                <div className="text-xs text-[#A7F3D0] opacity-70">
+                <div className="text-xs text-sage opacity-70">
                   {activeZikr.translation}
                 </div>
               )}
@@ -281,7 +281,7 @@ export function TasbihScreen() {
           </AnimatePresence>
         </div>
 
-        <button onClick={nextZikr} className="p-2 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors shrink-0">
+        <button onClick={nextZikr} className="p-2 text-sage hover:text-gold transition-colors shrink-0">
           <ChevronRight size={22} />
         </button>
       </div>
@@ -297,13 +297,13 @@ export function TasbihScreen() {
               setCount(0);
             }}
             className={`rounded-full transition-all duration-300 ${
-              i === safeIndex ? 'w-4 h-2 bg-[#FCD34D]' : z.custom ? 'w-2 h-2 bg-[#FCD34D]/40' : 'w-2 h-2 bg-[#065F46]'
+              i === safeIndex ? 'w-4 h-2 bg-gold' : z.custom ? 'w-2 h-2 bg-gold/40' : 'w-2 h-2 bg-line'
             }`}
           />
         ))}
         <button
           onClick={() => setShowAdd(true)}
-          className="ml-1.5 w-6 h-6 rounded-full bg-white/5 border border-white/10 text-[#A7F3D0] hover:text-[#FCD34D] flex items-center justify-center transition-colors active:scale-90"
+          className="ml-1.5 w-6 h-6 rounded-full bg-white/5 border border-white/10 text-sage hover:text-gold flex items-center justify-center transition-colors active:scale-90"
           title={pt.add}
         >
           <Plus size={13} />
@@ -335,7 +335,7 @@ export function TasbihScreen() {
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 240 }}
               onClick={e => e.stopPropagation()}
-              className="w-full max-w-md bg-[#022C22]/95 border-t border-white/10 rounded-t-[2.5rem] px-6 pt-5 pb-8 space-y-4 shadow-2xl"
+              className="w-full max-w-md bg-ink/95 border-t border-white/10 rounded-t-[2.5rem] px-6 pt-5 pb-8 space-y-4 shadow-lg"
             >
               <div className="w-12 h-1 bg-white/25 rounded-full mx-auto mb-1" />
               <div className="flex items-center justify-between">
@@ -349,7 +349,7 @@ export function TasbihScreen() {
                 value={formName}
                 onChange={e => setFormName(e.target.value)}
                 placeholder={pt.name}
-                className="w-full bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#FCD34D]"
+                className="w-full bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white placeholder-white/30 focus:outline-none focus:border-gold"
               />
               <input
                 type="text"
@@ -357,23 +357,23 @@ export function TasbihScreen() {
                 onChange={e => setFormArabic(e.target.value)}
                 placeholder={pt.arabic}
                 dir="rtl"
-                className="w-full bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-base font-arabic text-white placeholder-white/30 focus:outline-none focus:border-[#FCD34D]"
+                className="w-full bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-base font-arabic text-white placeholder-white/30 focus:outline-none focus:border-gold"
               />
               <div className="flex items-center gap-3">
-                <label className="text-xs font-bold text-[#A7F3D0] shrink-0">{pt.target}</label>
+                <label className="text-xs font-bold text-sage shrink-0">{pt.target}</label>
                 <input
                   type="number"
                   inputMode="numeric"
                   min={1}
                   value={formTarget}
                   onChange={e => setFormTarget(e.target.value)}
-                  className="flex-1 bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white focus:outline-none focus:border-[#FCD34D]"
+                  className="flex-1 bg-black/30 border border-white/10 rounded-2xl py-3 px-4 text-sm text-white focus:outline-none focus:border-gold"
                 />
               </div>
               <button
                 onClick={saveCustomZikr}
                 disabled={!formName.trim()}
-                className="w-full bg-[#059669] hover:bg-[#047857] disabled:opacity-40 text-white font-bold text-sm py-3 rounded-2xl active:scale-95 transition-all"
+                className="w-full bg-accent hover:bg-accent-deep disabled:opacity-40 text-white font-bold text-sm py-3 rounded-2xl active:scale-95 transition-all"
               >
                 {pt.save}
               </button>
@@ -402,10 +402,10 @@ export function TasbihScreen() {
           <motion.button
             whileTap={{ scale: isComplete ? 1 : 0.92 }}
             onClick={handlePress}
-            className={`w-48 h-48 rounded-full shadow-2xl flex flex-col items-center justify-center z-10 focus:outline-none select-none touch-manipulation transition-all duration-300 ${
+            className={`w-48 h-48 rounded-full shadow-lg flex flex-col items-center justify-center z-10 focus:outline-none select-none touch-manipulation transition-all duration-300 ${
               isComplete
-                ? 'bg-[#059669] shadow-[#059669]/30 cursor-default border border-[#10B981]'
-                : 'bg-[#FCD34D] shadow-[#FCD34D]/20 active:brightness-95 border border-[#FCD34D]/40'
+                ? 'bg-accent shadow-accent/30 cursor-default border border-accent-bright'
+                : 'bg-gold shadow-gold/20 active:brightness-95 border border-gold/40'
             }`}
           >
             <AnimatePresence mode="popLayout">
@@ -417,7 +417,7 @@ export function TasbihScreen() {
                   className="flex flex-col items-center"
                 >
                   <Check size={48} className="text-white mb-1" strokeWidth={3} />
-                  <span className="text-white text-xs font-bold uppercase tracking-widest">Done!</span>
+                  <span className="text-white text-xs font-bold">Done!</span>
                 </motion.div>
               ) : (
                 <motion.div
@@ -426,8 +426,8 @@ export function TasbihScreen() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="flex flex-col items-center"
                 >
-                  <span className="text-6xl font-black mb-1 font-mono text-[#022C22] tracking-tighter">{count}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-widest opacity-60 text-[#022C22]">
+                  <span className="text-6xl font-bold mb-1 tabular-nums text-ink tracking-tighter">{count}</span>
+                  <span className="text-xs font-bold opacity-60 text-ink">
                     / {activeZikr.target}
                   </span>
                 </motion.div>
@@ -441,7 +441,7 @@ export function TasbihScreen() {
       <div className="w-full mt-2">
         <button
           onClick={() => setShowHistory(!showHistory)}
-          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs text-[#A7F3D0] hover:text-white transition-all hover:bg-white/10"
+          className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs text-sage hover:text-white transition-all hover:bg-white/10"
         >
           <History size={14} />
           {t.tasbihHistory}
@@ -457,7 +457,7 @@ export function TasbihScreen() {
             >
               <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 space-y-3 shadow-inner">
                 <div className="flex justify-between items-center">
-                  <span className="text-[10px] uppercase font-bold text-white/50 tracking-wider">
+                  <span className="text-xs font-bold text-white/50">
                     {t.tasbihRecentSessions}
                   </span>
                   {history.length > 0 && (
@@ -465,13 +465,13 @@ export function TasbihScreen() {
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={clearHistory}
-                          className="text-red-400 hover:text-red-300 text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg bg-red-500/10 border border-red-500/20"
+                          className="text-red-400 hover:text-red-300 text-xs font-bold px-2 py-1 rounded-lg bg-red-500/10 border border-red-500/20"
                         >
                           {t.tasbihConfirmClear}
                         </button>
                         <button
                           onClick={() => setConfirmClear(false)}
-                          className="text-[#A7F3D0]/60 hover:text-white text-[10px] font-bold uppercase tracking-wider"
+                          className="text-sage/60 hover:text-white text-xs font-bold"
                         >
                           {t.tasbihCancelClear}
                         </button>
@@ -479,7 +479,7 @@ export function TasbihScreen() {
                     ) : (
                       <button
                         onClick={() => setConfirmClear(true)}
-                        className="text-red-400 hover:text-red-300 p-1 flex items-center gap-1 text-[10px] font-bold uppercase"
+                        className="text-red-400 hover:text-red-300 p-1 flex items-center gap-1 text-xs font-bold"
                       >
                         <Trash2 size={11} />
                         {t.tasbihClear}
@@ -489,7 +489,7 @@ export function TasbihScreen() {
                 </div>
 
                 {history.length === 0 ? (
-                  <p className="text-center text-xs text-[#A7F3D0]/40 py-6">
+                  <p className="text-center text-xs text-sage/40 py-6">
                     {t.tasbihNoRecords}
                   </p>
                 ) : (
@@ -501,9 +501,9 @@ export function TasbihScreen() {
                       >
                         <div>
                           <p className="font-bold text-white leading-tight">{rec.zikr}</p>
-                          <span className="text-[9px] text-[#A7F3D0] opacity-50 block mt-0.5">{rec.date}</span>
+                          <span className="text-[11px] text-sage opacity-50 block mt-0.5">{rec.date}</span>
                         </div>
-                        <span className="text-sm font-extrabold text-[#FCD34D] font-mono">
+                        <span className="text-sm font-semibold text-gold tabular-nums">
                           +{rec.count}
                         </span>
                       </div>

@@ -90,7 +90,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
       case 'emerald':
       default:
         return {
-          background: 'linear-gradient(135deg, #022C22 0%, #064E3B 50%, #011410 100%)',
+          background: 'radial-gradient(120% 60% at 50% 0%, #0f3a2e 0%, #0a241d 45%, #06140f 100%)',
         };
     }
   };
@@ -123,7 +123,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
   return (
     <div
       style={getBackgroundStyle()}
-      className="app-container w-full h-[100dvh] text-[#F3F4F6] overflow-hidden flex relative transition-all duration-700 select-none"
+      className="app-container w-full h-[100dvh] text-fg overflow-hidden flex relative transition-all duration-700 select-none"
     >
       {/* Desktop sidebar navigation (lg+) — keeps the phone bottom-bar on mobile */}
       {!hideNav && (
@@ -141,7 +141,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-[#FCD34D]/12 border border-[#FCD34D]/25 text-[#FCD34D]'
+                      ? 'bg-gold/12 border border-gold/25 text-gold'
                       : 'text-white/55 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
@@ -151,7 +151,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
               );
             })}
           </nav>
-          <div className="mt-auto px-2 text-[10px] text-white/25 font-mono">Al Nour · web</div>
+          <div className="mt-auto px-2 text-xs text-white/25 tabular-nums">Al Nour · web</div>
         </aside>
       )}
 
@@ -187,13 +187,13 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex flex-col items-center gap-1 transition-colors duration-300 relative z-10 ${
-                    isActive ? 'text-[#FCD34D]' : 'text-white opacity-40 hover:opacity-100'
+                    isActive ? 'text-gold' : 'text-white opacity-40 hover:opacity-100'
                   }`}
                 >
                   {isActive && (
                     <motion.div
                       layoutId="navActivePill"
-                      className="absolute -inset-x-2.5 -inset-y-2 rounded-2xl -z-10 bg-[#FCD34D]/12 border border-[#FCD34D]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-sm"
+                      className="absolute -inset-x-2.5 -inset-y-2 rounded-2xl -z-10 bg-gold/12 border border-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-sm"
                       transition={{ type: 'spring', stiffness: 480, damping: 34 }}
                     />
                   )}
@@ -203,7 +203,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
                   >
                     {tab.icon}
                   </motion.div>
-                  <span className="text-[10px] font-semibold tracking-tight">{tab.label}</span>
+                  <span className="text-xs font-semibold tracking-tight">{tab.label}</span>
                 </button>
               );
             })}

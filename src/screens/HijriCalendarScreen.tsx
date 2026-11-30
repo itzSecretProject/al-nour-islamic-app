@@ -125,9 +125,9 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
     : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#022C22] text-[#F3F4F6] overflow-y-auto px-5 pt-12 pb-12 flex flex-col justify-start">
+    <div className="fixed inset-0 z-40 bg-ink text-fg overflow-y-auto px-5 pt-12 pb-12 flex flex-col justify-start">
       {/* Background gradients */}
-      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-[#022C22] to-[#011410] -z-10" />
+      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-ink to-canvas -z-10" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-emerald-500/10 rounded-full blur-[100px] -z-10" />
 
       {/* Header */}
@@ -140,10 +140,10 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
             <ChevronLeft size={20} />
           </button>
           <div>
-            <h1 className="text-xl font-bold text-[#FCD34D] tracking-tight">
+            <h1 className="text-xl font-bold text-gold tracking-tight">
               {lang === 'es' ? 'Calendario Hégira' : 'Hijri Calendar'}
             </h1>
-            <p className="text-[9px] text-[#A7F3D0] uppercase tracking-widest font-semibold opacity-75 mt-0.5">
+            <p className="text-[11px] text-sage font-semibold opacity-75 mt-0.5">
               {monthLabelAr} • {yearLabelAr}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
           onClick={() => updateSetting('fastingReminders', !settings.fastingReminders)}
           className={`p-2.5 border rounded-full transition-all active:scale-95 flex items-center justify-center ${
             settings.fastingReminders 
-              ? 'bg-[#059669]/20 border-[#059669] text-white' 
+              ? 'bg-accent/20 border-accent text-white' 
               : 'bg-white/5 border-white/10 text-white/50'
           }`}
           title={t.fastingRemindersOpt}
@@ -167,16 +167,16 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
       <div className="flex items-center justify-between bg-white/[0.03] border border-white/10 rounded-2xl p-2 mb-4 shrink-0">
         <button
           onClick={handlePrevMonth}
-          className="p-2 bg-black/20 hover:bg-black/40 text-[#A7F3D0] rounded-xl transition-colors"
+          className="p-2 bg-black/20 hover:bg-black/40 text-sage rounded-xl transition-colors"
         >
           <ChevronLeft size={16} />
         </button>
-        <span className="text-sm font-bold text-white uppercase tracking-wider font-sans">
+        <span className="text-sm font-bold text-white font-sans">
           {(GREGORIAN_MONTHS[lang === 'es' ? 'es' : 'en'] as any)[monthIndex]} {year}
         </span>
         <button
           onClick={handleNextMonth}
-          className="p-2 bg-black/20 hover:bg-black/40 text-[#A7F3D0] rounded-xl transition-colors"
+          className="p-2 bg-black/20 hover:bg-black/40 text-sage rounded-xl transition-colors"
         >
           <ChevronRight size={16} />
         </button>
@@ -185,7 +185,7 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
       {/* Weekdays Labels Header */}
       <div className="grid grid-cols-7 gap-1.5 text-center mb-1.5 shrink-0">
         {weekdays.map((day) => (
-          <span key={day} className="text-[10px] uppercase font-bold text-[#A7F3D0]/65 tracking-wider font-sans">
+          <span key={day} className="text-xs font-bold text-sage/65 font-sans">
             {day}
           </span>
         ))}
@@ -222,31 +222,31 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
               onClick={() => setSelectedDay(dayNum)}
               className={`aspect-square rounded-2xl border text-left p-1.5 flex flex-col justify-between relative transition-all active:scale-95 ${
                 isSelected
-                  ? 'bg-[#059669] border-[#10B981] text-white shadow-lg shadow-[#059669]/15'
+                  ? 'bg-accent border-accent-bright text-white shadow-lg shadow-accent/15'
                   : isToday
-                  ? 'bg-[#059669]/15 border-[#059669] text-white'
+                  ? 'bg-accent/15 border-accent text-white'
                   : fastReason
-                  ? 'bg-[#FCD34D]/5 border-[#FCD34D]/25 hover:border-[#FCD34D]/45 text-white'
+                  ? 'bg-gold/5 border-gold/25 hover:border-gold/45 text-white'
                   : hasSpecialEvent
                   ? 'bg-[#3B82F6]/5 border-[#3B82F6]/25 hover:border-[#3B82F6]/45 text-white'
                   : 'bg-white/[0.02] border-white/5 hover:border-white/10 text-white/90'
               }`}
             >
               {/* Gregorian Day (Top Left) */}
-              <span className={`text-[11px] font-mono leading-none ${isSelected ? 'font-black' : 'font-semibold'}`}>
+              <span className={`text-[11px] tabular-nums leading-none ${isSelected ? 'font-bold' : 'font-semibold'}`}>
                 {dayNum}
               </span>
 
               {/* Hijri Day (Bottom Right) */}
-              <span className={`text-[9px] font-mono self-end leading-none ${
-                isSelected ? 'text-[#FCD34D] font-bold' : fastReason ? 'text-[#FCD34D]' : 'text-[#A7F3D0]/60'
+              <span className={`text-[11px] tabular-nums self-end leading-none ${
+                isSelected ? 'text-gold font-bold' : fastReason ? 'text-gold' : 'text-sage/60'
               }`}>
                 {dayHijri.day}
               </span>
 
               {/* Highlight status markers */}
               {fastReason && !isSelected && (
-                <span className="absolute top-1 right-1 w-1 h-1 rounded-full bg-[#FCD34D] animate-pulse" />
+                <span className="absolute top-1 right-1 w-1 h-1 rounded-full bg-gold animate-pulse" />
               )}
               {hasSpecialEvent && !isSelected && (
                 <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-cyan-400" />
@@ -259,26 +259,26 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
       {/* Selected Day Details Panel */}
       <div className="flex-1 bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl p-5 shadow-xl space-y-4 text-left">
         <div className="border-b border-white/5 pb-3">
-          <span className="text-[9px] text-[#A7F3D0] uppercase tracking-widest font-bold">
+          <span className="text-[11px] text-sage font-bold">
             {lang === 'es' ? 'Fecha Seleccionada' : 'Selected Date'}
           </span>
           <h3 className="font-bold text-white text-base mt-0.5">
             {selectedDay} {(GREGORIAN_MONTHS[lang === 'es' ? 'es' : 'en'] as any)[monthIndex]} {year}
           </h3>
-          <p className="text-xs text-[#FCD34D] font-medium mt-0.5">
+          <p className="text-xs text-gold font-medium mt-0.5">
             {selectedHijri.day} de {HIJRI_MONTHS[lang === 'es' ? 'es' : 'en'][selectedHijri.month]} {selectedHijri.year} AH
           </p>
         </div>
 
         {/* Ramadan note */}
         {selectedHijri.month === 9 && (
-          <div className="bg-[#059669]/15 border border-[#059669]/30 rounded-2xl p-4 flex gap-3 items-start">
+          <div className="bg-accent/15 border border-accent/30 rounded-2xl p-4 flex gap-3 items-start">
             <span className="text-xl">🌙</span>
             <div>
               <h4 className="text-xs font-bold text-white">
                 {lang === 'es' ? 'Mes Sagrado de Ramadán' : 'Holy Month of Ramadan'}
               </h4>
-              <p className="text-[10px] text-[#A7F3D0]/80 mt-1 leading-relaxed">
+              <p className="text-xs text-sage/80 mt-1 leading-relaxed">
                 {lang === 'es' 
                   ? 'El ayuno diario es obligatorio para todos los musulmanes adultos sanos durante este mes bendito.'
                   : 'Daily fasting is obligatory for all healthy adult Muslims throughout this blessed month.'}
@@ -289,16 +289,16 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
 
         {/* Fasting Alert */}
         {selectedFastingReason && (
-          <div className="bg-[#FCD34D]/5 border border-[#FCD34D]/25 rounded-2xl p-4 flex gap-3 items-start">
+          <div className="bg-gold/5 border border-gold/25 rounded-2xl p-4 flex gap-3 items-start">
             <span className="text-xl">🗓️</span>
             <div>
-              <h4 className="text-xs font-bold text-[#FCD34D]">
+              <h4 className="text-xs font-bold text-gold">
                 {lang === 'es' ? 'Ayuno Recomendado (Sunnah)' : 'Recommended Fasting (Sunnah)'}
               </h4>
-              <p className="text-[10px] text-white/80 mt-1 font-medium leading-normal">
+              <p className="text-xs text-white/80 mt-1 font-medium leading-normal">
                 {selectedFastingReason}
               </p>
-              <p className="text-[9px] text-[#A7F3D0]/65 mt-1.5 leading-relaxed">
+              <p className="text-[11px] text-sage/65 mt-1.5 leading-relaxed">
                 {selectedHijri.day === 13 || selectedHijri.day === 14 || selectedHijri.day === 15
                   ? (lang === 'es' 
                       ? 'El Profeta ﷺ solía ayunar en los Días Blancos (13, 14 y 15 de cada mes lunar) equiparándolo al ayuno continuo.'
@@ -316,23 +316,23 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
           <div className="bg-[#3B82F6]/5 border border-[#3B82F6]/25 rounded-2xl p-4 flex gap-3 items-start">
             <span className="text-2xl">{selectedSpecialDayInfo.today.emoji}</span>
             <div className="flex-1">
-              <span className="text-[8px] bg-[#3B82F6] text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="text-[11px] bg-[#3B82F6] text-white font-semibold px-2 py-0.5 rounded-full">
                 {lang === 'es' ? 'Festividad Hégira' : 'Hijri Event'}
               </span>
               <h4 className="text-xs font-bold text-white mt-1.5">
                 {selectedSpecialDayInfo.today.name}
               </h4>
-              <p className="text-[10px] text-[#3B82F6] font-arabic mt-0.5">{selectedSpecialDayInfo.today.nameAr}</p>
-              <p className="text-[10px] text-white/80 mt-2 leading-relaxed font-light">
+              <p className="text-xs text-[#3B82F6] font-arabic mt-0.5">{selectedSpecialDayInfo.today.nameAr}</p>
+              <p className="text-xs text-white/80 mt-2 leading-relaxed font-light">
                 {selectedSpecialDayInfo.today.description}
               </p>
               
               {selectedSpecialDayInfo.today.recommendation && (
                 <div className="mt-3 pt-2.5 border-t border-white/5 space-y-1">
-                  <span className="text-[9px] font-bold text-[#A7F3D0] uppercase tracking-widest block">
+                  <span className="text-[11px] font-bold text-sage block">
                     {lang === 'es' ? 'Práctica Recomendada' : 'Recommended Action'}
                   </span>
-                  <p className="text-[10px] text-[#A7F3D0] italic leading-normal">
+                  <p className="text-xs text-sage italic leading-normal">
                     {selectedSpecialDayInfo.today.recommendation}
                   </p>
                 </div>
@@ -344,11 +344,11 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
         {/* No special events fallback */}
         {!selectedFastingReason && !selectedSpecialDayInfo.today && selectedHijri.month !== 9 && (
           <div className="text-center py-8 opacity-40">
-            <Info size={24} className="mx-auto text-[#A7F3D0] mb-2" />
-            <p className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-bold">
+            <Info size={24} className="mx-auto text-sage mb-2" />
+            <p className="text-xs text-sage font-bold">
               {lang === 'es' ? 'Sin Eventos Especiales' : 'No Special Events'}
             </p>
-            <p className="text-[9px] text-white mt-1 leading-normal max-w-[200px] mx-auto">
+            <p className="text-[11px] text-white mt-1 leading-normal max-w-[200px] mx-auto">
               {lang === 'es' 
                 ? 'No hay ayunos recomendados ni festividades históricas en este día.' 
                 : 'There are no voluntary fasts or historical events on this day.'}

@@ -42,28 +42,28 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 bg-[#011410]/95 backdrop-blur-xl overflow-y-auto app-scroll text-[#F3F4F6]"
+      className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl overflow-y-auto app-scroll text-fg"
     >
       <div className="max-w-2xl mx-auto px-4 pt-safe pb-12">
         <div className="flex items-center justify-between mb-2 pt-2 px-1">
           <div>
-            <h1 className="text-xl font-bold text-[#FCD34D]">{c.title}</h1>
-            <p className="text-[11px] text-[#A7F3D0]/70 capitalize mt-0.5">{monthName}</p>
+            <h1 className="text-xl font-bold text-gold">{c.title}</h1>
+            <p className="text-[11px] text-sage/70 capitalize mt-0.5">{monthName}</p>
           </div>
-          <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-white transition-colors">
+          <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-white transition-colors">
             <X size={18} />
           </button>
         </div>
 
         {monthData.length === 0 ? (
-          <p className="text-center text-sm text-[#A7F3D0]/60 py-20 px-8 leading-relaxed">{c.empty}</p>
+          <p className="text-center text-sm text-sage/60 py-20 px-8 leading-relaxed">{c.empty}</p>
         ) : (
           <div className="mt-3 bg-white/[0.03] border border-white/10 rounded-3xl overflow-hidden shadow-xl">
             {/* Header */}
             <div className="grid grid-cols-6 gap-0 bg-white/[0.04] border-b border-white/10 px-2 py-2.5">
-              <span className="text-[9px] font-black text-[#FCD34D] uppercase tracking-wider text-center">{c.day}</span>
+              <span className="text-[11px] font-bold text-gold text-center">{c.day}</span>
               {prayers.map(p => (
-                <span key={p} className="text-[9px] font-black text-[#A7F3D0]/70 uppercase tracking-wider text-center">{c[p]}</span>
+                <span key={p} className="text-[11px] font-bold text-sage/70 text-center">{c[p]}</span>
               ))}
             </div>
             {/* Rows */}
@@ -73,13 +73,13 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
                 const isToday = gDay === todayDay;
                 const wd = new Date(year, month - 1, gDay).toLocaleDateString(loc, { weekday: 'short' });
                 return (
-                  <div key={gDay} className={`grid grid-cols-6 gap-0 px-2 py-2 items-center ${isToday ? 'bg-[#059669]/20' : ''}`}>
+                  <div key={gDay} className={`grid grid-cols-6 gap-0 px-2 py-2 items-center ${isToday ? 'bg-accent/20' : ''}`}>
                     <div className="text-center">
-                      <div className={`text-xs font-bold ${isToday ? 'text-[#FCD34D]' : 'text-white'}`}>{gDay}</div>
-                      <div className="text-[8px] text-[#A7F3D0]/50 uppercase">{wd}</div>
+                      <div className={`text-xs font-bold ${isToday ? 'text-gold' : 'text-white'}`}>{gDay}</div>
+                      <div className="text-[11px] text-sage/50">{wd}</div>
                     </div>
                     {prayers.map(p => (
-                      <span key={p} className={`text-[10px] font-mono text-center tabular-nums ${isToday ? 'text-white font-bold' : 'text-[#A7F3D0]/85'}`}>
+                      <span key={p} className={`text-xs tabular-nums text-center tabular-nums ${isToday ? 'text-white font-bold' : 'text-sage/85'}`}>
                         {d?.timings?.[p] ? formatPrayerTime(d.timings[p], settings.use24h).time : ''}
                       </span>
                     ))}
@@ -94,10 +94,10 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
               if (!lastThird) return null;
               return (
                 <div className="flex items-center justify-between px-4 py-3 bg-white/[0.02] border-t border-white/10">
-                  <span className="text-[10px] font-bold text-[#A7F3D0]/70 uppercase tracking-wider flex items-center gap-1.5">
-                    <Moon size={12} className="text-[#FCD34D]" /> {c.qiyam}
+                  <span className="text-xs font-bold text-sage/70 flex items-center gap-1.5">
+                    <Moon size={12} className="text-gold" /> {c.qiyam}
                   </span>
-                  <span className="text-xs font-mono font-bold text-[#FCD34D] tabular-nums">{lastThird}</span>
+                  <span className="text-xs tabular-nums font-bold text-gold tabular-nums">{lastThird}</span>
                 </div>
               );
             })()}

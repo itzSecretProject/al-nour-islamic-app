@@ -581,14 +581,14 @@ export function QuranScreen() {
     const transliteration = surahData?.find(d => d.edition.identifier === 'en.transliteration');
 
     return (
-      <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-4 pt-8 pb-8 text-[#F3F4F6]">
-        <button onClick={closeSurah} className="flex items-center gap-2 text-[#A7F3D0] mb-4 p-2 w-fit hover:text-[#FCD34D] transition-colors">
+      <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-4 pt-8 pb-8 text-fg">
+        <button onClick={closeSurah} className="flex items-center gap-2 text-sage mb-4 p-2 w-fit hover:text-gold transition-colors">
           <ChevronLeft size={20} />
-          <span className="font-bold text-sm tracking-widest uppercase">{t.quranBack}</span>
+          <span className="font-bold text-sm">{t.quranBack}</span>
         </button>
         
         {surahError ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-20 text-center px-4 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-xl max-w-sm mx-auto my-auto shadow-2xl">
+          <div className="flex-1 flex flex-col items-center justify-center py-20 text-center px-4 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-xl max-w-sm mx-auto my-auto shadow-lg">
             <p className="text-yellow-300 font-bold text-sm mb-4 leading-relaxed">{surahError}</p>
             <button
               onClick={() => {
@@ -597,24 +597,24 @@ export function QuranScreen() {
                 setSelectedSurah(null);
                 setTimeout(() => setSelectedSurah(num), 50);
               }}
-              className="bg-[#059669] hover:bg-[#047857] text-white font-bold py-2.5 px-6 rounded-2xl shadow-lg active:scale-95 transition-all text-xs tracking-wider uppercase"
+              className="bg-accent hover:bg-accent-deep text-white font-bold py-2.5 px-6 rounded-2xl shadow-lg active:scale-95 transition-all text-xs"
             >
               {t.quranRetry}
             </button>
           </div>
         ) : loadingSurah || !arabic || !translation || !transliteration ? (
           <div className="flex-1 flex flex-col items-center justify-center py-40">
-            <Loader2 className="animate-spin text-[#FCD34D] mb-4" size={32} />
-            <p className="text-[#A7F3D0] opacity-80 uppercase tracking-widest text-xs font-bold">
+            <Loader2 className="animate-spin text-gold mb-4" size={32} />
+            <p className="text-sage opacity-80 text-xs font-bold">
               {t.quranLoadingSurah}
             </p>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="text-center mb-6 border-b border-[#065F46] pb-6 flex flex-col items-center">
-              <h2 className="text-4xl font-arabic text-[#FCD34D] mb-2">{arabic.name}</h2>
-              <p className="text-lg font-bold text-white tracking-wide">{arabic.englishName}</p>
-              <p className="text-xs text-[#A7F3D0] uppercase tracking-widest mt-1 opacity-80 mb-5">
+            <div className="text-center mb-6 border-b border-line pb-6 flex flex-col items-center">
+              <h2 className="text-4xl font-arabic text-gold mb-2">{arabic.name}</h2>
+              <p className="text-lg font-bold text-white">{arabic.englishName}</p>
+              <p className="text-xs text-sage mt-1 opacity-80 mb-5">
                 {arabic.englishNameTranslation} • {arabic.revelationType} • {arabic.numberOfAyahs} Ayahs
               </p>
               
@@ -626,8 +626,8 @@ export function QuranScreen() {
                     onClick={handlePlaySurahToggle}
                     className={`flex-1 font-bold text-xs py-2.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md ${
                       playingAyah !== null 
-                        ? 'bg-[#FCD34D] text-[#022C22] hover:bg-[#fbbf24]' 
-                        : 'bg-[#059669] text-white hover:bg-[#047857]'
+                        ? 'bg-gold text-ink hover:bg-[#fbbf24]' 
+                        : 'bg-accent text-white hover:bg-accent-deep'
                     }`}
                   >
                     {playingAyah !== null ? <Pause size={14} /> : <Play size={14} />}
@@ -637,24 +637,24 @@ export function QuranScreen() {
                   {/* Downloader */}
                   <div className="flex-1 min-w-[140px]">
                     {isDownloaded ? (
-                      <div className="h-full flex items-center justify-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-[#A7F3D0] py-2.5 px-4 rounded-2xl text-xs font-bold">
+                      <div className="h-full flex items-center justify-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-sage py-2.5 px-4 rounded-2xl text-xs font-bold">
                         <CheckCircle2 size={16} className="text-emerald-400" />
                         <span>{t.downloaded}</span>
                       </div>
                     ) : downloadingSurah ? (
                       <div className="bg-white/5 border border-white/10 p-2.5 rounded-2xl space-y-1.5 h-full flex flex-col justify-center">
-                        <div className="flex justify-between items-center text-[10px] font-bold text-[#A7F3D0]">
+                        <div className="flex justify-between items-center text-xs font-bold text-sage">
                           <span>{t.downloading}</span>
                           <span>{downloadProgress}%</span>
                         </div>
                         <div className="h-1 bg-black/20 rounded-full overflow-hidden border border-white/5">
-                          <div className="h-full bg-[#FCD34D]" style={{ width: `${downloadProgress}%` }} />
+                          <div className="h-full bg-gold" style={{ width: `${downloadProgress}%` }} />
                         </div>
                       </div>
                     ) : (
                       <button
                         onClick={handleDownload}
-                        className="w-full h-full bg-[#022C22]/60 hover:bg-[#022C22] border border-[#065F46] text-[#A7F3D0] hover:text-[#FCD34D] py-2.5 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-inner"
+                        className="w-full h-full bg-ink/60 hover:bg-ink border border-line text-sage hover:text-gold py-2.5 px-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 shadow-inner"
                       >
                         <Download size={14} />
                         <span>{t.downloadSurah}</span>
@@ -667,20 +667,20 @@ export function QuranScreen() {
               {/* Word-by-word reader entry */}
               <button
                 onClick={() => setShowWordByWord(true)}
-                className="mb-5 mx-auto flex items-center gap-2 bg-[#FCD34D]/10 hover:bg-[#FCD34D]/20 border border-[#FCD34D]/30 text-[#FCD34D] py-2.5 px-5 rounded-2xl text-xs font-bold transition-all active:scale-95"
+                className="mb-5 mx-auto flex items-center gap-2 bg-gold/10 hover:bg-gold/20 border border-gold/30 text-gold py-2.5 px-5 rounded-2xl text-xs font-bold transition-all active:scale-95"
               >
                 <Languages size={15} />
                 <span>{lang === 'es' ? 'Palabra por palabra' : lang === 'ar' ? 'كلمة بكلمة' : 'Word by word'}</span>
               </button>
 
               {/* View options & Autoplay Toggle */}
-              <div className="flex flex-wrap justify-center items-center gap-2.5 bg-[#022C22] p-1.5 rounded-2xl border border-[#065F46] w-fit shadow-inner mx-auto">
+              <div className="flex flex-wrap justify-center items-center gap-2.5 bg-ink p-1.5 rounded-2xl border border-line w-fit shadow-inner mx-auto">
                 <button
                   onClick={() => setAutoplay(!autoplay)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold tracking-wider transition-all duration-300 flex items-center gap-1.5 ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 ${
                     autoplay
-                      ? 'bg-[#059669] text-white shadow-lg shadow-[#059669]/10'
-                      : 'bg-white/5 text-[#A7F3D0]/60 border border-white/5'
+                      ? 'bg-accent text-white shadow-lg shadow-accent/10'
+                      : 'bg-white/5 text-sage/60 border border-white/5'
                   }`}
                 >
                   {autoplay ? <Repeat size={13} /> : <Repeat1 size={13} />}
@@ -691,20 +691,20 @@ export function QuranScreen() {
 
                 <button
                   onClick={() => setShowTransliteration(!showTransliteration)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold tracking-wider transition-all duration-300 ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 ${
                     showTransliteration
-                      ? 'bg-[#FCD34D] text-[#022C22] shadow-lg shadow-[#FCD34D]/10'
-                      : 'text-[#A7F3D0]/60 hover:text-[#FCD34D] hover:bg-white/5'
+                      ? 'bg-gold text-ink shadow-lg shadow-gold/10'
+                      : 'text-sage/60 hover:text-gold hover:bg-white/5'
                   }`}
                 >
                   Translit
                 </button>
                 <button
                   onClick={() => setShowTranslation(!showTranslation)}
-                  className={`px-4 py-2 rounded-xl text-xs font-extrabold tracking-wider transition-all duration-300 ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 ${
                     showTranslation
-                      ? 'bg-[#059669] text-white shadow-lg shadow-[#059669]/10'
-                      : 'text-[#A7F3D0]/60 hover:text-[#059669] hover:bg-white/5'
+                      ? 'bg-accent text-white shadow-lg shadow-accent/10'
+                      : 'text-sage/60 hover:text-accent hover:bg-white/5'
                   }`}
                 >
                   Trans
@@ -717,16 +717,16 @@ export function QuranScreen() {
                     onClick={() => updateSetting('quranFontScale', Math.max(0.8, Math.round((fontScale - 0.1) * 10) / 10))}
                     disabled={fontScale <= 0.8}
                     aria-label="Smaller Arabic text"
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-[#A7F3D0] hover:bg-white/5 disabled:opacity-30"
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-sage hover:bg-white/5 disabled:opacity-30"
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="font-arabic text-[#FCD34D] text-base w-6 text-center select-none">ع</span>
+                  <span className="font-arabic text-gold text-base w-6 text-center select-none">ع</span>
                   <button
                     onClick={() => updateSetting('quranFontScale', Math.min(1.6, Math.round((fontScale + 0.1) * 10) / 10))}
                     disabled={fontScale >= 1.6}
                     aria-label="Larger Arabic text"
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-[#A7F3D0] hover:bg-white/5 disabled:opacity-30"
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-sage hover:bg-white/5 disabled:opacity-30"
                   >
                     <Plus size={14} />
                   </button>
@@ -747,12 +747,12 @@ export function QuranScreen() {
                   data-ayah={ayah.numberInSurah}
                   className={`bg-white/[0.03] backdrop-blur-md p-5 rounded-3xl border shadow-sm relative hover:border-white/20 transition-all duration-300 ${
                     isPlaying 
-                      ? 'border-[#FCD34D]/40 bg-[#059669]/10 shadow-lg shadow-[#059669]/5' 
+                      ? 'border-gold/40 bg-accent/10 shadow-lg shadow-accent/5' 
                       : 'border-white/10'
                   }`}
                 >
                    <div className="flex justify-between items-start mb-4">
-                     <span className="w-8 h-8 rounded-full bg-[#022C22] border border-[#065F46] flex items-center justify-center text-[#FCD34D] text-xs font-bold">
+                     <span className="w-8 h-8 rounded-full bg-ink border border-line flex items-center justify-center text-gold text-xs font-bold">
                        {ayah.numberInSurah}
                      </span>
                      
@@ -760,14 +760,14 @@ export function QuranScreen() {
                        <button
                          onClick={() => toggleBookmark(arabic.number, ayah.numberInSurah, arabic.englishName)}
                          aria-pressed={isBookmarked(arabic.number, ayah.numberInSurah)}
-                         className={`p-2.5 rounded-full bg-[#022C22] transition-all active:scale-90 ${isBookmarked(arabic.number, ayah.numberInSurah) ? 'text-[#FCD34D]' : 'text-[#A7F3D0] hover:text-[#FCD34D]'}`}
+                         className={`p-2.5 rounded-full bg-ink transition-all active:scale-90 ${isBookmarked(arabic.number, ayah.numberInSurah) ? 'text-gold' : 'text-sage hover:text-gold'}`}
                          title={q.bookmarks}
                        >
                          {isBookmarked(arabic.number, ayah.numberInSurah) ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
                        </button>
                        <button
                          onClick={() => setShareToFriend({ arabic: ayah.text, translation: transAyah?.text || '', reference: `${arabic.englishName} ${arabic.number}:${ayah.numberInSurah}` })}
-                         className="p-2.5 rounded-full bg-[#022C22] text-[#A7F3D0] hover:text-emerald-400 transition-all active:scale-90"
+                         className="p-2.5 rounded-full bg-ink text-sage hover:text-emerald-400 transition-all active:scale-90"
                          title="Send to friend"
                        >
                          <Send size={15} />
@@ -779,7 +779,7 @@ export function QuranScreen() {
                            translation: transAyah?.text || '',
                            reference: `${arabic.englishName} ${arabic.number}:${ayah.numberInSurah}`,
                          }, lang)}
-                         className="p-2.5 rounded-full bg-[#022C22] text-[#A7F3D0] hover:text-[#FCD34D] transition-all active:scale-90"
+                         className="p-2.5 rounded-full bg-ink text-sage hover:text-gold transition-all active:scale-90"
                          title="Share"
                        >
                          <Share2 size={15} />
@@ -787,7 +787,7 @@ export function QuranScreen() {
                        {audioAyah?.audio && (
                          <button
                            onClick={() => playAudio(ayah.numberInSurah, audioAyah.audio)}
-                           className={`p-2.5 rounded-full transition-all active:scale-90 ${isPlaying ? 'bg-[#FCD34D] text-[#022C22] shadow-lg shadow-[#FCD34D]/25' : 'bg-[#022C22] text-[#A7F3D0] hover:text-[#FCD34D]'}`}
+                           className={`p-2.5 rounded-full transition-all active:scale-90 ${isPlaying ? 'bg-gold text-ink shadow-lg shadow-gold/25' : 'bg-ink text-sage hover:text-gold'}`}
                          >
                            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
                          </button>
@@ -798,28 +798,28 @@ export function QuranScreen() {
                    {(i === 0 || arabic.ayahs[i - 1].juz !== ayah.juz || ayah.sajda) && (
                      <div className="flex flex-wrap gap-1.5 mb-3">
                        {(i === 0 || arabic.ayahs[i - 1].juz !== ayah.juz) && (
-                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#FCD34D] bg-[#FCD34D]/10 border border-[#FCD34D]/25 px-2 py-0.5 rounded-full">
+                         <span className="text-xs font-bold text-gold bg-gold/10 border border-gold/25 px-2 py-0.5 rounded-full">
                            {q.juz} {ayah.juz} · p. {ayah.page}
                          </span>
                        )}
                        {!!ayah.sajda && (
-                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 rounded-full">۩ {q.sajda}</span>
+                         <span className="text-xs font-bold text-emerald-200 bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 rounded-full">۩ {q.sajda}</span>
                        )}
                      </div>
                    )}
-                   <p className="font-arabic text-white text-right leading-loose mb-6 font-medium selection:bg-[#FCD34D]/30" style={{ fontSize: `${1.5 * fontScale}rem` }} dir="rtl">
+                   <p className="font-arabic text-white text-right leading-loose mb-6 font-medium selection:bg-gold/30" style={{ fontSize: `${1.5 * fontScale}rem` }} dir="rtl">
                      {ayah.text}
                    </p>
                    
                    {(showTransliteration || showTranslation) && (
                      <div className="border-t border-white/5 pt-4 space-y-3">
                        {showTransliteration && translitAyah && (
-                         <p className="text-sm text-[#FCD34D]/90 italic font-medium leading-relaxed">
+                         <p className="text-sm text-gold/90 italic font-medium leading-relaxed">
                            {translitAyah.text}
                          </p>
                        )}
                        {showTranslation && transAyah && (
-                         <p className="text-sm text-[#A7F3D0] leading-relaxed opacity-95">
+                         <p className="text-sm text-sage leading-relaxed opacity-95">
                            {transAyah.text}
                          </p>
                        )}
@@ -846,15 +846,15 @@ export function QuranScreen() {
 
   return (
     <>
-    <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-6 pt-12 pb-8 text-[#F3F4F6]">
+    <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-6 pt-12 pb-8 text-fg">
       <div className="mb-5">
-        <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight mb-1">{t.quranTitle}</h1>
-        <p className="text-xs text-[#A7F3D0] uppercase tracking-widest opacity-85 font-semibold">{t.quranSurahs}</p>
+        <h1 className="text-2xl font-bold text-gold tracking-tight mb-1">{t.quranTitle}</h1>
+        <p className="text-xs text-sage opacity-85 font-semibold">{t.quranSurahs}</p>
       </div>
 
       {/* Search */}
       <div className="relative mb-5">
-        <Search size={16} className="absolute z-10 left-4 top-1/2 -translate-y-1/2 text-[#A7F3D0]/50 pointer-events-none" />
+        <Search size={16} className="absolute z-10 left-4 top-1/2 -translate-y-1/2 text-sage/50 pointer-events-none" />
         <input
           type="search"
           value={query}
@@ -865,10 +865,10 @@ export function QuranScreen() {
           }}
           placeholder={q.search}
           aria-label={q.search}
-          className="w-full bg-[#022C22]/70 backdrop-blur-xl border border-white/10 rounded-2xl py-3.5 pl-11 pr-10 text-sm text-white placeholder:text-[#A7F3D0]/40 focus:outline-none focus:border-[#FCD34D]/50 [&::-webkit-search-cancel-button]:hidden"
+          className="w-full bg-ink/70 backdrop-blur-xl border border-white/10 rounded-2xl py-3.5 pl-11 pr-10 text-sm text-white placeholder:text-sage/40 focus:outline-none focus:border-gold/50 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
-          <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#A7F3D0]/60 hover:text-white">
+          <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-sage/60 hover:text-white">
             <X size={15} />
           </button>
         )}
@@ -877,12 +877,12 @@ export function QuranScreen() {
       {refMatch && surahs.some(x => x.number === parseInt(refMatch[1])) && (
         <button
           onClick={() => openSurah(parseInt(refMatch[1]), parseInt(refMatch[2]))}
-          className="mb-4 w-full flex items-center justify-between bg-[#FCD34D]/10 border border-[#FCD34D]/30 rounded-2xl px-4 py-3 text-left"
+          className="mb-4 w-full flex items-center justify-between bg-gold/10 border border-gold/30 rounded-2xl px-4 py-3 text-left"
         >
-          <span className="text-sm font-semibold text-[#FCD34D]">
+          <span className="text-sm font-semibold text-gold">
             {q.jump} {surahs.find(x => x.number === parseInt(refMatch[1]))?.englishName} · {q.ayah} {refMatch[2]}
           </span>
-          <ChevronRight size={16} className="text-[#FCD34D] rtl:rotate-180" />
+          <ChevronRight size={16} className="text-gold rtl:rotate-180" />
         </button>
       )}
 
@@ -890,19 +890,18 @@ export function QuranScreen() {
       {!query && lastRead && (
         <button
           onClick={() => openSurah(lastRead.surah, lastRead.ayah)}
-          className="mb-4 w-full relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#065F46]/80 via-[#064E3B]/70 to-[#022C22]/85 p-5 text-left shadow-xl group"
+          className="mb-4 w-full relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-line/80 via-[#064E3B]/70 to-ink/85 p-5 text-left shadow-xl group"
         >
-          <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-[#FCD34D]/10 blur-2xl pointer-events-none" />
           <div className="relative flex items-center gap-4">
-            <span className="w-12 h-12 shrink-0 rounded-2xl bg-[#FCD34D]/15 border border-[#FCD34D]/30 flex items-center justify-center text-[#FCD34D]">
+            <span className="w-12 h-12 shrink-0 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold">
               <BookOpenText size={22} />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#FCD34D]/90">{q.cont}</span>
+              <span className="block text-xs font-bold text-gold/90">{q.cont}</span>
               <span className="block text-base font-bold text-white truncate mt-0.5">{lastRead.name}</span>
-              <span className="block text-xs text-[#A7F3D0]/75">{q.ayah} {lastRead.ayah}</span>
+              <span className="block text-xs text-sage/75">{q.ayah} {lastRead.ayah}</span>
             </span>
-            <ChevronRight size={20} className="text-[#A7F3D0]/60 group-hover:translate-x-1 transition-transform rtl:rotate-180" />
+            <ChevronRight size={20} className="text-sage/60 group-hover:translate-x-1 transition-transform rtl:rotate-180" />
           </div>
         </button>
       )}
@@ -910,17 +909,17 @@ export function QuranScreen() {
       {/* Bookmarks */}
       {!query && bookmarks.length > 0 && (
         <div className="mb-5">
-          <p className="text-[11px] font-bold text-white/60 uppercase tracking-[0.16em] mb-2 px-1">{q.bookmarks}</p>
+          <p className="text-[11px] font-bold text-white/60 mb-2 px-1">{q.bookmarks}</p>
           <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-6 px-6 pb-1">
             {bookmarks.map(b => (
               <button
                 key={`${b.surah}:${b.ayah}`}
                 onClick={() => openSurah(b.surah, b.ayah)}
-                className="shrink-0 flex items-center gap-2 bg-[#022C22]/70 backdrop-blur-xl border border-white/10 rounded-2xl pl-3 pr-4 py-2.5 hover:border-[#FCD34D]/40 transition-colors"
+                className="shrink-0 flex items-center gap-2 bg-ink/70 backdrop-blur-xl border border-white/10 rounded-2xl pl-3 pr-4 py-2.5 hover:border-gold/40 transition-colors"
               >
-                <BookmarkCheck size={14} className="text-[#FCD34D]" />
+                <BookmarkCheck size={14} className="text-gold" />
                 <span className="text-xs font-semibold text-white whitespace-nowrap">{b.name}</span>
-                <span className="text-[11px] text-[#A7F3D0]/70 tabular-nums">{b.surah}:{b.ayah}</span>
+                <span className="text-[11px] text-sage/70 tabular-nums">{b.surah}:{b.ayah}</span>
               </button>
             ))}
           </div>
@@ -929,16 +928,15 @@ export function QuranScreen() {
 
       {/* Verse of the day */}
       {verseOfDay && !query && (
-        <div className="mb-6 bg-[#022C22]/70 backdrop-blur-xl border border-[#FCD34D]/20 rounded-3xl p-5 shadow-xl relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 w-20 h-20 bg-[#FCD34D]/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="mb-6 bg-ink/70 backdrop-blur-xl border border-gold/20 rounded-3xl p-5 shadow-xl relative overflow-hidden">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[10px] font-extrabold text-[#FCD34D] uppercase tracking-widest flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-gold flex items-center gap-1.5">
               <Sparkles size={12} />
               {lang === 'es' ? 'Versículo del día' : lang === 'ar' ? 'آية اليوم' : lang === 'fr' ? 'Verset du jour' : lang === 'pt' ? 'Versículo do dia' : lang === 'tr' ? 'Günün ayeti' : lang === 'de' ? 'Vers des Tages' : 'Verse of the day'}
             </span>
             <button
               onClick={() => shareAyahCard({ arabic: verseOfDay.arabic, transliteration: verseOfDay.transliteration, translation: verseOfDay.translation, reference: verseOfDay.reference }, lang)}
-              className="p-2 rounded-full bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors"
+              className="p-2 rounded-full bg-white/5 text-sage hover:text-gold transition-colors"
               title="Share"
             >
               <Share2 size={14} />
@@ -946,21 +944,21 @@ export function QuranScreen() {
           </div>
           <p className="text-xl font-arabic text-white text-right leading-loose mb-3" dir="rtl">{verseOfDay.arabic}</p>
           {verseOfDay.translation && (
-            <p className="text-xs text-[#A7F3D0]/90 leading-relaxed">{verseOfDay.translation}</p>
+            <p className="text-xs text-sage/90 leading-relaxed">{verseOfDay.translation}</p>
           )}
-          <p className="text-[9px] font-bold text-[#FCD34D]/60 uppercase tracking-widest mt-2">{verseOfDay.reference}</p>
+          <p className="text-[11px] font-bold text-gold/60 mt-2">{verseOfDay.reference}</p>
         </div>
       )}
 
       {!query && (
-        <div className="grid grid-cols-2 bg-[#022C22]/70 backdrop-blur-xl border border-white/10 p-1 rounded-2xl mb-4" role="tablist">
+        <div className="grid grid-cols-2 bg-ink/70 backdrop-blur-xl border border-white/10 p-1 rounded-2xl mb-4" role="tablist">
           {(['surah', 'juz'] as const).map(m => (
             <button
               key={m}
               role="tab"
               aria-selected={listMode === m}
               onClick={() => setListMode(m)}
-              className={`py-2.5 rounded-xl text-xs font-bold transition-colors ${listMode === m ? 'bg-[#059669] text-white' : 'text-[#A7F3D0]/70 hover:text-white'}`}
+              className={`py-2.5 rounded-xl text-xs font-bold transition-colors ${listMode === m ? 'bg-accent text-white' : 'text-sage/70 hover:text-white'}`}
             >
               {m === 'surah' ? q.surahs : q.juz}
             </button>
@@ -976,26 +974,26 @@ export function QuranScreen() {
               <button
                 key={i}
                 onClick={() => openSurah(sn, an)}
-                className="w-full bg-[#022C22]/65 backdrop-blur-xl hover:bg-[#022C22]/85 border border-white/10 p-4 rounded-3xl flex items-center gap-4 text-left hover:border-[#059669]/50 transition-colors"
+                className="w-full bg-ink/65 backdrop-blur-xl hover:bg-ink/85 border border-white/10 p-4 rounded-3xl flex items-center gap-4 text-left hover:border-accent/50 transition-colors"
               >
-                <span className="w-10 h-10 shrink-0 rounded-full bg-[#022C22] border border-[#065F46] flex items-center justify-center text-[#FCD34D] font-bold text-xs">{i + 1}</span>
+                <span className="w-10 h-10 shrink-0 rounded-full bg-ink border border-line flex items-center justify-center text-gold font-bold text-xs">{i + 1}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold text-white text-sm">{q.juz} {i + 1}</span>
-                  <span className="block text-[11px] text-[#A7F3D0]/75 mt-0.5 truncate">{meta?.englishName} · {sn}:{an}</span>
+                  <span className="block text-[11px] text-sage/75 mt-0.5 truncate">{meta?.englishName} · {sn}:{an}</span>
                 </span>
-                <span className="font-arabic text-[#FCD34D] text-base">{meta?.name}</span>
+                <span className="font-arabic text-gold text-base">{meta?.name}</span>
               </button>
             );
           })}
         </div>
       ) : loadingList ? (
         <div className="flex-1 flex flex-col items-center justify-center py-40">
-          <Loader2 className="animate-spin text-[#FCD34D] mb-4" size={32} />
+          <Loader2 className="animate-spin text-gold mb-4" size={32} />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pb-8">
           {filteredSurahs.length === 0 && (
-            <p className="col-span-full text-center text-sm text-[#A7F3D0]/60 py-10">{q.none}</p>
+            <p className="col-span-full text-center text-sm text-sage/60 py-10">{q.none}</p>
           )}
           {filteredSurahs.map((surah, idx) => (
             <motion.button
@@ -1004,23 +1002,23 @@ export function QuranScreen() {
               transition={{ delay: Math.min(0.2, idx * 0.005) }}
               key={surah.number}
               onClick={() => openSurah(surah.number)}
-              className="w-full bg-[#022C22]/65 backdrop-blur-xl hover:bg-[#022C22]/85 border border-white/10 p-4 rounded-3xl shadow-sm flex items-center justify-between text-left hover:border-[#059669]/50 transition-all duration-300"
+              className="w-full bg-ink/65 backdrop-blur-xl hover:bg-ink/85 border border-white/10 p-4 rounded-3xl shadow-sm flex items-center justify-between text-left hover:border-accent/50 transition-all duration-300"
             >
                <div className="flex items-center gap-4">
-                 <div className="w-10 h-10 rounded-full bg-[#022C22] border border-[#065F46] flex items-center justify-center">
-                   <span className="text-[#FCD34D] font-bold text-xs">{surah.number}</span>
+                 <div className="w-10 h-10 rounded-full bg-ink border border-line flex items-center justify-center">
+                   <span className="text-gold font-bold text-xs">{surah.number}</span>
                  </div>
                  <div>
                    <h3 className="font-bold text-white text-sm">{surah.englishName}</h3>
-                   <span className="text-[10px] text-[#A7F3D0] uppercase tracking-widest block mt-0.5 opacity-80 font-medium">
+                   <span className="text-xs text-sage block mt-0.5 opacity-80 font-medium">
                       {surah.englishNameTranslation}
                    </span>
                  </div>
                </div>
                
                <div className="text-right">
-                 <h3 className="font-arabic text-[#FCD34D] text-lg">{surah.name}</h3>
-                 <span className="text-[10px] text-[#A7F3D0] opacity-80 tracking-widest uppercase font-medium">
+                 <h3 className="font-arabic text-gold text-lg">{surah.name}</h3>
+                 <span className="text-xs text-sage opacity-80 font-medium">
                    {surah.revelationType === 'Medinan' ? q.medinan : q.meccan} · {surah.numberOfAyahs}
                  </span>
                </div>

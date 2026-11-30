@@ -89,17 +89,17 @@ export function AdhkarScreen({ onClose }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-40 bg-[#011410]/95 backdrop-blur-xl overflow-y-auto app-scroll text-[#F3F4F6]"
+      className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl overflow-y-auto app-scroll text-fg"
     >
       <div className="max-w-lg mx-auto px-5 pt-safe pb-12">
         {/* Header */}
         <div className="flex items-center justify-between mb-4 pt-2">
-          <h1 className="text-xl font-bold text-[#FCD34D]">{t.title}</h1>
+          <h1 className="text-xl font-bold text-gold">{t.title}</h1>
           <div className="flex items-center gap-2">
-            <button onClick={resetSession} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-white transition-colors" title={t.reset}>
+            <button onClick={resetSession} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-white transition-colors" title={t.reset}>
               <RotateCcw size={16} />
             </button>
-            <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-[#A7F3D0] hover:text-white transition-colors">
+            <button onClick={onClose} className="p-2.5 bg-white/5 border border-white/10 rounded-full text-sage hover:text-white transition-colors">
               <X size={18} />
             </button>
           </div>
@@ -112,7 +112,7 @@ export function AdhkarScreen({ onClose }: Props) {
               key={s}
               onClick={() => setSession(s)}
               className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                session === s ? 'bg-[#059669] text-white shadow' : 'text-[#A7F3D0]/60 hover:text-white'
+                session === s ? 'bg-accent text-white shadow' : 'text-sage/60 hover:text-white'
               }`}
             >
               {s === 'morning' ? <Sun size={14} /> : <Moon size={14} />}
@@ -124,14 +124,14 @@ export function AdhkarScreen({ onClose }: Props) {
         {/* Overall progress */}
         <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 mb-5">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-[10px] uppercase tracking-widest font-bold text-[#A7F3D0]/70">
+            <span className="text-xs font-bold text-sage/70">
               {completedCount} / {list.length} {t.completed}
             </span>
             {allDone && <CheckCircle2 size={16} className="text-emerald-400" />}
           </div>
           <div className="h-2 bg-black/20 rounded-full overflow-hidden border border-white/5">
             <motion.div
-              className="h-full bg-gradient-to-r from-[#FCD34D] to-[#10B981] rounded-full"
+              className="h-full bg-gradient-to-r from-gold to-accent-bright rounded-full"
               animate={{ width: `${(completedCount / list.length) * 100}%` }}
               transition={{ duration: 0.4 }}
             />
@@ -159,32 +159,32 @@ export function AdhkarScreen({ onClose }: Props) {
               <div
                 key={d.id}
                 className={`rounded-3xl border p-5 transition-all ${
-                  done ? 'bg-[#059669]/10 border-[#059669]/30' : 'bg-white/[0.03] border-white/10'
+                  done ? 'bg-accent/10 border-accent/30' : 'bg-white/[0.03] border-white/10'
                 }`}
               >
                 <p className="text-xl font-arabic text-white text-right leading-loose mb-3" dir="rtl">
                   {d.arabic}
                 </p>
-                <p className="text-xs italic text-[#FCD34D]/90 leading-relaxed mb-1.5">{d.transliteration}</p>
-                <p className="text-xs text-[#A7F3D0]/90 leading-relaxed mb-3">{d.translation}</p>
+                <p className="text-xs italic text-gold/90 leading-relaxed mb-1.5">{d.transliteration}</p>
+                <p className="text-xs text-sage/90 leading-relaxed mb-3">{d.translation}</p>
 
                 <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-3">
-                  <span className="text-[9px] font-bold text-[#A7F3D0]/50 uppercase tracking-widest flex-1 truncate">
+                  <span className="text-[11px] font-bold text-sage/50 flex-1 truncate">
                     {d.reference}
                   </span>
                   <button
                     onClick={() => toggleSpeak(d.id, d.arabic)}
-                    className={`p-2 rounded-xl transition-colors shrink-0 ${speakingId === d.id ? 'bg-[#FCD34D] text-[#022C22]' : 'bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D]'}`}
+                    className={`p-2 rounded-xl transition-colors shrink-0 ${speakingId === d.id ? 'bg-gold text-ink' : 'bg-white/5 text-sage hover:text-gold'}`}
                     title="Listen"
                   >
                     {speakingId === d.id ? <VolumeX size={15} /> : <Volume2 size={15} />}
                   </button>
                   <button
                     onClick={() => inc(d)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-sm tabular-nums active:scale-95 transition-all shrink-0 ${
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm tabular-nums active:scale-95 transition-all shrink-0 ${
                       done
-                        ? 'bg-[#059669] text-white shadow-lg shadow-[#059669]/20'
-                        : 'bg-[#FCD34D] text-[#022C22] shadow-md'
+                        ? 'bg-accent text-white shadow-lg shadow-accent/20'
+                        : 'bg-gold text-ink shadow-md'
                     }`}
                     title={t.tapHint}
                   >

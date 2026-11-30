@@ -170,7 +170,7 @@ export function IOSInstallPrompt({ lang = 'en' }: Props) {
               boxShadow: '0 -8px 48px rgba(0,0,0,0.4)',
             }}>
             {/* green accent bar at top */}
-            <div className="h-[3px] bg-gradient-to-r from-[#059669] via-[#FCD34D] to-[#059669]" />
+            <div className="h-[3px] bg-gradient-to-r from-accent via-gold to-accent" />
 
             <div className="p-5">
               <div className="flex items-start justify-between gap-3 mb-3">
@@ -178,7 +178,7 @@ export function IOSInstallPrompt({ lang = 'en' }: Props) {
                   <img src="/icon-192.png" alt="Al Nour" className="w-10 h-10 rounded-2xl shadow-md" />
                   <div>
                     <p className="text-white font-bold text-sm leading-tight">{t.title}</p>
-                    <p className="text-[#A7F3D0]/60 text-[10px] mt-0.5">Al Nour · Islamic App</p>
+                    <p className="text-sage/60 text-xs mt-0.5">Al Nour · Islamic App</p>
                   </div>
                 </div>
                 <button
@@ -194,11 +194,11 @@ export function IOSInstallPrompt({ lang = 'en' }: Props) {
 
               {/* Step instruction */}
               <div className="flex items-center gap-2.5 bg-white/5 rounded-2xl px-3.5 py-3 border border-white/8">
-                <Share size={18} className="text-[#FCD34D] shrink-0" />
+                <Share size={18} className="text-gold shrink-0" />
                 <p className="text-white/85 text-[11.5px] leading-snug flex-1">
                   {ipad ? t.ipad : t.iphone}
                 </p>
-                <PlusSquare size={18} className="text-[#A7F3D0]/50 shrink-0" />
+                <PlusSquare size={18} className="text-sage/50 shrink-0" />
               </div>
 
               <button
@@ -215,7 +215,7 @@ export function IOSInstallPrompt({ lang = 'en' }: Props) {
                 <motion.div
                   animate={{ y: [0, 4, 0] }}
                   transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
-                  className="text-[#FCD34D]/70 text-xs"
+                  className="text-gold/70 text-xs"
                 >
                   ↓
                 </motion.div>

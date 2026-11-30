@@ -73,7 +73,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
   });
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#011410]/95 backdrop-blur-xl text-[#F3F4F6] overflow-y-auto app-scroll px-5 pt-safe pb-12 flex flex-col justify-start">
+    <div className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl text-fg overflow-y-auto app-scroll px-5 pt-safe pb-12 flex flex-col justify-start">
       {/* Single fixed glow accent (no scrolling seam) */}
       <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none -z-10" />
 
@@ -86,10 +86,10 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
           <ChevronLeft size={20} />
         </button>
         <div>
-          <h1 className="text-xl font-bold text-[#FCD34D] tracking-tight">
+          <h1 className="text-xl font-bold text-gold tracking-tight">
             {lang === 'es' ? '99 Nombres de Allah' : lang === 'ar' ? 'أسماء الله الحسنى' : '99 Names of Allah'}
           </h1>
-          <p className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-semibold opacity-75 mt-0.5">
+          <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">
             Al-Asma-ul-Husna
           </p>
         </div>
@@ -102,7 +102,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
           placeholder={lang === 'es' ? 'Buscar por transliteración o significado...' : 'Search by name, meaning or number...'}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-white/[0.04] border border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white placeholder-white/35 focus:outline-none focus:border-[#FCD34D] transition-colors"
+          className="w-full bg-white/[0.04] border border-white/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-white placeholder-white/35 focus:outline-none focus:border-gold transition-colors"
         />
         <Search size={16} className="absolute left-4 top-[17px] text-white/40" />
       </div>
@@ -120,7 +120,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
             >
               {/* Number Badge */}
               <div className="flex justify-between items-center mb-1.5">
-                <span className="text-[10px] font-mono text-[#A7F3D0]/65">
+                <span className="text-xs tabular-nums text-sage/65">
                   #{String(item.number).padStart(3, '0')}
                 </span>
                 
@@ -129,8 +129,8 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
                   onClick={(e) => handlePlayAudio(item, e)}
                   className={`p-2 rounded-full border transition-all ${
                     isPlaying 
-                      ? 'bg-[#FCD34D] text-[#022C22] border-[#FCD34D]' 
-                      : 'bg-black/25 text-[#A7F3D0] border-white/5 hover:text-white'
+                      ? 'bg-gold text-ink border-gold' 
+                      : 'bg-black/25 text-sage border-white/5 hover:text-white'
                   }`}
                 >
                   {isPlaying ? <Pause size={10} /> : <Play size={10} />}
@@ -149,7 +149,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
                 <h3 className="font-bold text-white text-xs truncate leading-snug">
                   {item.transliteration}
                 </h3>
-                <p className="text-[9px] text-[#A7F3D0]/60 truncate leading-none mt-0.5">
+                <p className="text-[11px] text-sage/60 truncate leading-none mt-0.5">
                   {item.translated}
                 </p>
               </div>
@@ -171,7 +171,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-[#022C22] border-t border-white/10 rounded-t-[2.5rem] px-6 pt-5 pb-10 space-y-5 max-h-[85%] overflow-y-auto shadow-2xl relative text-left"
+              className="bg-ink border-t border-white/10 rounded-t-[2.5rem] px-6 pt-5 pb-10 space-y-5 max-h-[85%] overflow-y-auto shadow-lg relative text-left"
             >
               {/* Drag Handle Indicator */}
               <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-2" />
@@ -186,31 +186,31 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
 
               {/* Header Title */}
               <div className="text-center pt-2 flex flex-col items-center">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-[#FCD34D] font-bold text-xs mb-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-gold font-bold text-xs mb-3">
                   #{selectedName.number}
                 </div>
-                <h2 className="text-5xl font-arabic text-[#FCD34D] mb-3 leading-normal">
+                <h2 className="text-5xl font-arabic text-gold mb-3 leading-normal">
                   {selectedName.arabic}
                 </h2>
-                <h3 className="text-xl font-bold text-white tracking-wide">
+                <h3 className="text-xl font-bold text-white">
                   {selectedName.transliteration}
                 </h3>
-                <p className="text-xs text-[#A7F3D0]/70 uppercase tracking-widest font-semibold mt-1">
+                <p className="text-xs text-sage/70 font-semibold mt-1">
                   {selectedName.translated}
                 </p>
               </div>
 
               {/* Audio Playback Controls in Sheet */}
               <div className="bg-white/5 p-4 rounded-3xl border border-white/10 flex items-center gap-4 justify-between max-w-sm mx-auto shadow-inner">
-                <span className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-bold">
+                <span className="text-xs text-sage font-bold">
                   {lang === 'es' ? 'Recitación del Nombre' : 'Recitation Playback'}
                 </span>
                 <button
                   onClick={(e) => handlePlayAudio(selectedName, e)}
                   className={`w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
                     playingNameNum === selectedName.number
-                      ? 'bg-[#FCD34D] text-[#022C22]'
-                      : 'bg-[#059669] text-white'
+                      ? 'bg-gold text-ink'
+                      : 'bg-accent text-white'
                   }`}
                 >
                   {playingNameNum === selectedName.number ? <Pause size={18} /> : <Play size={18} className="translate-x-0.5" />}
@@ -219,7 +219,7 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
 
               {/* Literal Meaning Card */}
               <div className="bg-white/5 p-5 rounded-3xl border border-white/5 space-y-1.5 shadow-md">
-                <h4 className="text-[10px] font-bold text-[#FCD34D] uppercase tracking-widest">
+                <h4 className="text-xs font-bold text-gold">
                   {lang === 'es' ? 'Significado Literal' : 'Literal Meaning'}
                 </h4>
                 <p className="text-xs text-white leading-relaxed opacity-95">
@@ -229,11 +229,11 @@ export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
 
               {/* Spiritual Benefits & details */}
               <div className="bg-emerald-950/40 p-5 rounded-3xl border border-emerald-900/30 space-y-3 shadow-md">
-                <h4 className="text-[10px] font-bold text-[#A7F3D0] uppercase tracking-widest flex items-center gap-1.5">
-                  <Info size={12} className="text-[#FCD34D]" />
+                <h4 className="text-xs font-bold text-sage flex items-center gap-1.5">
+                  <Info size={12} className="text-gold" />
                   {lang === 'es' ? 'Beneficios Espirituales e Historia' : 'Spiritual Benefits & History'}
                 </h4>
-                <div className="text-xs text-[#A7F3D0]/90 leading-relaxed space-y-3 whitespace-pre-line font-light">
+                <div className="text-xs text-sage/90 leading-relaxed space-y-3 whitespace-pre-line font-light">
                   {selectedName.details.replace(/\n\n/g, '\n')}
                 </div>
               </div>

@@ -107,7 +107,7 @@ function MainApp() {
           >
             <Suspense fallback={
               <div className="flex items-center justify-center py-32">
-                <div className="w-6 h-6 rounded-full border-[2.5px] border-white/10 border-t-[#FCD34D] animate-spin" />
+                <div className="w-6 h-6 rounded-full border-[2.5px] border-white/10 border-t-gold animate-spin" />
               </div>
             }>
               {renderScreen()}

@@ -431,7 +431,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
   }, [trueHeading]);
 
   return (
-    <div className="fixed inset-0 z-35 bg-[#022C22] text-[#F3F4F6] overflow-hidden flex flex-col justify-start">
+    <div className="fixed inset-0 z-35 bg-ink text-fg overflow-hidden flex flex-col justify-start">
       {/* Header Overlay */}
       <div className="absolute top-14 left-5 z-[1000] flex items-center gap-3">
         <button
@@ -440,7 +440,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
         >
           <ChevronLeft size={20} />
         </button>
-        <span className="px-4 py-2 rounded-full bg-white/95 text-slate-900 text-xs font-black uppercase tracking-wide shadow-lg border border-black/10">
+        <span className="px-4 py-2 rounded-full bg-white/95 text-slate-900 text-xs font-bold shadow-lg border border-black/10">
           {t.qiblaTitle}
         </span>
       </div>
@@ -454,10 +454,10 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
             transition={{ type: 'tween', ease: 'linear', duration: 0.1 }}
             className="w-12 h-12 relative flex items-center justify-center"
           >
-            <span className="absolute top-0.5 text-[10px] font-black text-red-500">N</span>
-            <span className="absolute right-1 text-[9px] font-black text-slate-700">E</span>
-            <span className="absolute bottom-0.5 text-[9px] font-black text-slate-700">S</span>
-            <span className="absolute left-1 text-[9px] font-black text-slate-700">W</span>
+            <span className="absolute top-0.5 text-xs font-bold text-red-500">N</span>
+            <span className="absolute right-1 text-[11px] font-bold text-slate-700">E</span>
+            <span className="absolute bottom-0.5 text-[11px] font-bold text-slate-700">S</span>
+            <span className="absolute left-1 text-[11px] font-bold text-slate-700">W</span>
             <div className="w-10 h-10 border border-slate-200 rounded-full flex items-center justify-center">
               <div className="w-0.5 h-10 bg-slate-300 absolute" />
               <div className="w-10 h-0.5 bg-slate-300 absolute" />
@@ -475,7 +475,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
             initial={{ opacity: 0, y: -20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.9 }}
-            className="absolute top-28 left-1/2 -translate-x-1/2 z-[1000] bg-emerald-600 border border-emerald-400 text-white font-extrabold text-[10px] uppercase tracking-widest px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-1.5 shadow-emerald-500/25"
+            className="absolute top-28 left-1/2 -translate-x-1/2 z-[1000] bg-emerald-600 border border-emerald-400 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 shadow-emerald-500/25"
           >
             <span className="animate-ping w-2 h-2 rounded-full bg-white shrink-0" />
             {t.qiblaAligned}
@@ -484,12 +484,12 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
       </AnimatePresence>
 
       {/* Map Container */}
-      <div ref={mapContainerRef} className="w-full h-full z-0 bg-[#022c22]" />
+      <div ref={mapContainerRef} className="w-full h-full z-0 bg-ink" />
 
       {/* Bearing & distance to the Kaaba */}
       {kaabaKm != null && kaabaKm >= 1 && (
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 bg-black/75 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 shadow-2xl text-white whitespace-nowrap">
-          <span className="text-sm font-bold tabular-nums text-[#FCD34D]">{Math.round(qiblaAngle)}°</span>
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 bg-black/75 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 shadow-lg text-white whitespace-nowrap">
+          <span className="text-sm font-bold tabular-nums text-gold">{Math.round(qiblaAngle)}°</span>
           <span className="w-px h-4 bg-white/20" />
           <span className="text-xs font-semibold tabular-nums text-white/85">
             {Math.round(kaabaKm).toLocaleString(lang === 'ar' ? 'ar-SA' : lang)} km
@@ -498,10 +498,10 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
       )}
 
       {/* Bottom Road/Satellite Segmented Toggle */}
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[1000] flex bg-black/75 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-2xl">
+      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[1000] flex bg-black/75 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-lg">
         <button
           onClick={() => setMapMode('road')}
-          className={`px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider rounded-full transition-all cursor-pointer ${
+          className={`px-4 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${
             mapMode === 'road'
               ? 'bg-white text-black shadow'
               : 'text-white/60 hover:text-white'
@@ -511,7 +511,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
         </button>
         <button
           onClick={() => setMapMode('satellite')}
-          className={`px-4 py-2 text-[10px] font-extrabold uppercase tracking-wider rounded-full transition-all cursor-pointer ${
+          className={`px-4 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${
             mapMode === 'satellite'
               ? 'bg-white text-black shadow'
               : 'text-white/60 hover:text-white'
@@ -525,7 +525,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
       {latitude != null && longitude != null && (
         <button
           onClick={handleLocate}
-          className="absolute bottom-10 right-5 z-[1000] p-3 bg-white text-blue-600 rounded-full shadow-2xl hover:bg-slate-50 border border-black/10 transition-all cursor-pointer"
+          className="absolute bottom-10 right-5 z-[1000] p-3 bg-white text-blue-600 rounded-full shadow-lg hover:bg-slate-50 border border-black/10 transition-all cursor-pointer"
           title={t.myLocation}
         >
           <Navigation size={20} className="fill-blue-600" />
@@ -536,7 +536,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
       {latitude != null && longitude != null && (
         <button
           onClick={handleFitBounds}
-          className="absolute bottom-10 left-5 z-[1000] p-3 bg-white text-emerald-700 rounded-full shadow-2xl hover:bg-slate-50 border border-black/10 transition-all cursor-pointer"
+          className="absolute bottom-10 left-5 z-[1000] p-3 bg-white text-emerald-700 rounded-full shadow-lg hover:bg-slate-50 border border-black/10 transition-all cursor-pointer"
           title={t.viewRouteMecca}
         >
           <Compass size={20} className="fill-emerald-700" />
@@ -545,28 +545,28 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
 
       {/* Loading Overlay */}
       {(loading || !mapLoaded) && (
-        <div className="absolute inset-0 z-50 bg-[#022C22] flex flex-col items-center justify-center gap-3">
-          <Loader2 className="animate-spin text-[#FCD34D]" size={36} />
-          <p className="text-xs uppercase tracking-widest font-black text-[#A7F3D0]/80">{t.locating}</p>
+        <div className="absolute inset-0 z-50 bg-ink flex flex-col items-center justify-center gap-3">
+          <Loader2 className="animate-spin text-gold" size={36} />
+          <p className="text-xs font-bold text-sage/80">{t.locating}</p>
         </div>
       )}
 
       {/* Permission Overlay — shown when permission is denied or pending (null/false) */}
       {(permissionGranted === false || permissionGranted === null) && (
-        <div className="absolute inset-0 z-50 bg-[#022C22] flex flex-col items-center justify-center p-6 text-center">
-          <div className="bg-white/[0.03] backdrop-blur-xl p-8 rounded-[2.5rem] border border-white/10 text-center w-full max-w-sm shadow-2xl space-y-6">
-            <div className="w-16 h-16 rounded-3xl bg-[#FCD34D]/10 border border-[#FCD34D]/20 flex items-center justify-center mx-auto shadow-inner">
-              <Compass size={32} className="text-[#FCD34D]" />
+        <div className="absolute inset-0 z-50 bg-ink flex flex-col items-center justify-center p-6 text-center">
+          <div className="bg-white/[0.03] backdrop-blur-xl p-8 rounded-3xl border border-white/10 text-center w-full max-w-sm shadow-lg space-y-6">
+            <div className="w-16 h-16 rounded-3xl bg-gold/10 border border-gold/20 flex items-center justify-center mx-auto shadow-inner">
+              <Compass size={32} className="text-gold" />
             </div>
             <div className="space-y-2">
               <h3 className="font-bold text-white text-lg">{t.allowCompassTitle}</h3>
-              <p className="text-xs text-[#A7F3D0] opacity-80 leading-relaxed">
+              <p className="text-xs text-sage opacity-80 leading-relaxed">
                 {t.allowCompassDesc}
               </p>
             </div>
             <button
               onClick={requestPermission}
-              className="bg-[#FCD34D] text-[#022C22] w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg shadow-[#FCD34D]/10 active:scale-95 transition-all cursor-pointer"
+              className="bg-gold text-ink w-full py-4 rounded-2xl font-bold text-xs shadow-lg shadow-gold/10 active:scale-95 transition-all cursor-pointer"
             >
               {t.enableCompassBtn}
             </button>
@@ -577,14 +577,14 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
       {/* Sensor timeout toast — permission granted but events not firing (iOS session expired) */}
       {permissionGranted === true && sensorTimedOut && !isSensorActive && (
         <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-[1000] w-[90%] max-w-sm">
-          <div className="bg-black/80 backdrop-blur-lg border border-[#FCD34D]/30 rounded-2xl px-4 py-3.5 flex items-center gap-3 shadow-2xl">
-            <Compass size={18} className="text-[#FCD34D] shrink-0" />
+          <div className="bg-black/80 backdrop-blur-lg border border-gold/30 rounded-2xl px-4 py-3.5 flex items-center gap-3 shadow-lg">
+            <Compass size={18} className="text-gold shrink-0" />
             <p className="text-xs text-white/80 leading-snug flex-1">
               {t.compassNotSupported}
             </p>
             <button
               onClick={requestPermission}
-              className="text-[#FCD34D] font-black text-[10px] uppercase tracking-wider shrink-0"
+              className="text-gold font-bold text-xs shrink-0"
             >
               {t.enableCompassBtn}
             </button>

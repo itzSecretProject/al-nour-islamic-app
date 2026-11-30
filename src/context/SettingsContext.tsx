@@ -114,7 +114,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
   Isha: true,
   offsetMinutes: 0,
   language: getDeviceLanguage(),
-  wallpaper: 'arafat',
+  wallpaper: 'emerald',
   appLogo: 'golden-crescent',
   locationMode: 'auto',
   manualLatitude: 36.507,

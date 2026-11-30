@@ -97,12 +97,18 @@ function isInSilentHours(hour: number, start: number, end: number): boolean {
 // otherwise notifications land hours off. The browser client avoids this because
 // it already runs in the user's local timezone.
 
+const tzFormatters = new Map<string, Intl.DateTimeFormat>();
+
 function tzOffsetMs(utcMs: number, tz: string): number {
-  const dtf = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz, hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  });
+  let dtf = tzFormatters.get(tz);
+  if (!dtf) {
+    dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    tzFormatters.set(tz, dtf);
+  }
   const parts = dtf.formatToParts(new Date(utcMs));
   const map: Record<string, string> = {};
   for (const p of parts) map[p.type] = p.value;
@@ -203,22 +209,20 @@ async function fetchAndRebuildSchedule(record: PushRecord, now: number): Promise
     // Tunisia). The old fallback of 2 (ISNA) rebuilt schedules with Fajr ~25-30 min
     // later than the times shown in the app.
     const method = record.method ?? 18;
-    const months: any[] = [];
-    let tz = '';
     const d = new Date(now);
-    for (let i = 0; i < 2; i++) {
-      const y = d.getFullYear();
-      const mo = d.getMonth() + 1;
+    const ym = [0, 1].map(i => {
+      const m0 = d.getMonth() + i;
+      return { y: d.getFullYear() + Math.floor(m0 / 12), mo: (m0 % 12) + 1 };
+    });
+    const pages = await Promise.all(ym.map(async ({ y, mo }) => {
       const url = `https://api.aladhan.com/v1/calendar/${y}/${mo}?latitude=${record.lat}&longitude=${record.lng}&method=${method}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) { d.setMonth(d.getMonth() + 1); continue; }
+      if (!res.ok) return [];
       const json = await res.json();
-      if (Array.isArray(json.data)) {
-        months.push(...json.data);
-        if (!tz) tz = json.data[0]?.meta?.timezone || '';
-      }
-      d.setMonth(d.getMonth() + 1);
-    }
+      return Array.isArray(json.data) ? json.data : [];
+    }));
+    const months: any[] = pages.flat();
+    const tz: string = months[0]?.meta?.timezone || '';
     if (!months.length || !tz) return null;
     const rebuilt = buildServerSchedule(months, record, now, tz);
     return rebuilt.length ? rebuilt : null;
@@ -319,23 +323,25 @@ async function sbDelete(path: string): Promise<void> {
   } catch {}
 }
 
+// Run `fn` over `items` with at most `limit` in flight.
+async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const worker = async () => { while (next < items.length) await fn(items[next++]); };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
 // Read every device record, merging legacy Edge Config (free reads) with the
 // Supabase Storage state. Supabase wins when a device exists in both.
 async function readAllDevices(): Promise<Record<string, PushRecord>> {
   const out: Record<string, PushRecord> = {};
-  try {
-    const ec = await ecReadAll();
-    for (const k of Object.keys(ec)) {
-      if (k.startsWith('sub_') && ec[k]?.subscription) out[k] = ec[k];
-    }
-  } catch {}
-  const names = await sbList(STATE_PREFIX);
-  await Promise.all(
-    names.filter(n => n.startsWith('sub_')).map(async (n) => {
-      const rec = await sbGet(`${STATE_PREFIX}${n}`);
-      if (rec?.subscription) out[n.replace(/\.json$/, '')] = rec;
-    }),
-  );
+  const [ec, names] = await Promise.all([ecReadAll().catch(() => ({})), sbList(STATE_PREFIX)]);
+  for (const k of Object.keys(ec)) {
+    if (k.startsWith('sub_') && ec[k]?.subscription) out[k] = ec[k];
+  }
+  await mapLimit(names.filter(n => n.startsWith('sub_')), 32, async (n) => {
+    const rec = await sbGet(`${STATE_PREFIX}${n}`);
+    if (rec?.subscription) out[n.replace(/\.json$/, '')] = rec;
+  });
   return out;
 }
 
@@ -352,7 +358,7 @@ export default async function handler(req: any, res: any) {
 
   webpush.setVapidDetails('mailto:adamelouinissi@gmail.com', vapidPublic, vapidPrivate);
 
-  const devices = await readAllDevices();
+  const [devices, hb] = await Promise.all([readAllDevices(), sbGet(`${STATE_PREFIX}_heartbeat.json`)]);
   const subKeys = Object.keys(devices);
 
   if (req.query?.test === '1') {
@@ -475,7 +481,6 @@ export default async function handler(req: any, res: any) {
     debug ? Promise.resolve() : sbPut(`${STATE_PREFIX}_heartbeat.json`, { ts: now, sent }),
   ]);
 
-  const hb = await sbGet(`${STATE_PREFIX}_heartbeat.json`);
   res.status(200).json({
     ok: true,
     devices: subKeys.length,

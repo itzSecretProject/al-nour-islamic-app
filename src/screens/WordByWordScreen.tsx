@@ -152,9 +152,9 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-50 bg-[#011410] text-[#F3F4F6] flex flex-col"
+      className="fixed inset-0 z-50 bg-canvas text-fg flex flex-col"
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-[#022C22] to-[#011410] -z-10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-ink to-canvas -z-10 pointer-events-none" />
 
       {/* Header */}
       <div className="flex-none px-5 pt-12 pb-3">
@@ -163,8 +163,8 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
             <ChevronLeft size={20} className={isRTL ? 'rotate-180' : ''} />
           </button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-[#FCD34D] truncate">{surahName || `Surah ${surah}`}</h1>
-            <p className="text-[10px] text-[#A7F3D0]/60 uppercase tracking-widest font-semibold">{t.reciter}</p>
+            <h1 className="text-lg font-bold text-gold truncate">{surahName || `Surah ${surah}`}</h1>
+            <p className="text-xs text-sage/60 font-semibold">{t.reciter}</p>
           </div>
           <button
             onClick={() => setShowPalette(s => !s)}
@@ -175,7 +175,7 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
           </button>
           <button
             onClick={() => setShowWordTr(s => !s)}
-            className={`p-2.5 rounded-full border transition-colors shrink-0 ${showWordTr ? 'bg-[#059669]/20 border-[#059669]/40 text-[#FCD34D]' : 'bg-white/5 border-white/10 text-[#A7F3D0]/60'}`}
+            className={`p-2.5 rounded-full border transition-colors shrink-0 ${showWordTr ? 'bg-accent/20 border-accent/40 text-gold' : 'bg-white/5 border-white/10 text-sage/60'}`}
             title={t.words}
           >
             <Languages size={18} />
@@ -185,7 +185,7 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
         {/* Highlight color palette */}
         {showPalette && (
           <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <span className="text-[10px] text-[#A7F3D0]/60 font-bold uppercase tracking-widest">{t.color}</span>
+            <span className="text-xs text-sage/60 font-bold">{t.color}</span>
             {HIGHLIGHT_COLORS.map((c) => (
               <button
                 key={c}
@@ -202,11 +202,11 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
       {/* Body */}
       <div className="flex-1 min-h-0 overflow-y-auto app-scroll px-4 pb-12">
         {error ? (
-          <p className="text-center text-[#A7F3D0]/60 text-sm mt-20">{t.err}</p>
+          <p className="text-center text-sage/60 text-sm mt-20">{t.err}</p>
         ) : !verses ? (
           <div className="flex flex-col items-center justify-center mt-24 gap-3">
-            <Loader2 size={26} className="text-[#FCD34D] animate-spin" />
-            <p className="text-xs text-[#A7F3D0]/50">{t.loading}</p>
+            <Loader2 size={26} className="text-gold animate-spin" />
+            <p className="text-xs text-sage/50">{t.loading}</p>
           </div>
         ) : (
           <div className="max-w-2xl mx-auto space-y-3">
@@ -216,13 +216,13 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
                 <div
                   key={v.verse_key}
                   id={`wbw-ayah-${idx}`}
-                  className={`rounded-3xl border p-4 transition-colors ${isThis ? 'bg-[#059669]/[0.07] border-[#059669]/30' : 'bg-white/[0.02] border-white/8'}`}
+                  className={`rounded-3xl border p-4 transition-colors ${isThis ? 'bg-accent/[0.07] border-accent/30' : 'bg-white/[0.02] border-white/8'}`}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-bold text-[#A7F3D0]/50 uppercase tracking-widest">{t.ayah} {v.verse_number}</span>
+                    <span className="text-xs font-bold text-sage/50">{t.ayah} {v.verse_number}</span>
                     <button
                       onClick={() => toggleVerse(idx)}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-90 ${isThis ? 'bg-[#FCD34D] text-[#011410]' : 'bg-white/5 border border-white/10 text-[#FCD34D]'}`}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-90 ${isThis ? 'bg-gold text-canvas' : 'bg-white/5 border border-white/10 text-gold'}`}
                     >
                       {isThis ? <Pause size={15} /> : <Play size={15} className={isRTL ? '' : 'translate-x-[1px]'} />}
                     </button>
@@ -237,7 +237,7 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
                       return (
                         <div key={key} className="flex flex-col items-center px-1.5">
                           <span
-                            className={`leading-loose transition-all duration-150 rounded-lg px-1.5 ${isEnd ? 'text-[#FCD34D]/70 text-xl' : 'text-2xl'} ${
+                            className={`leading-loose transition-all duration-150 rounded-lg px-1.5 ${isEnd ? 'text-gold/70 text-xl' : 'text-2xl'} ${
                               isActive ? 'scale-110 font-semibold shadow-lg' : isEnd ? '' : 'text-white'}`}
                             style={{
                               fontFamily: 'Amiri, serif',
@@ -249,7 +249,7 @@ export function WordByWordScreen({ surah, surahName, onClose }: Props) {
                           {showWordTr && !isEnd && w.translation?.text && (
                             <span
                               dir="ltr"
-                              className="text-[9px] mt-1 leading-tight text-center max-w-[80px]"
+                              className="text-[11px] mt-1 leading-tight text-center max-w-[80px]"
                               style={{ color: isActive ? hl : 'rgba(167,243,208,0.45)' }}
                             >
                               {w.translation.text}

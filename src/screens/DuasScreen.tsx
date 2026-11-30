@@ -132,20 +132,20 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
     <motion.div
       layout
       onClick={() => setExpanded(v => !v)}
-      className={`bg-[#022C22]/65 backdrop-blur-md rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden ${
-        expanded ? 'border-[#059669] shadow-lg shadow-[#059669]/5 bg-white/[0.05]' : 'border-white/10 hover:border-white/20'
+      className={`bg-ink/65 backdrop-blur-md rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden ${
+        expanded ? 'border-accent shadow-lg shadow-accent/5 bg-white/[0.05]' : 'border-white/10 hover:border-white/20'
       }`}
     >
       <div className="w-full flex items-center gap-3 p-5 text-left select-none">
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-[#FCD34D] text-base leading-snug">{dua.title}</h3>
+          <h3 className="font-bold text-gold text-base leading-snug">{dua.title}</h3>
           {!expanded && (
-            <p className="text-[#A7F3D0] text-xs mt-1 opacity-70 line-clamp-1 italic">
+            <p className="text-sage text-xs mt-1 opacity-70 line-clamp-1 italic">
               {dua.transliteration}
             </p>
           )}
         </div>
-        <div className="text-[#A7F3D0] opacity-50 shrink-0">
+        <div className="text-sage opacity-50 shrink-0">
           {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </div>
       </div>
@@ -177,19 +177,19 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
               </p>
 
               {/* Transliteration */}
-              <p className="text-sm italic text-[#FCD34D] leading-relaxed font-medium">
+              <p className="text-sm italic text-gold leading-relaxed font-medium">
                 {dua.transliteration}
               </p>
 
               {/* Translation */}
               <div className="bg-black/25 rounded-2xl px-4 py-3.5 border border-white/5">
-                <p className="text-sm text-[#A7F3D0] leading-relaxed opacity-95">
+                <p className="text-sm text-sage leading-relaxed opacity-95">
                   "{dua.translation}"
                 </p>
               </div>
 
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[10px] font-bold text-[#A7F3D0] opacity-60 uppercase tracking-widest">
+                <p className="text-xs font-bold text-sage opacity-60">
                   {dua.reference}
                 </p>
                 <div className="flex items-center gap-2 shrink-0">
@@ -197,7 +197,7 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
                     onClick={handleSpeak}
                     aria-label="Listen"
                     className={`p-2.5 rounded-full transition-colors ${
-                      speaking ? 'bg-[#FCD34D] text-[#022C22]' : 'bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D]'
+                      speaking ? 'bg-gold text-ink' : 'bg-white/5 text-sage hover:text-gold'
                     }`}
                   >
                     {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
@@ -211,14 +211,14 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
                       );
                     }}
                     aria-label="Share"
-                    className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors"
+                    className="p-2.5 rounded-full bg-white/5 text-sage hover:text-gold transition-colors"
                   >
                     <Share2 size={15} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); setShareToFriend(true); }}
                     aria-label="Send to friend"
-                    className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-emerald-400 transition-colors"
+                    className="p-2.5 rounded-full bg-white/5 text-sage hover:text-emerald-400 transition-colors"
                   >
                     <Send size={15} />
                   </button>
@@ -252,11 +252,11 @@ export function DuasScreen() {
   });
 
   return (
-    <div className="flex flex-col min-h-full font-sans bg-transparent px-5 pt-12 pb-24 text-[#F3F4F6]">
+    <div className="flex flex-col min-h-full font-sans bg-transparent px-5 pt-12 pb-24 text-fg">
       {/* Header */}
       <div className="mb-5">
-        <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight mb-1">{t.tabDuas}</h1>
-        <p className="text-xs text-[#A7F3D0] opacity-75">
+        <h1 className="text-2xl font-bold text-gold tracking-tight mb-1">{t.tabDuas}</h1>
+        <p className="text-xs text-sage opacity-75">
           {dailyDuas.length} {t.duasSubtitle}
         </p>
       </div>
@@ -264,11 +264,11 @@ export function DuasScreen() {
       {/* Search */}
       <div className="relative mb-5">
         <div className="absolute z-10 inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-          <Search size={16} className="text-[#A7F3D0] opacity-60" />
+          <Search size={16} className="text-sage opacity-60" />
         </div>
         <input
           type="text"
-          className="block w-full pl-11 pr-4 py-3.5 border border-white/10 rounded-2xl bg-[#022C22]/70 backdrop-blur text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#FCD34D] focus:border-[#FCD34D] text-sm transition-all"
+          className="block w-full pl-11 pr-4 py-3.5 border border-white/10 rounded-2xl bg-ink/70 backdrop-blur text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-gold focus:border-gold text-sm transition-all"
           placeholder={t.duasSearch}
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -285,8 +285,8 @@ export function DuasScreen() {
               onClick={() => setActiveCategory(cat)}
               className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 activeCategory === cat
-                  ? 'bg-[#FCD34D] text-[#022C22] shadow shadow-[#FCD34D]/10'
-                  : 'bg-white/5 border border-white/5 text-[#A7F3D0] hover:border-white/20'
+                  ? 'bg-gold text-ink shadow shadow-gold/10'
+                  : 'bg-white/5 border border-white/5 text-sage hover:border-white/20'
               }`}
             >
               {localizedCategory}
@@ -298,7 +298,7 @@ export function DuasScreen() {
       {/* List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pb-10">
         {filtered.length === 0 ? (
-          <div className="col-span-full text-center text-[#A7F3D0] opacity-50 py-12 text-xs">
+          <div className="col-span-full text-center text-sage opacity-50 py-12 text-xs">
             {t.duasEmpty}
           </div>
         ) : (
