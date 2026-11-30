@@ -50,19 +50,19 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
     switch (effectiveWallpaper) {
       case 'arafat':
         return {
-          backgroundImage: 'linear-gradient(rgba(2, 44, 34, 0.75), rgba(1, 20, 16, 0.88)), url("/arafat_wallpaper.png")',
+          backgroundImage: 'linear-gradient(rgba(6, 26, 20, 0.9), rgba(6, 20, 15, 0.96)), url("/arafat_wallpaper.png")',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         };
       case 'mosque':
         return {
-          backgroundImage: 'linear-gradient(rgba(2, 24, 44, 0.75), rgba(1, 10, 20, 0.88)), url("/mosque_night_wp.png")',
+          backgroundImage: 'linear-gradient(rgba(4, 16, 28, 0.9), rgba(3, 10, 18, 0.96)), url("/mosque_night_wp.png")',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         };
       case 'navy_gold':
         return {
-          backgroundImage: 'linear-gradient(rgba(10, 25, 47, 0.75), rgba(2, 12, 27, 0.88)), url("/navy_gold_wp.png")',
+          backgroundImage: 'linear-gradient(rgba(8, 20, 38, 0.9), rgba(3, 10, 22, 0.96)), url("/navy_gold_wp.png")',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         };
