@@ -1,13 +1,30 @@
 import { useEffect } from 'react';
 
-// Fires /api/push/send whenever the app opens or comes back to the foreground.
-// The server uses Supabase Storage atomic dedup, so double-triggers never produce
-// duplicate notifications — they are silently skipped. This means cron-job.org or
-// GitHub Actions becoming unreliable never causes missed prayers: the user simply
-// gets their notifications the next time they open Al Nour.
+// When the app opens or comes back to the foreground, asks the server to deliver
+// any due-but-missed prayer push for THIS device only (POST { endpoint }). The
+// full fan-out over every device is reserved for the cron/GitHub trigger, which
+// authenticates with CRON_SECRET. The server dedups via Supabase Storage, so a
+// double trigger never produces duplicate notifications.
+async function currentPushEndpoint(): Promise<string | null> {
+  if (!('serviceWorker' in navigator)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager?.getSubscription();
+  return sub?.endpoint ?? null;
+}
+
 export function usePushHeartbeat() {
   useEffect(() => {
-    const fire = () => fetch('/api/push/send').catch(() => {});
+    const fire = async () => {
+      try {
+        const endpoint = await currentPushEndpoint();
+        if (!endpoint) return;
+        await fetch('/api/push/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint }),
+        });
+      } catch { /* best effort */ }
+    };
 
     fire(); // catch up on any missed prayers right now
 

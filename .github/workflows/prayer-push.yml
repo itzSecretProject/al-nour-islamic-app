@@ -26,10 +26,14 @@ jobs:
     timeout-minutes: 6
     steps:
       - name: Ping /api/push/send every 30s for ~5 min
+        # The full fan-out requires `Authorization: Bearer $CRON_SECRET` (same value
+        # as the CRON_SECRET env var in Vercel). Add it as a repo Actions secret.
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           end=$((SECONDS + 285))
           while [ $SECONDS -lt $end ]; do
-            curl -fsS --max-time 10 "https://al-nour-islamic-app.vercel.app/api/push/send" || true
+            curl -fsS --max-time 10 -H "Authorization: Bearer $CRON_SECRET" "https://al-nour-islamic-app.vercel.app/api/push/send" || true
             sleep 30
           done
       - name: Chain next run
