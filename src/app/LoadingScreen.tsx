@@ -4,7 +4,7 @@ import { useSettings } from '../features/settings/useSettings';
 export function LoadingScreen({ message }: { message?: string }) {
   const { settings } = useSettings();
   
-  const logoSrc = '/logo-nour.svg';
+  const logoSrc = '/logo-purple.svg';
   const lang = settings.language || 'es';
 
   const defaultMessage = lang === 'es' 

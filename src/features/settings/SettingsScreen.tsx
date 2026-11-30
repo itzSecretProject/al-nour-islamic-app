@@ -475,6 +475,10 @@ function SubPage({ title, onBack, children }: Keyed & { title: string; onBack: (
 
 type Page = 'language' | 'method' | 'reciter' | 'offsets';
 
+const LOGO_COLOR_T: Record<string, [string, string]> = {
+  en: ['Blue', 'Purple'], es: ['Azul', 'Morado'], ar: ['أزرق', 'بنفسجي'], fr: ['Bleu', 'Violet'], de: ['Blau', 'Lila'], tr: ['Mavi', 'Mor'], pt: ['Azul', 'Roxo'],
+};
+
 const LOGO_MOSQUE_T: Record<string, string> = {
   en: 'Mosque', es: 'Mezquita', ar: 'مسجد', fr: 'Mosquée', de: 'Moschee', tr: 'Cami', pt: 'Mesquita',
 };
@@ -644,7 +648,8 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
   ];
 
   const logos: { id: ReminderSettings['appLogo']; label: string; src: string }[] = [
-    { id: 'default', label: t.logoDefault, src: '/icon-512.png' },
+    { id: 'default', label: LOGO_COLOR_T[lang]?.[0] || LOGO_COLOR_T.en[0], src: '/logo.svg' },
+    { id: 'purple', label: LOGO_COLOR_T[lang]?.[1] || LOGO_COLOR_T.en[1], src: '/logo-purple.svg' },
     { id: 'mosque', label: LOGO_MOSQUE_T[lang] || LOGO_MOSQUE_T.en, src: '/logo-mosque.svg' },
   ];
 

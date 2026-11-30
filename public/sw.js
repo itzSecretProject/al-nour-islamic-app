@@ -51,6 +51,7 @@ self.addEventListener('fetch', (event) => {
     // [src, type] per logo id. SVG logos scale, so one file serves both sizes.
     const LOGO_MAP = {
       'default': ['/icon-192.png', '/icon-512.png', 'image/png'],
+      'purple': ['/logo-purple.svg', '/logo-purple.svg', 'image/svg+xml'],
       'mosque': ['/logo-mosque.svg', '/logo-mosque.svg', 'image/svg+xml'],
     };
     const [logoUrl192, logoUrl512, logoType] = LOGO_MAP[logoParam] || LOGO_MAP['default'];

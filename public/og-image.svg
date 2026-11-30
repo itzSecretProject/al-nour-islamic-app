@@ -1,35 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#b0429f"/>
-      <stop offset="0.55" stop-color="#7f2584"/>
-      <stop offset="1" stop-color="#4c1255"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#fff4d6" stop-opacity="0.95"/>
-      <stop offset="0.45" stop-color="#ffe3a3" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="1200" height="630" fill="#f5f1f6"/>
-  <rect x="660" y="0" width="540" height="630" fill="url(#bg)"/>
-  <g transform="translate(770 155) scale(0.62)">
-    <rect width="512" height="512" rx="112" fill="#ffffff" fill-opacity="0.08"/>
-      <!-- niche (mihrab) with a pointed arch -->
-  <path d="M146 428 V258 C146 184 196 134 256 102 C316 134 366 184 366 258 V428 Z" fill="#ffffff" fill-opacity="0.1" stroke="#ffffff" stroke-width="16" stroke-linejoin="round"/>
-  <!-- light -->
-  <circle cx="256" cy="290" r="96" fill="url(#glow)"/>
-  <!-- lamp: chain, cap, glass body, base -->
-  <path d="M256 126 V190" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-  <path d="M234 190 H278 L270 208 H242 Z" fill="#ffffff"/>
-  <path d="M236 208 H276 C306 222 320 248 316 276 C312 306 288 326 256 326 C224 326 200 306 196 276 C192 248 206 222 236 208 Z" fill="#ffffff"/>
-  <path d="M238 326 H274 L266 344 H246 Z" fill="#ffffff"/>
-  <!-- flame -->
-  <path d="M256 226 C266 244 280 258 278 278 C276 294 266 302 256 302 C246 302 236 294 234 278 C232 258 246 244 256 226 Z" fill="#f2b84b"/>
-  <path d="M256 258 C262 268 266 276 264 286 C263 292 259 295 256 295 C253 295 249 292 248 286 C246 276 250 268 256 258 Z" fill="#fff1c9"/>
-  </g>
-  <text x="80" y="235" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="72" font-weight="700" fill="#23152a">Al Nour</text>
-  <text x="80" y="315" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="600" font-style="italic" fill="#8d2a8b">Pray on time, learn every day</text>
-  <text x="80" y="390" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#7c6f84">Prayer times · Quran · Qibla · Learn to pray</text>
-  <text x="80" y="440" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#7c6f84">Free, no ads, no accounts</text>
+  <rect width="1200" height="630" fill="#f4f8fd"/>
+  <defs><linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46b3ff"/><stop offset="0.55" stop-color="#1a73e8"/><stop offset="1" stop-color="#0b47b0"/></linearGradient></defs>
+  <rect x="660" y="0" width="540" height="630" fill="url(#panel)"/>
+  <g transform="translate(770 155) scale(0.62)"><defs><linearGradient id="_R_0_-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46b3ff"></stop><stop offset="0.55" stop-color="#1a73e8"></stop><stop offset="1" stop-color="#0b47b0"></stop></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#_R_0_-bg)"></rect><g><g stroke="#ffffff" stroke-width="6" stroke-linecap="round"><line x1="168" y1="84" x2="168" y2="100"></line><line x1="184" y1="84" x2="184" y2="100"></line><line x1="200" y1="84" x2="200" y2="100"></line><line x1="216" y1="84" x2="216" y2="100"></line><line x1="232" y1="84" x2="232" y2="100"></line><line x1="248" y1="84" x2="248" y2="100"></line><line x1="264" y1="84" x2="264" y2="100"></line><line x1="280" y1="84" x2="280" y2="100"></line><line x1="296" y1="84" x2="296" y2="100"></line><line x1="312" y1="84" x2="312" y2="100"></line><line x1="328" y1="84" x2="328" y2="100"></line><line x1="344" y1="84" x2="344" y2="100"></line><line x1="168" y1="412" x2="168" y2="428"></line><line x1="184" y1="412" x2="184" y2="428"></line><line x1="200" y1="412" x2="200" y2="428"></line><line x1="216" y1="412" x2="216" y2="428"></line><line x1="232" y1="412" x2="232" y2="428"></line><line x1="248" y1="412" x2="248" y2="428"></line><line x1="264" y1="412" x2="264" y2="428"></line><line x1="280" y1="412" x2="280" y2="428"></line><line x1="296" y1="412" x2="296" y2="428"></line><line x1="312" y1="412" x2="312" y2="428"></line><line x1="328" y1="412" x2="328" y2="428"></line><line x1="344" y1="412" x2="344" y2="428"></line></g><rect x="152" y="98" width="208" height="316" rx="16" fill="#ffffff"></rect><rect x="170" y="116" width="172" height="280" rx="8" fill="none" stroke="#1a73e8" stroke-width="6"></rect><path d="M196 374 V214 C196 172 224 150 256 134 C288 150 316 172 316 214 V374 Z" fill="#1a73e8"></path><g fill="#ffffff"><path d="M256 236 L270 254 L256 272 L242 254 Z"></path><path d="M256 300 L266 312 L256 324 L246 312 Z" opacity="0.8"></path><path d="M226 312 L234 322 L226 332 L218 322 Z" opacity="0.6"></path><path d="M286 312 L294 322 L286 332 L278 322 Z" opacity="0.6"></path></g><g fill="#1a73e8"><circle cx="184" cy="130" r="5"></circle><circle cx="328" cy="130" r="5"></circle><circle cx="184" cy="382" r="5"></circle><circle cx="328" cy="382" r="5"></circle></g></g></g>
+  <text x="80" y="235" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="72" font-weight="700" fill="#0f1b2d">Al Nour</text>
+  <text x="80" y="315" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="40" font-weight="600" font-style="italic" fill="#1a73e8">Pray on time, learn every day</text>
+  <text x="80" y="390" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#5b6b80">Prayer times · Quran · Qibla · Learn to pray</text>
+  <text x="80" y="440" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#5b6b80">Free, no ads, no accounts</text>
 </svg>

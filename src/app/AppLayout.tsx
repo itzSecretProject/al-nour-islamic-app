@@ -3,6 +3,7 @@ import { Home, BookText, LayoutGrid, CalendarDays, Settings } from 'lucide-react
 import { useSettings } from '../features/settings/useSettings';
 import { useUI } from '../shared/UIContext';
 import { translations } from '../shared/translations';
+import { Logo } from '../shared/Logo';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -36,7 +37,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
       {!hideNav && (
         <aside className="hidden lg:flex flex-col w-64 shrink-0 h-full bg-surface border-r border-line px-4 py-6 z-30">
           <div className="flex items-center gap-2.5 px-2 mb-8">
-            <img src="/icon-192.png" alt="" className="w-9 h-9 rounded-xl" />
+            <Logo tone="purple" className="w-9 h-9" />
             <span className="font-bold text-fg tracking-tight">Al Nour</span>
           </div>
           <nav className="flex flex-col gap-1">

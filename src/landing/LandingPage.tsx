@@ -6,9 +6,32 @@ import {
   Sunrise, Sunset, WifiOff, Clock, SunDim,
 } from 'lucide-react';
 import { MosqueSilhouette } from '../shared/MosqueSilhouette';
+import { Logo } from '../shared/Logo';
 import { COPY, landingLang } from './copy';
 
 export const APP_OPENED_KEY = 'al_nour_app_opened';
+
+// The landing uses the blue brand palette; the app keeps its purple theme, so
+// the phone mockups (which show the real app) switch back to it.
+const BLUE_THEME = {
+  '--color-gold': '#1a73e8',
+  '--color-accent': '#1668dc',
+  '--color-accent-bright': '#46b3ff',
+  '--color-accent-deep': '#0b47b0',
+  '--color-line': '#e2eaf5',
+  '--color-fg': '#0f1b2d',
+  '--color-sage': '#5b6b80',
+} as React.CSSProperties;
+
+const APP_THEME = {
+  '--color-gold': '#8d2a8b',
+  '--color-accent': '#7f2584',
+  '--color-accent-bright': '#a8399f',
+  '--color-accent-deep': '#561560',
+  '--color-line': '#ebe3ee',
+  '--color-fg': '#23152a',
+  '--color-sage': '#7c6f84',
+} as React.CSSProperties;
 
 function openApp() {
   try { localStorage.setItem(APP_OPENED_KEY, '1'); } catch {}
@@ -41,7 +64,7 @@ function useBlobPath(waves = 9, amp = 0.035) {
 function PhoneFrame({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`relative rounded-[2.2rem] bg-[#16101a] p-2 shadow-[0_30px_60px_-20px_rgba(35,21,42,0.55)] ${className}`}>
-      <div className="relative overflow-hidden rounded-[1.8rem] bg-canvas h-full">
+      <div className="relative overflow-hidden rounded-[1.8rem] bg-canvas h-full" style={APP_THEME}>
         <div className="absolute top-2 left-1/2 -translate-x-1/2 w-16 h-4 rounded-full bg-[#16101a] z-10" />
         {children}
       </div>
@@ -138,12 +161,12 @@ export default function LandingPage() {
   const featureIcons = [Clock, Bell, Compass, MapPin, BookText, Languages, CircleDot, CalendarDays, WifiOff];
 
   return (
-    <div className="min-h-screen bg-white text-fg font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-white text-fg font-sans overflow-x-hidden" style={BLUE_THEME}>
       {/* Nav */}
       <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-line/60">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-6">
           <a href="/bienvenida" className="flex items-center gap-2 font-semibold text-[17px]">
-            <img src="/icon-192.png" alt="" className="w-8 h-8 rounded-lg" />
+            <Logo tone="blue" className="w-8 h-8" />
             Al Nour
           </a>
           <nav className="hidden md:flex items-center gap-7 mx-auto text-[14px] text-fg/80">
@@ -168,7 +191,7 @@ export default function LandingPage() {
             </h1>
             <p className="mt-5 text-[16px] md:text-[17px] leading-relaxed text-fg/70 max-w-xl">{c.hero.sub}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <motion.button whileTap={{ scale: 0.96 }} onClick={openApp} className="h-12 px-6 rounded-xl bg-accent text-white font-semibold shadow-[0_12px_24px_-10px_rgba(127,37,132,0.6)] hover:bg-accent-deep">
+              <motion.button whileTap={{ scale: 0.96 }} onClick={openApp} className="h-12 px-6 rounded-xl bg-accent text-white font-semibold shadow-[0_12px_24px_-10px_rgba(26,115,232,0.6)] hover:bg-accent-deep">
                 {c.hero.primary}
               </motion.button>
               <a href="#preguntas" onClick={() => setOpenFaq(4)} className="h-12 px-5 rounded-xl border border-line font-semibold text-gold flex items-center gap-1.5 hover:bg-gold/5">
@@ -397,7 +420,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-5 py-8 flex flex-col md:flex-row items-center justify-between gap-3 text-[13px] text-fg/55">
-          <span className="flex items-center gap-2 font-semibold text-fg"><img src="/icon-192.png" alt="" className="w-6 h-6 rounded-md" /> Al Nour</span>
+          <span className="flex items-center gap-2 font-semibold text-fg"><Logo tone="blue" className="w-6 h-6" /> Al Nour</span>
           <span>{c.footer}</span>
         </div>
       </footer>
