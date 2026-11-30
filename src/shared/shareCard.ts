@@ -84,7 +84,7 @@ export async function shareAyahCard(data: ShareCardData, lang: string = 'en'): P
   let y = 200;
 
   // Logo
-  const logo = await loadImage('/al_nour_logo.png');
+  const logo = await loadImage('/icon-512.png');
   if (logo) {
     const s = 130;
     ctx.save();
@@ -213,7 +213,7 @@ export async function shareStreakCard(streak: number, lang: string = 'en'): Prom
   ctx.strokeRect(48, 48, W - 96, H - 96);
 
   const cx = W / 2;
-  const logo = await loadImage('/al_nour_logo.png');
+  const logo = await loadImage('/icon-512.png');
   if (logo) {
     const s = 120;
     ctx.save();

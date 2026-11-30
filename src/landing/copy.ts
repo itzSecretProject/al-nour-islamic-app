@@ -20,14 +20,15 @@ export const COPY = {
       sub: 'Horarios del rezo exactos, el Corán completo, la Qibla y guías para aprender a rezar. Gratis, sin anuncios y sin cuentas — para quien empieza y para quien lleva toda la vida.',
       primary: 'Abrir Al Nour',
       secondary: 'Cómo instalarla',
-      freeTitle: '100% gratis, para siempre',
-      freeTags: ['Sin anuncios', 'Sin cuentas', '7 idiomas'],
     },
     strip: ['Horarios del rezo', 'Corán completo', 'Brújula Qibla', 'Tasbih y dhikr', 'Aprende a rezar'],
-    stats: {
-      title: 'Todo lo esencial, en un solo sitio',
-      sub: 'Pensada para que nada te distraiga de lo importante.',
-      items: [['114', 'Suras con audio'], ['21', 'Métodos de cálculo'], ['99', 'Nombres de Allah'], ['7', 'Idiomas']],
+    steps: {
+      title: 'Empieza en tres pasos',
+      items: [
+        ['Abre Al Nour', 'En el navegador, o instálala en tu pantalla de inicio como una app más.'],
+        ['Permite tu ubicación', 'Así calculamos los horarios exactos de tu ciudad, sin que tengas que buscar nada.'],
+        ['Activa los avisos', 'Te avisamos con el adhan a la hora de cada oración, aunque la app esté cerrada.'],
+      ],
     },
     purpose: {
       title: 'Nuestro propósito',
@@ -80,14 +81,15 @@ export const COPY = {
       sub: 'Accurate prayer times, the full Quran, the Qibla and step-by-step guides to learn to pray. Free, no ads, no accounts — for new Muslims and lifelong ones.',
       primary: 'Open Al Nour',
       secondary: 'How to install',
-      freeTitle: '100% free, forever',
-      freeTags: ['No ads', 'No accounts', '7 languages'],
     },
     strip: ['Prayer times', 'Full Quran', 'Qibla compass', 'Tasbih & dhikr', 'Learn to pray'],
-    stats: {
-      title: 'Everything essential, in one place',
-      sub: 'Built so nothing distracts you from what matters.',
-      items: [['114', 'Surahs with audio'], ['21', 'Calculation methods'], ['99', 'Names of Allah'], ['7', 'Languages']],
+    steps: {
+      title: 'Get started in three steps',
+      items: [
+        ['Open Al Nour', 'In your browser, or install it on your home screen like any other app.'],
+        ['Allow your location', 'So we can calculate the exact prayer times for your city — nothing to look up.'],
+        ['Turn on alerts', 'We play the adhan at each prayer time, even when the app is closed.'],
+      ],
     },
     purpose: {
       title: 'Our purpose',

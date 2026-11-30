@@ -50,6 +50,13 @@ export const fetchAllSurahs = async (): Promise<SurahMeta[]> => {
   }
 };
 
+// Spanish translations write the divine name as "Dios" or "Alá"; Spanish-speaking
+// Muslims write "Allah". Only the capitalised proper noun is replaced, so
+// "dioses" or "un dios" are left alone.
+export function withAllah(text: string, edition: string): string {
+  return edition.startsWith('es.') ? text.replace(/(?<!\p{L})(?:Dios|Alá)(?!\p{L})/gu, 'Allah') : text;
+}
+
 // Returns [arabic, translation, audio, transliteration]
 export const fetchSurahEditions = async (
   surahNumber: number,
@@ -61,7 +68,11 @@ export const fetchSurahEditions = async (
     if (!res.ok) throw new Error(`API response status ${res.status}`);
     const json = await res.json();
     if (!json.data || json.data.length < 4) throw new Error("Incomplete API data received");
-    return json.data;
+    return (json.data as SurahData[]).map(ed =>
+      ed.edition.identifier === translationEdition
+        ? { ...ed, ayahs: ed.ayahs.map(a => ({ ...a, text: withAllah(a.text, translationEdition) })) }
+        : ed,
+    );
   } catch (error) {
     console.warn(`Specific language editions failed to fetch, falling back to English defaults:`, error);
     try {

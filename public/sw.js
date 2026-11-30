@@ -12,7 +12,6 @@ const STATIC_ASSETS = [
   '/arafat_wallpaper.png',
   '/mosque_night_wp.png',
   '/navy_gold_wp.png',
-  '/al_nour_logo.png',
   '/offline.html'
 ];
 
@@ -52,10 +51,7 @@ self.addEventListener('fetch', (event) => {
     // [src, type] per logo id. SVG logos scale, so one file serves both sizes.
     const LOGO_MAP = {
       'default': ['/icon-192.png', '/icon-512.png', 'image/png'],
-      'golden-crescent': ['/al_nour_logo.png', '/al_nour_logo.png', 'image/png'],
-      'crescent-star': ['/logo-crescent-star.svg', '/logo-crescent-star.svg', 'image/svg+xml'],
       'mosque': ['/logo-mosque.svg', '/logo-mosque.svg', 'image/svg+xml'],
-      'star8': ['/logo-star8.svg', '/logo-star8.svg', 'image/svg+xml'],
     };
     const [logoUrl192, logoUrl512, logoType] = LOGO_MAP[logoParam] || LOGO_MAP['default'];
     const langParam = url.searchParams.get('lang') || 'en';

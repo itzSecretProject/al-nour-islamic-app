@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { fetchAllSurahs, fetchSurahEditions, SurahMeta, SurahData, Ayah } from './quranApi';
+import { fetchAllSurahs, fetchSurahEditions, withAllah, SurahMeta, SurahData, Ayah } from './quranApi';
 import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus } from 'lucide-react';
 
 const WordByWordScreen = lazy(() => import('./WordByWordScreen').then(m => ({ default: m.WordByWordScreen })));
@@ -216,7 +216,7 @@ export function QuranScreen() {
     const dayOfYear = Math.floor((now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
     const ayahNum = (dayOfYear % 6236) + 1;
     const trans = LANGUAGE_TRANSLATION_EDITIONS[settings.language] || 'en.sahih';
-    const cacheKey = `verse_of_day_${now.getFullYear()}_${dayOfYear}_${settings.language}`;
+    const cacheKey = `verse_of_day_v2_${now.getFullYear()}_${dayOfYear}_${settings.language}`;
     const cached = localStorage.getItem(cacheKey);
     if (cached) {
       try { setVerseOfDay(JSON.parse(cached)); return; } catch {}
@@ -233,7 +233,7 @@ export function QuranScreen() {
         if (!ar) return;
         const v: VerseOfDay = {
           arabic: ar.text,
-          translation: tr?.text || '',
+          translation: withAllah(tr?.text || '', trans),
           transliteration: tl?.text || '',
           reference: `${ar.surah.englishName} ${ar.surah.number}:${ar.numberInSurah}`,
         };

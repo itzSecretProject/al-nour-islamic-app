@@ -4,8 +4,7 @@ import { useSettings } from '../features/settings/useSettings';
 export function LoadingScreen({ message }: { message?: string }) {
   const { settings } = useSettings();
   
-  const isCrescentLogo = settings.appLogo === 'golden-crescent';
-  const logoSrc = isCrescentLogo ? '/al_nour_logo.png' : '/icon-512.png';
+  const logoSrc = '/logo-nour.svg';
   const lang = settings.language || 'es';
 
   const defaultMessage = lang === 'es' 

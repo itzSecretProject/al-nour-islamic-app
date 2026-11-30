@@ -475,6 +475,10 @@ function SubPage({ title, onBack, children }: Keyed & { title: string; onBack: (
 
 type Page = 'language' | 'method' | 'reciter' | 'offsets';
 
+const LOGO_MOSQUE_T: Record<string, string> = {
+  en: 'Mosque', es: 'Mezquita', ar: 'مسجد', fr: 'Mosquée', de: 'Moschee', tr: 'Cami', pt: 'Mesquita',
+};
+
 export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
   const {
     settings, updateSetting, notificationPermission,
@@ -641,7 +645,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
 
   const logos: { id: ReminderSettings['appLogo']; label: string; src: string }[] = [
     { id: 'default', label: t.logoDefault, src: '/icon-512.png' },
-    { id: 'golden-crescent', label: t.logoCrescent, src: '/al_nour_logo.png' },
+    { id: 'mosque', label: LOGO_MOSQUE_T[lang] || LOGO_MOSQUE_T.en, src: '/logo-mosque.svg' },
   ];
 
   return (

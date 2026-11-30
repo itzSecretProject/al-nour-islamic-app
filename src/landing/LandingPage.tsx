@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, BookText, CalendarDays, ChevronDown,
-  CircleDot, Compass, Download, GraduationCap, HandHeart, Languages, MapPin, Moon, Sun,
+  CircleDot, Compass, Download, Smartphone, GraduationCap, HandHeart, Languages, MapPin, Moon, Sun,
   Sunrise, Sunset, WifiOff, Clock, SunDim,
 } from 'lucide-react';
 import { MosqueSilhouette } from '../shared/MosqueSilhouette';
@@ -133,6 +133,7 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const screens = [<MiniHome es={es} />, <MiniQibla es={es} />, <MiniTasbih es={es} />];
   const stripIcons = [Clock, BookText, Compass, CircleDot, GraduationCap];
+  const stepIcons = [Smartphone, MapPin, Bell];
   const audienceIcons = [GraduationCap, Bell, BookOpen, HandHeart];
   const featureIcons = [Clock, Bell, Compass, MapPin, BookText, Languages, CircleDot, CalendarDays, WifiOff];
 
@@ -173,14 +174,6 @@ export default function LandingPage() {
               <a href="#preguntas" onClick={() => setOpenFaq(4)} className="h-12 px-5 rounded-xl border border-line font-semibold text-gold flex items-center gap-1.5 hover:bg-gold/5">
                 {c.hero.secondary} <ArrowUpRight size={16} />
               </a>
-            </div>
-            <div className="mt-8 inline-flex flex-col gap-2 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_10px_30px_-18px_rgba(35,21,42,0.35)]">
-              <span className="text-[13px] font-semibold text-fg">{c.hero.freeTitle}</span>
-              <span className="flex flex-wrap gap-1.5">
-                {c.hero.freeTags.map(tag => (
-                  <span key={tag} className="text-[12px] px-2.5 py-1 rounded-full bg-gold/10 text-gold font-medium">{tag}</span>
-                ))}
-              </span>
             </div>
           </motion.div>
 
@@ -234,22 +227,24 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Dark stats band */}
-        <section className="max-w-6xl mx-auto px-5 py-8">
-          <motion.div {...reveal} className="rounded-3xl bg-[#16101a] text-white px-7 py-8 md:px-12 md:py-10 grid md:grid-cols-[1.2fr_2fr] gap-8 items-center">
-            <div>
-              <p className="text-[20px] font-semibold">{c.stats.title}</p>
-              <p className="mt-2 text-[14px] text-white/60 max-w-xs">{c.stats.sub}</p>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {c.stats.items.map(([n, label]) => (
-                <div key={label}>
-                  <p className="text-[40px] md:text-[48px] leading-none font-semibold tabular-nums">{n}</p>
-                  <p className="mt-2 text-[13px] text-white/55">{label}</p>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+        {/* Three steps to get started */}
+        <section className="max-w-6xl mx-auto px-5 pt-14 pb-4">
+          <motion.h2 {...reveal} className="text-[28px] md:text-[36px] font-semibold tracking-tight">{c.steps.title}</motion.h2>
+          <ol className="mt-8 grid md:grid-cols-3 gap-8 md:gap-10">
+            {c.steps.items.map(([title, text], i) => {
+              const Icon = stepIcons[i];
+              return (
+                <motion.li key={title} {...reveal} transition={{ ...reveal.transition, delay: i * 0.1 }} className="relative pl-14">
+                  <span className="absolute left-0 top-0 w-10 h-10 rounded-full border-2 border-gold/30 text-gold flex items-center justify-center text-[15px] font-semibold tabular-nums">
+                    {i + 1}
+                  </span>
+                  <Icon className="w-6 h-6 text-gold mb-3" strokeWidth={1.6} />
+                  <p className="text-[18px] font-semibold">{title}</p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-fg/65">{text}</p>
+                </motion.li>
+              );
+            })}
+          </ol>
         </section>
 
         {/* Purpose + app screens carousel */}

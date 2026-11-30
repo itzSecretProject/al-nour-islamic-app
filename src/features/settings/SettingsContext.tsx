@@ -14,7 +14,7 @@ export interface ReminderSettings {
   // Settings
   language: 'en' | 'es' | 'ar' | 'fr' | 'de' | 'tr' | 'pt' | 'ur' | 'id' | 'ms' | 'bn' | 'fa' | 'ru';
   wallpaper: 'arafat' | 'mosque' | 'navy_gold' | 'charcoal' | 'emerald' | 'midnight' | 'plum' | 'rose' | 'ocean';
-  appLogo: 'default' | 'golden-crescent' | 'crescent-star' | 'mosque' | 'star8';
+  appLogo: 'default' | 'mosque';
   locationMode: 'auto' | 'manual';
   manualLatitude: number;
   manualLongitude: number;
@@ -108,7 +108,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
   offsetMinutes: 0,
   language: getDeviceLanguage(),
   wallpaper: 'plum',
-  appLogo: 'golden-crescent',
+  appLogo: 'default',
   locationMode: 'auto',
   manualLatitude: 36.507,
   manualLongitude: -4.767,
@@ -174,7 +174,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const saved = localStorage.getItem('app_reminder_settings');
       if (saved) {
         const parsed = JSON.parse(saved);
-        return { ...DEFAULT_SETTINGS, ...parsed, offsets: { ...DEFAULT_SETTINGS.offsets, ...parsed.offsets } };
+        const appLogo = parsed.appLogo === 'mosque' ? 'mosque' : 'default'; // crescent logos were retired
+        return { ...DEFAULT_SETTINGS, ...parsed, appLogo, offsets: { ...DEFAULT_SETTINGS.offsets, ...parsed.offsets } };
       }
     } catch {}
     return DEFAULT_SETTINGS;
