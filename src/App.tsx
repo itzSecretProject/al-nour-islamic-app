@@ -73,7 +73,7 @@ function MainApp() {
   const renderScreen = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeScreen />;
+        return <HomeScreen onOpenSettings={() => setActiveTab('settings')} />;
       case 'quran':
         return <QuranScreen />;
       case 'qibla':
@@ -83,9 +83,9 @@ function MainApp() {
       case 'duas':
         return <DuasScreen />;
       case 'settings':
-        return <SettingsScreen />;
+        return <SettingsScreen onBack={() => setActiveTab('home')} />;
       default:
-        return <HomeScreen />;
+        return <HomeScreen onOpenSettings={() => setActiveTab('settings')} />;
     }
   };
 

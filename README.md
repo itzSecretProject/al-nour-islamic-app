@@ -7,23 +7,26 @@ Progressive Web App for daily Islamic practice. Prayer times calculated locally 
 ## Features
 
 **Prayer times**
-- Accurate calculation using latitude/longitude — no external API needed
-- Push notification for each prayer, fires in the background even when the app is closed
-- Multiple calculation methods (MWL, ISNA, Egypt, Makkah, Karachi...)
+- Times from the Aladhan API for your location, cached per month so they work offline
+- Choice of Sunni calculation methods (Tunisia default, MWL, Umm al-Qura, Egypt, ISNA, Diyanet…)
+- Next-prayer countdown, day-by-day schedule (browse past/future days), 12h or 24h clock
+- Per-prayer notification bells right on the schedule
+- Background push notifications for each prayer, even when the app is closed
+- Refreshes automatically at midnight
 
 **Quran reader**
-- Full text with Arabic display
-- Verse-by-verse navigation
-- Bookmarks persisted in localStorage
+- All 114 surahs with translation, transliteration and recitation audio
+- Search by name, number, or jump straight to a verse (e.g. `2:255`)
+- Continue reading from where you left off, plus verse bookmarks
+- Adjustable Arabic text size, word-by-word mode, offline surah downloads
 
-**Qibla compass**
-- Uses the device magnetometer (`DeviceOrientationEvent`)
-- Shows degrees to Mecca and a visual compass
+**More**
+- Qibla compass and map, tasbih counter, duas, morning/evening adhkar
+- Prayer tracker with streaks, Khatmah plan, 99 Names, Hijri calendar, Hajj & Umrah guide
 
 **PWA**
 - Installable on iOS and Android
-- Offline-first — service worker caches all assets and Quran data
-- GDPR compliant cookie consent
+- Offline-first — service worker caches assets, Quran data and audio
 
 ---
 

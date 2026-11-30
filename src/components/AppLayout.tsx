@@ -32,8 +32,10 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
     { id: 'qibla', label: t.tabQibla, icon: <Compass size={20} /> },
     { id: 'tasbih', label: t.tabTasbih, icon: <CircleDot size={20} /> },
     { id: 'duas', label: t.tabDuas, icon: <BookOpen size={20} /> },
-    { id: 'settings', label: t.tabSettings, icon: <Settings size={20} /> },
   ];
+  // Phones get five tabs (Settings lives behind the gear on Home);
+  // the desktop sidebar has room for all of them.
+  const sidebarTabs = [...tabs, { id: 'settings', label: t.tabSettings, icon: <Settings size={20} /> }];
 
   // Seasonal auto-wallpaper (e.g. Mount Arafat on the Day of Arafah) overrides the
   // user's pick only while a special Islamic day/season is active, if enabled.
@@ -131,7 +133,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
             <span className="font-bold text-white tracking-tight">Al Nour</span>
           </div>
           <nav className="flex flex-col gap-1.5">
-            {tabs.map((tab) => {
+            {sidebarTabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
@@ -174,7 +176,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
             onPointerMove={(e) => { if (pressing.current) selectFromPointer(e.clientX); }}
             onPointerUp={() => { pressing.current = false; }}
             onPointerCancel={() => { pressing.current = false; }}
-            className="nav-glass relative w-full max-w-md px-4 py-4 flex justify-between items-center rounded-3xl pointer-events-auto touch-none overflow-hidden"
+            className="nav-glass relative w-full max-w-md px-6 py-3.5 flex justify-between items-center rounded-3xl pointer-events-auto touch-none overflow-hidden"
           >
             {/* Top sheen highlight for the waterglass look */}
             <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent rounded-t-3xl" />
@@ -201,7 +203,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
                   >
                     {tab.icon}
                   </motion.div>
-                  <span className="text-[9px] font-bold uppercase tracking-tighter">{tab.label}</span>
+                  <span className="text-[10px] font-semibold tracking-tight">{tab.label}</span>
                 </button>
               );
             })}

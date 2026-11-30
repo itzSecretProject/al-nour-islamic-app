@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { fetchAllSurahs, fetchSurahEditions, SurahMeta, SurahData, Ayah } from '../api/quran';
-import { ChevronLeft, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Sparkles, Send, Languages } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Sparkles, Send, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus } from 'lucide-react';
 
 const WordByWordScreen = lazy(() => import('./WordByWordScreen').then(m => ({ default: m.WordByWordScreen })));
 import { motion, AnimatePresence } from 'motion/react';
@@ -27,8 +27,28 @@ const RECITER_NAMES: Record<string, string> = {
   'ar.shaatree': 'Abu Bakr Al-Shatri',
 };
 
+interface AyahRef { surah: number; ayah: number; name: string; at: number }
+const LAST_READ_KEY = 'quran_last_read';
+const BOOKMARKS_KEY = 'quran_bookmarks';
+const readJSON = <T,>(key: string, fallback: T): T => {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+};
+const writeJSON = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
+// "Al-Baqara" / "al baqarah" / "Baqara" all match.
+const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ]/g, '');
+
+const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string }> = {
+  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to' },
+  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a' },
+  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى' },
+  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à' },
+  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu' },
+  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git' },
+  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para' },
+};
+
 export function QuranScreen() {
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
 
@@ -37,6 +57,12 @@ export function QuranScreen() {
   const [verseOfDay, setVerseOfDay] = useState<VerseOfDay | null>(null);
   
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
+  const q = QT[lang] || QT.en;
+  const [query, setQuery] = useState('');
+  const [lastRead, setLastRead] = useState<AyahRef | null>(() => readJSON<AyahRef | null>(LAST_READ_KEY, null));
+  const [bookmarks, setBookmarks] = useState<AyahRef[]>(() => readJSON<AyahRef[]>(BOOKMARKS_KEY, []));
+  const pendingAyahRef = useRef<number | null>(null);
+  const fontScale = Math.min(1.6, Math.max(0.8, settings.quranFontScale || 1));
   const [surahData, setSurahData] = useState<SurahData[] | null>(null);
   const [loadingSurah, setLoadingSurah] = useState(false);
   const [surahError, setSurahError] = useState<string | null>(null);
@@ -312,9 +338,37 @@ export function QuranScreen() {
     prefetchRef.current.clear();
   };
 
-  const openSurah = (num: number) => {
+  const openSurah = (num: number, ayah?: number) => {
+    pendingAyahRef.current = ayah && ayah > 1 ? ayah : null;
     setSelectedSurah(num);
   };
+
+  const isBookmarked = (surah: number, ayah: number) => bookmarks.some(b => b.surah === surah && b.ayah === ayah);
+  const toggleBookmark = (surah: number, ayah: number, name: string) => {
+    setBookmarks(prev => {
+      const next = prev.some(b => b.surah === surah && b.ayah === ayah)
+        ? prev.filter(b => !(b.surah === surah && b.ayah === ayah))
+        : [{ surah, ayah, name, at: Date.now() }, ...prev];
+      writeJSON(BOOKMARKS_KEY, next);
+      return next;
+    });
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+
+  // Search: by number, transliterated/English/Arabic name, or "surah:ayah".
+  const refMatch = query.trim().match(/^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/);
+  const filteredSurahs = (() => {
+    const raw = query.trim();
+    if (!raw) return surahs;
+    if (/^\d+$/.test(raw)) return surahs.filter(x => String(x.number).startsWith(raw));
+    if (refMatch) return surahs.filter(x => x.number === parseInt(refMatch[1]));
+    const n = norm(raw);
+    return surahs.filter(x =>
+      norm(x.englishName).includes(n) ||
+      norm(x.englishNameTranslation).includes(n) ||
+      norm(x.name).includes(n),
+    );
+  })();
 
   const closeSurah = () => {
     stopPlayback();
@@ -475,6 +529,39 @@ export function QuranScreen() {
     };
   }, []);
 
+  // Track the ayah at the top of the screen as the reading position, and jump
+  // back to it (or to a bookmark) once the surah has loaded.
+  const readerReady = !!(selectedSurah && surahData && !loadingSurah);
+  useEffect(() => {
+    if (!readerReady || !selectedSurah) return;
+    const meta = surahs.find(x => x.number === selectedSurah);
+    const name = meta?.englishName || `Surah ${selectedSurah}`;
+    const target = pendingAyahRef.current;
+    pendingAyahRef.current = null;
+    if (target) {
+      requestAnimationFrame(() => document.getElementById(`ayah-card-${target}`)?.scrollIntoView({ block: 'start' }));
+    }
+    const visible = new Set<number>();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const save = () => {
+      if (!visible.size) return;
+      const ayah = Math.min(...visible);
+      const ref = { surah: selectedSurah, ayah, name, at: Date.now() };
+      writeJSON(LAST_READ_KEY, ref);
+      setLastRead(ref);
+    };
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        const n = Number((e.target as HTMLElement).dataset.ayah);
+        if (e.isIntersecting) visible.add(n); else visible.delete(n);
+      }
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(save, 600);
+    }, { rootMargin: '-15% 0px -55% 0px' });
+    document.querySelectorAll<HTMLElement>('[data-ayah]').forEach(el => io.observe(el));
+    return () => { io.disconnect(); if (timer) clearTimeout(timer); };
+  }, [readerReady, selectedSurah]);
+
   if (selectedSurah) {
     const arabic = surahData?.find(d => d.edition.identifier === 'quran-uthmani');
     const translation = surahData?.find(d => 
@@ -614,6 +701,28 @@ export function QuranScreen() {
                 >
                   Trans
                 </button>
+
+                <div className="w-px h-5 bg-white/10" />
+
+                <div className="flex items-center gap-1" aria-label="Arabic text size">
+                  <button
+                    onClick={() => updateSetting('quranFontScale', Math.max(0.8, Math.round((fontScale - 0.1) * 10) / 10))}
+                    disabled={fontScale <= 0.8}
+                    aria-label="Smaller Arabic text"
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-[#A7F3D0] hover:bg-white/5 disabled:opacity-30"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="font-arabic text-[#FCD34D] text-base w-6 text-center select-none">ع</span>
+                  <button
+                    onClick={() => updateSetting('quranFontScale', Math.min(1.6, Math.round((fontScale + 0.1) * 10) / 10))}
+                    disabled={fontScale >= 1.6}
+                    aria-label="Larger Arabic text"
+                    className="w-8 h-8 rounded-xl flex items-center justify-center text-[#A7F3D0] hover:bg-white/5 disabled:opacity-30"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
               </div>
             </div>
             
@@ -627,6 +736,7 @@ export function QuranScreen() {
                 <div 
                   key={ayah.number} 
                   id={`ayah-card-${ayah.numberInSurah}`}
+                  data-ayah={ayah.numberInSurah}
                   className={`bg-white/[0.03] backdrop-blur-md p-5 rounded-3xl border shadow-sm relative hover:border-white/20 transition-all duration-300 ${
                     isPlaying 
                       ? 'border-[#FCD34D]/40 bg-[#059669]/10 shadow-lg shadow-[#059669]/5' 
@@ -639,6 +749,14 @@ export function QuranScreen() {
                      </span>
                      
                      <div className="flex items-center gap-2">
+                       <button
+                         onClick={() => toggleBookmark(arabic.number, ayah.numberInSurah, arabic.englishName)}
+                         aria-pressed={isBookmarked(arabic.number, ayah.numberInSurah)}
+                         className={`p-2.5 rounded-full bg-[#022C22] transition-all active:scale-90 ${isBookmarked(arabic.number, ayah.numberInSurah) ? 'text-[#FCD34D]' : 'text-[#A7F3D0] hover:text-[#FCD34D]'}`}
+                         title={q.bookmarks}
+                       >
+                         {isBookmarked(arabic.number, ayah.numberInSurah) ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+                       </button>
                        <button
                          onClick={() => setShareToFriend({ arabic: ayah.text, translation: transAyah?.text || '', reference: `${arabic.englishName} ${arabic.number}:${ayah.numberInSurah}` })}
                          className="p-2.5 rounded-full bg-[#022C22] text-[#A7F3D0] hover:text-emerald-400 transition-all active:scale-90"
@@ -669,7 +787,7 @@ export function QuranScreen() {
                      </div>
                    </div>
                    
-                   <p className="text-2xl font-arabic text-white text-right leading-loose mb-6 font-medium selection:bg-[#FCD34D]/30" dir="rtl">
+                   <p className="font-arabic text-white text-right leading-loose mb-6 font-medium selection:bg-[#FCD34D]/30" style={{ fontSize: `${1.5 * fontScale}rem` }} dir="rtl">
                      {ayah.text}
                    </p>
                    
@@ -709,14 +827,89 @@ export function QuranScreen() {
   return (
     <>
     <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-6 pt-12 pb-8 text-[#F3F4F6]">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight mb-2">{t.quranTitle}</h1>
+      <div className="mb-5">
+        <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight mb-1">{t.quranTitle}</h1>
         <p className="text-xs text-[#A7F3D0] uppercase tracking-widest opacity-85 font-semibold">{t.quranSurahs}</p>
       </div>
 
+      {/* Search */}
+      <div className="relative mb-5">
+        <Search size={16} className="absolute z-10 left-4 top-1/2 -translate-y-1/2 text-[#A7F3D0]/50 pointer-events-none" />
+        <input
+          type="search"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && refMatch) openSurah(parseInt(refMatch[1]), parseInt(refMatch[2]));
+            else if (e.key === 'Enter' && filteredSurahs.length === 1) openSurah(filteredSurahs[0].number);
+          }}
+          placeholder={q.search}
+          aria-label={q.search}
+          className="w-full bg-[#022C22]/70 backdrop-blur-xl border border-white/10 rounded-2xl py-3.5 pl-11 pr-10 text-sm text-white placeholder:text-[#A7F3D0]/40 focus:outline-none focus:border-[#FCD34D]/50 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query && (
+          <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#A7F3D0]/60 hover:text-white">
+            <X size={15} />
+          </button>
+        )}
+      </div>
+
+      {refMatch && surahs.some(x => x.number === parseInt(refMatch[1])) && (
+        <button
+          onClick={() => openSurah(parseInt(refMatch[1]), parseInt(refMatch[2]))}
+          className="mb-4 w-full flex items-center justify-between bg-[#FCD34D]/10 border border-[#FCD34D]/30 rounded-2xl px-4 py-3 text-left"
+        >
+          <span className="text-sm font-semibold text-[#FCD34D]">
+            {q.jump} {surahs.find(x => x.number === parseInt(refMatch[1]))?.englishName} · {q.ayah} {refMatch[2]}
+          </span>
+          <ChevronRight size={16} className="text-[#FCD34D] rtl:rotate-180" />
+        </button>
+      )}
+
+      {/* Continue reading */}
+      {!query && lastRead && (
+        <button
+          onClick={() => openSurah(lastRead.surah, lastRead.ayah)}
+          className="mb-4 w-full relative overflow-hidden rounded-3xl border border-emerald-400/25 bg-gradient-to-br from-[#065F46]/80 via-[#064E3B]/70 to-[#022C22]/85 p-5 text-left shadow-xl group"
+        >
+          <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-[#FCD34D]/10 blur-2xl pointer-events-none" />
+          <div className="relative flex items-center gap-4">
+            <span className="w-12 h-12 shrink-0 rounded-2xl bg-[#FCD34D]/15 border border-[#FCD34D]/30 flex items-center justify-center text-[#FCD34D]">
+              <BookOpenText size={22} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#FCD34D]/90">{q.cont}</span>
+              <span className="block text-base font-bold text-white truncate mt-0.5">{lastRead.name}</span>
+              <span className="block text-xs text-[#A7F3D0]/75">{q.ayah} {lastRead.ayah}</span>
+            </span>
+            <ChevronRight size={20} className="text-[#A7F3D0]/60 group-hover:translate-x-1 transition-transform rtl:rotate-180" />
+          </div>
+        </button>
+      )}
+
+      {/* Bookmarks */}
+      {!query && bookmarks.length > 0 && (
+        <div className="mb-5">
+          <p className="text-[11px] font-bold text-white/60 uppercase tracking-[0.16em] mb-2 px-1">{q.bookmarks}</p>
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-6 px-6 pb-1">
+            {bookmarks.map(b => (
+              <button
+                key={`${b.surah}:${b.ayah}`}
+                onClick={() => openSurah(b.surah, b.ayah)}
+                className="shrink-0 flex items-center gap-2 bg-[#022C22]/70 backdrop-blur-xl border border-white/10 rounded-2xl pl-3 pr-4 py-2.5 hover:border-[#FCD34D]/40 transition-colors"
+              >
+                <BookmarkCheck size={14} className="text-[#FCD34D]" />
+                <span className="text-xs font-semibold text-white whitespace-nowrap">{b.name}</span>
+                <span className="text-[11px] text-[#A7F3D0]/70 tabular-nums">{b.surah}:{b.ayah}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Verse of the day */}
-      {verseOfDay && (
-        <div className="mb-6 bg-white/[0.03] backdrop-blur-xl border border-[#FCD34D]/20 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+      {verseOfDay && !query && (
+        <div className="mb-6 bg-[#022C22]/70 backdrop-blur-xl border border-[#FCD34D]/20 rounded-3xl p-5 shadow-xl relative overflow-hidden">
           <div className="absolute -right-4 -top-4 w-20 h-20 bg-[#FCD34D]/10 rounded-full blur-2xl pointer-events-none" />
           <div className="flex items-center justify-between mb-3">
             <span className="text-[10px] font-extrabold text-[#FCD34D] uppercase tracking-widest flex items-center gap-1.5">
@@ -744,15 +937,18 @@ export function QuranScreen() {
           <Loader2 className="animate-spin text-[#FCD34D] mb-4" size={32} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pb-8">
-          {surahs.map((surah, idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pb-8">
+          {filteredSurahs.length === 0 && (
+            <p className="col-span-full text-center text-sm text-[#A7F3D0]/60 py-10">{q.none}</p>
+          )}
+          {filteredSurahs.map((surah, idx) => (
             <motion.button
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(0.2, idx * 0.005) }}
               key={surah.number}
               onClick={() => openSurah(surah.number)}
-              className="w-full bg-white/[0.03] hover:bg-white/[0.06] border border-white/10 p-4 rounded-3xl shadow-sm flex items-center justify-between text-left hover:border-[#059669]/50 transition-all duration-300"
+              className="w-full bg-[#022C22]/65 backdrop-blur-xl hover:bg-[#022C22]/85 border border-white/10 p-4 rounded-3xl shadow-sm flex items-center justify-between text-left hover:border-[#059669]/50 transition-all duration-300"
             >
                <div className="flex items-center gap-4">
                  <div className="w-10 h-10 rounded-full bg-[#022C22] border border-[#065F46] flex items-center justify-center">
@@ -769,7 +965,7 @@ export function QuranScreen() {
                <div className="text-right">
                  <h3 className="font-arabic text-[#FCD34D] text-lg">{surah.name}</h3>
                  <span className="text-[10px] text-[#A7F3D0] opacity-80 tracking-widest uppercase font-medium">
-                   {surah.numberOfAyahs} Ayahs
+                   {surah.revelationType === 'Medinan' ? q.medinan : q.meccan} · {surah.numberOfAyahs}
                  </span>
                </div>
             </motion.button>

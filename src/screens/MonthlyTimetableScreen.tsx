@@ -3,16 +3,14 @@ import { motion } from 'motion/react';
 import { X, Moon } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { useScrollLock } from '../utils/useScrollLock';
+import { usePrayerData } from '../context/PrayerContext';
+import { readMonthCache, formatPrayerTime, cleanTime } from '../utils/prayerTime';
 
 const COLS: Record<string, Record<string, string>> = {
   en: { title: 'Monthly Timetable', day: 'Day', Fajr: 'Fajr', Dhuhr: 'Dhuhr', Asr: 'Asr', Maghrib: 'Maghrib', Isha: 'Isha', qiyam: 'Tahajjud (last third)', empty: 'Open the Home tab once while online to load this month.' },
   es: { title: 'Horario Mensual', day: 'Día', Fajr: 'Fajr', Dhuhr: 'Dhuhr', Asr: 'Asr', Maghrib: 'Maghrib', Isha: 'Isha', qiyam: 'Tahajjud (último tercio)', empty: 'Abre la pestaña Inicio con conexión para cargar el mes.' },
   ar: { title: 'الجدول الشهري', day: 'اليوم', Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء', qiyam: 'التهجد (الثلث الأخير)', empty: 'افتح الصفحة الرئيسية متصلاً بالإنترنت لتحميل الشهر.' },
 };
-
-function clean(t?: string) {
-  return (t || '').replace(/ \(.*?\)/, '').trim();
-}
 
 interface Props {
   onClose: () => void;
@@ -21,6 +19,7 @@ interface Props {
 export function MonthlyTimetableScreen({ onClose }: Props) {
   useScrollLock();
   const { settings } = useSettings();
+  const { prayerData } = usePrayerData();
   const lang = settings.language || 'es';
   const c = COLS[lang] || COLS.en;
   const loc = lang === 'ar' ? 'ar-SA' : lang;
@@ -31,11 +30,9 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
   const todayDay = now.getDate();
 
   const monthData = useMemo<any[]>(() => {
-    const suffix = `_${year}_${month}_`;
-    const key = Object.keys(localStorage).find(k => k.startsWith('monthly_prayers_') && k.includes(suffix));
-    if (!key) return [];
-    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
-  }, [year, month]);
+    const pos = prayerData?.meta;
+    return readMonthCache(pos?.latitude ?? null, pos?.longitude ?? null, year, month, settings.calculationMethod);
+  }, [year, month, settings.calculationMethod, prayerData]);
 
   const monthName = now.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
   const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
@@ -83,7 +80,7 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
                     </div>
                     {prayers.map(p => (
                       <span key={p} className={`text-[10px] font-mono text-center tabular-nums ${isToday ? 'text-white font-bold' : 'text-[#A7F3D0]/85'}`}>
-                        {clean(d?.timings?.[p])}
+                        {d?.timings?.[p] ? formatPrayerTime(d.timings[p], settings.use24h).time : ''}
                       </span>
                     ))}
                   </div>
@@ -93,7 +90,7 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
             {/* Tahajjud note (last third) for today */}
             {(() => {
               const today = monthData.find((d: any) => parseInt(d?.date?.gregorian?.day) === todayDay);
-              const lastThird = clean(today?.timings?.Lastthird);
+              const lastThird = cleanTime(today?.timings?.Lastthird);
               if (!lastThird) return null;
               return (
                 <div className="flex items-center justify-between px-4 py-3 bg-white/[0.02] border-t border-white/10">

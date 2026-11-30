@@ -3,6 +3,7 @@ import { usePrayerData } from '../context/PrayerContext';
 import { useSettings } from './useSettings';
 import { useAuth } from '../context/AuthContext';
 import { fetchMonthlyPrayerTimes } from '../api/aladhan';
+import { monthCacheKey, readMonthCache } from '../utils/prayerTime';
 
 const PRAYER_NAMES = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
 
@@ -348,21 +349,16 @@ export function usePushNotifications() {
         const lng = prayerData.meta?.longitude ?? settings.manualLongitude;
         const method = settings.calculationMethod;
 
-        const getMonthCache = (year: number, month: number): any[] => {
-          const prefix = `monthly_prayers_${lat.toFixed(3)}_${lng.toFixed(3)}_${year}_${month}_`;
-          const key =
-            Object.keys(localStorage).find(k => k.startsWith(prefix)) ||
-            // fallback: any key for that year/month (different coords, same month)
-            Object.keys(localStorage).find(k => k.includes(`_${year}_${month}_`));
-          if (!key) return [];
-          try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
-        };
+        // Same location + same method only: a cache computed with another
+        // method would schedule every notification at the wrong time.
+        const getMonthCache = (year: number, month: number): any[] =>
+          readMonthCache(lat, lng, year, month, method);
 
         const fetchAndCacheMonth = async (year: number, month: number): Promise<any[]> => {
           try {
             const data = await fetchMonthlyPrayerTimes(lat, lng, year, month, method);
             if (data?.length) {
-              const key = `monthly_prayers_${lat.toFixed(3)}_${lng.toFixed(3)}_${year}_${month}_m${method}`;
+              const key = monthCacheKey(lat, lng, year, month, method);
               localStorage.setItem(key, JSON.stringify(data));
             }
             return data ?? [];

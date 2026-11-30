@@ -3,6 +3,12 @@ import { fetchMonthlyPrayerTimes } from '../api/aladhan';
 import { PrayerData } from '../types';
 import { useLocation } from '../hooks/useLocation';
 import { useSettings } from '../hooks/useSettings';
+import { monthCacheKey, readMonthCache } from '../utils/prayerTime';
+
+const localDayStamp = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
 
 interface PrayerContextType {
   prayerData: PrayerData | null;
@@ -10,6 +16,8 @@ interface PrayerContextType {
   error: string | null;
   resolvedCityName: string;
   refreshPrayerTimes: () => Promise<void>;
+  /** Timings for any calendar date (cache first, then network). */
+  loadDay: (date: Date) => Promise<PrayerData | null>;
 }
 
 const PrayerContext = createContext<PrayerContextType>({
@@ -18,6 +26,7 @@ const PrayerContext = createContext<PrayerContextType>({
   error: null,
   resolvedCityName: '',
   refreshPrayerTimes: async () => {},
+  loadDay: async () => null,
 });
 
 async function getCityName(lat: number, lng: number, lang: string = 'en'): Promise<string> {
@@ -49,6 +58,18 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resolvedCityName, setResolvedCityName] = useState('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // Changes at local midnight (and when the app returns to the foreground on a
+  // new day) so the schedule, Hijri date and countdown never go stale.
+  const [dayStamp, setDayStamp] = useState(localDayStamp);
+
+  useEffect(() => {
+    const check = () => setDayStamp(prev => (prev === localDayStamp() ? prev : localDayStamp()));
+    const id = setInterval(check, 30_000);
+    const onVis = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
 
   const loadPrayerTimes = useCallback(async () => {
     setLoading(true);
@@ -83,6 +104,7 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     setResolvedCityName(cityName);
+    setCoords({ lat, lng });
 
     const now = new Date();
     const year = now.getFullYear();
@@ -90,7 +112,7 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const day = now.getDate();
 
     // Cache key for the month
-    const cacheKey = `monthly_prayers_${lat.toFixed(3)}_${lng.toFixed(3)}_${year}_${month}_m${settings.calculationMethod}`;
+    const cacheKey = monthCacheKey(lat, lng, year, month, settings.calculationMethod);
     const cachedDataStr = localStorage.getItem(cacheKey);
 
     if (cachedDataStr) {
@@ -131,10 +153,10 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Fallback: use cached timings for the CURRENT month/year only, so we never
       // show another month's prayer schedule when offline.
       let foundFallback = false;
-      const monthSuffix = `_${year}_${month}_`;
+      const monthSuffix = `_${year}_${month}_m${settings.calculationMethod}`;
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('monthly_prayers_') && key.includes(monthSuffix)) {
+        if (key && key.startsWith('monthly_prayers_') && key.endsWith(monthSuffix)) {
           try {
             const data = JSON.parse(localStorage.getItem(key) || '');
             const dayData = data.find((d: any) => parseInt(d.date.gregorian.day) === day) || data[day - 1];
@@ -166,11 +188,33 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     settings.manualLongitude,
     settings.manualCityName,
     settings.calculationMethod,
+    dayStamp,
   ]);
 
   useEffect(() => {
     loadPrayerTimes();
   }, [loadPrayerTimes]);
+
+  const loadDay = useCallback(async (date: Date): Promise<PrayerData | null> => {
+    if (!coords) return null;
+    const { lat, lng } = coords;
+    const y = date.getFullYear();
+    const m = date.getMonth() + 1;
+    const pick = (rows: any[]) => {
+      const row = rows.find((d: any) => parseInt(d.date.gregorian.day) === date.getDate());
+      return row ? { timings: row.timings, date: row.date, meta: row.meta } : null;
+    };
+    const cached = readMonthCache(lat, lng, y, m, settings.calculationMethod);
+    if (cached.length) return pick(cached);
+    try {
+      const rows = await fetchMonthlyPrayerTimes(lat, lng, y, m, settings.calculationMethod);
+      if (rows?.length) {
+        localStorage.setItem(monthCacheKey(lat, lng, y, m, settings.calculationMethod), JSON.stringify(rows));
+        return pick(rows);
+      }
+    } catch {}
+    return null;
+  }, [coords, settings.calculationMethod]);
 
   return (
     <PrayerContext.Provider
@@ -180,6 +224,7 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         error,
         resolvedCityName,
         refreshPrayerTimes: loadPrayerTimes,
+        loadDay,
       }}
     >
       {children}

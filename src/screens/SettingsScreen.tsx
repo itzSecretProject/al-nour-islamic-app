@@ -4,12 +4,13 @@ import { isAccountable } from '../context/SettingsContext';
 import { usePrayerData } from '../context/PrayerContext';
 import { useAuth } from '../context/AuthContext';
 import { translations } from '../utils/translations';
+import { SUNNI_METHODS } from '../utils/prayerTime';
 import { playAdhanSound } from '../utils/audio';
 import {
   User, Bell, BellOff, Clock, Palette, MapPin,
   Play, Pause, RefreshCw, Navigation,
   Map, Search, Globe, RotateCcw, ShieldCheck, ShieldAlert, X, UserCheck, Loader2,
-  BookOpen, ChevronRight, Users
+  BookOpen, ChevronRight, ChevronLeft, Users
 } from 'lucide-react';
 import { LearnPrayerScreen } from './LearnPrayerScreen';
 import { motion, AnimatePresence } from 'motion/react';
@@ -24,7 +25,17 @@ const LOCALIZED_PRAYERS: Record<string, Record<string, string>> = {
   pt: { Fajr: 'Fajr', Sunrise: 'Nascer do sol', Dhuhr: 'Dhuhr', Asr: 'Asr', Maghrib: 'Maghrib', Isha: 'Isha' },
 };
 
-export function SettingsScreen() {
+const CLOCK_T: Record<string, { title: string }> = {
+  en: { title: 'Time format' },
+  es: { title: 'Formato de hora' },
+  ar: { title: 'تنسيق الوقت' },
+  fr: { title: "Format de l'heure" },
+  de: { title: 'Zeitformat' },
+  tr: { title: 'Saat biçimi' },
+  pt: { title: 'Formato de hora' },
+};
+
+export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
   const {
     settings, updateSetting, notificationPermission,
     requestNotificationPermission, resetSettings,
@@ -434,7 +445,16 @@ export function SettingsScreen() {
   return (
     <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-5 pt-12 pb-24 text-[#F3F4F6]">
       {/* Title */}
-      <div className="mb-6">
+      <div className="mb-6 flex items-center gap-3">
+        {onBack && (
+          <button
+            onClick={onBack}
+            aria-label="Back"
+            className="lg:hidden w-10 h-10 -ml-1 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-[#A7F3D0] hover:text-white transition-colors"
+          >
+            <ChevronLeft size={20} className="rtl:rotate-180" />
+          </button>
+        )}
         <h1 className="text-2xl font-bold text-[#FCD34D] tracking-tight">{t.tabSettings}</h1>
       </div>
 
@@ -712,10 +732,19 @@ export function SettingsScreen() {
               </div>
             )}
             
-            {/* Calculation Method Sunni Info */}
-            <div className="bg-[#059669]/10 rounded-2xl p-4 border border-[#059669]/20 space-y-1">
-              <span className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-bold">{t.calculationMethod}</span>
-              <p className="text-xs text-white">{t.sunniMethod}</p>
+            {/* Calculation Method (Sunni methods only) */}
+            <div className="bg-[#059669]/10 rounded-2xl p-4 border border-[#059669]/20 space-y-2">
+              <label htmlFor="calc-method" className="text-[10px] text-[#A7F3D0] uppercase tracking-widest font-bold block">{t.calculationMethod}</label>
+              <select
+                id="calc-method"
+                value={settings.calculationMethod}
+                onChange={e => updateSetting('calculationMethod', parseInt(e.target.value))}
+                className="w-full bg-black/40 border border-white/10 text-sm rounded-xl py-2.5 px-3 focus:outline-none focus:border-[#FCD34D] text-white"
+              >
+                {SUNNI_METHODS.map(m => (
+                  <option key={m.id} value={m.id}>{m.name} — {m.region}</option>
+                ))}
+              </select>
               <p className="text-[10px] text-[#A7F3D0] opacity-75">{t.determiningTimes}</p>
             </div>
           </div>
@@ -1096,6 +1125,27 @@ export function SettingsScreen() {
               {t.timeAdjust}
             </h3>
             
+            {/* 12h / 24h clock */}
+            <div className="flex items-center justify-between bg-white/5 p-4 rounded-2xl border border-white/5">
+              <div>
+                <span className="font-bold text-white text-sm block">{CLOCK_T[lang]?.title || CLOCK_T.en.title}</span>
+                <span className="text-[10px] text-[#A7F3D0] opacity-60 block mt-0.5">{settings.use24h ? '05:23 · 17:37' : '5:23 AM · 5:37 PM'}</span>
+              </div>
+              <div className="grid grid-cols-2 bg-black/40 p-0.5 rounded-xl border border-white/10" role="radiogroup">
+                {[{ v: false, l: '12h' }, { v: true, l: '24h' }].map(o => (
+                  <button
+                    key={o.l}
+                    role="radio"
+                    aria-checked={settings.use24h === o.v}
+                    onClick={() => updateSetting('use24h', o.v)}
+                    className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-colors ${settings.use24h === o.v ? 'bg-[#059669] text-white' : 'text-[#A7F3D0]/60'}`}
+                  >
+                    {o.l}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <p className="text-[11px] text-[#A7F3D0] opacity-80 leading-normal mb-2 bg-black/10 p-3 rounded-xl border border-white/5">
               {t.adjustDesc}
             </p>
