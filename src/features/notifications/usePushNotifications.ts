@@ -79,19 +79,19 @@ const PRE_ALERT_BODIES: Record<string, (name: string, min: number) => string> = 
 };
 
 const JUMUAH_TITLES: Record<string, string> = {
-  en: '🕌 Jumu\'ah Reminder',
-  es: '🕌 Recordatorio de Jumu\'ah',
-  ar: '🕌 تذكير صلاة الجمعة',
-  fr: '🕌 Rappel du Jumu\'ah',
-  de: '🕌 Jumu\'ah Erinnerung',
-  tr: '🕌 Cuma Namazı Hatırlatıcı',
-  pt: '🕌 Lembrete do Jumu\'ah',
-  ur: '🕌 جمعہ یاددہانی',
-  id: '🕌 Pengingat Sholat Jumat',
-  ms: '🕌 Peringatan Solat Jumaat',
-  bn: '🕌 জুমআর স্মরণিকা',
-  fa: '🕌 یادآور نماز جمعه',
-  ru: '🕌 Напоминание о Джум\'а',
+  en: 'Jumu\'ah Reminder',
+  es: 'Recordatorio de Jumu\'ah',
+  ar: 'تذكير صلاة الجمعة',
+  fr: 'Rappel du Jumu\'ah',
+  de: 'Jumu\'ah Erinnerung',
+  tr: 'Cuma Namazı Hatırlatıcı',
+  pt: 'Lembrete do Jumu\'ah',
+  ur: 'جمعہ یاددہانی',
+  id: 'Pengingat Sholat Jumat',
+  ms: 'Peringatan Solat Jumaat',
+  bn: 'জুমআর স্মরণিকা',
+  fa: 'یادآور نماز جمعه',
+  ru: 'Напоминание о Джум\'а',
 };
 
 const JUMUAH_BODIES: Record<string, string> = {

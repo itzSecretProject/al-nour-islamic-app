@@ -1,7 +1,6 @@
 export interface IslamicSpecialDay {
   name: string;
   nameAr: string;
-  emoji: string;
   description: string;
   recommendation: string;
   duas: { title: string; arabic: string; transliteration: string; translation: string; translations?: Record<string, string> }[];
@@ -11,7 +10,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '1-1': {
     name: 'Islamic New Year',
     nameAr: 'رأس السنة الهجرية',
-    emoji: '🌙',
     description: "The first day of Muharram, the beginning of a new Hijri year.",
     recommendation: 'Reflect on the past year and set intentions for the new one.',
     duas: [
@@ -29,7 +27,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '10-1': {
     name: 'Day of Ashura',
     nameAr: 'يوم عاشوراء',
-    emoji: '🤲',
     description: "The 10th of Muharram. Fasting on this day expiates the sins of the previous year.",
     recommendation: 'Fast today and the 9th or 11th. It expiates sins of one year.',
     duas: [
@@ -47,7 +44,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '12-3': {
     name: 'Mawlid al-Nabi',
     nameAr: 'المولد النبوي الشريف',
-    emoji: '⭐',
     description: "The 12th of Rabi al-Awwal, the birth of the Prophet Muhammad ﷺ.",
     recommendation: 'Send abundant salawat upon the Prophet ﷺ today.',
     duas: [
@@ -65,7 +61,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '27-7': {
     name: "Isra' and Mi'raj",
     nameAr: 'ليلة الإسراء والمعراج',
-    emoji: '🌠',
     description: "The night of the miraculous journey of the Prophet ﷺ to Jerusalem and the Heavens.",
     recommendation: 'Pray extra nawafil tonight and increase in dhikr and salawat.',
     duas: [
@@ -83,7 +78,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '1-9': {
     name: 'Start of Ramadan',
     nameAr: 'بداية شهر رمضان المبارك',
-    emoji: '🌙',
     description: "The blessed month of fasting, the Quran, and increased worship begins.",
     recommendation: 'Make intention for fasting and set goals for this blessed month.',
     duas: [
@@ -101,7 +95,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '27-9': {
     name: "Laylat al-Qadr",
     nameAr: 'ليلة القدر',
-    emoji: '✨',
     description: "The Night of Power, better than a thousand months. It falls in the last 10 nights of Ramadan.",
     recommendation: 'Stay up in prayer and repeat this dua throughout the night.',
     duas: [
@@ -119,7 +112,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '1-10': {
     name: 'Eid al-Fitr',
     nameAr: 'عيد الفطر المبارك',
-    emoji: '🎉',
     description: "The Feast of Breaking the Fast. Celebrate the completion of Ramadan with prayer and gratitude.",
     recommendation: 'Pray Eid prayer, give Zakat al-Fitr, and visit family and friends.',
     duas: [
@@ -137,7 +129,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '9-12': {
     name: 'Day of Arafah',
     nameAr: 'يوم عرفة',
-    emoji: '🕋',
     description: "The 9th of Dhul Hijjah. The best day of the year. Fasting expiates two years of sins.",
     recommendation: 'Fast today if not on Hajj. Make abundant dua — it is the best day for supplication.',
     duas: [
@@ -155,7 +146,6 @@ const SPECIAL_DAYS: Record<string, IslamicSpecialDay> = {
   '10-12': {
     name: 'Eid al-Adha',
     nameAr: 'عيد الأضحى المبارك',
-    emoji: '🐑',
     description: "The Feast of Sacrifice. Commemorate the sacrifice of Ibrahim ﷺ with prayer and qurbani.",
     recommendation: 'Pray Eid prayer early, perform qurbani, and share meat with the poor.',
     duas: [

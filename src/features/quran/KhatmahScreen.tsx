@@ -15,7 +15,7 @@ const T: Record<string, Record<string, string>> = {
     progress: 'Progress', done: 'completed', remaining: 'remaining',
     onTrack: 'On track', behind: 'pages behind', ahead: 'pages ahead',
     reminder: 'Daily reminder', reminderAt: 'Remind me at', reset: 'Reset plan',
-    complete: 'Khatmah complete — taqabbal Allah! 🤲', resetConfirm: 'Reset this plan?',
+    complete: 'Khatmah complete — taqabbal Allah!', resetConfirm: 'Reset this plan?',
     estDone: 'Estimated finish',
   },
   es: {
@@ -25,7 +25,7 @@ const T: Record<string, Record<string, string>> = {
     progress: 'Progreso', done: 'completado', remaining: 'restante',
     onTrack: 'Al día', behind: 'páginas atrasado', ahead: 'páginas adelantado',
     reminder: 'Recordatorio diario', reminderAt: 'Recordarme a las', reset: 'Reiniciar plan',
-    complete: '¡Khatmah completa — taqabbal Allah! 🤲', resetConfirm: '¿Reiniciar este plan?',
+    complete: '¡Khatmah completa — taqabbal Allah!', resetConfirm: '¿Reiniciar este plan?',
     estDone: 'Fin estimado',
   },
   ar: {
@@ -35,7 +35,7 @@ const T: Record<string, Record<string, string>> = {
     progress: 'التقدم', done: 'مكتمل', remaining: 'متبقٍ',
     onTrack: 'في الموعد', behind: 'صفحات متأخر', ahead: 'صفحات متقدم',
     reminder: 'تذكير يومي', reminderAt: 'ذكّرني عند', reset: 'إعادة الخطة',
-    complete: 'تمت الختمة — تقبل الله! 🤲', resetConfirm: 'إعادة هذه الخطة؟',
+    complete: 'تمت الختمة — تقبل الله!', resetConfirm: 'إعادة هذه الخطة؟',
     estDone: 'الإنهاء المتوقع',
   },
 };

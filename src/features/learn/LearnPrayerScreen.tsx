@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ChevronLeft as Prev, Droplets, Hand, Sparkles, BookOpen, Sun } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { BookOpen, Check, ChevronLeft, ChevronRight, Clock, Droplets, Hand, Info, RotateCcw, Square, Sun, Volume2, VolumeX } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSettings } from '../settings/useSettings';
-import { useUI } from '../../shared/UIContext';
+import { useScrollLock } from '../../shared/useScrollLock';
+import { ScreenHeader, ui } from '../../shared/ScreenHeader';
+import { isSpeechSupported, speakArabic, stopSpeaking } from '../../shared/speak';
+import { Figure, type FigureGender, type FigureKind } from './prayerFigures';
 
 // ---------------------------------------------------------------------------
 // Learn to Pray — Salah, Wudu (ablution) & Ghusl (full purification)
-// Step-by-step illustrated guide. Illustrations are clean, static line-art
-// silhouettes (no faces, no eyes, no animated character).
+// Step-by-step illustrated guide. Illustrations (./prayerFigures) are flat,
+// faceless figures in the theme colour, with a man / woman choice.
 // ---------------------------------------------------------------------------
 
 type Lang = 'en' | 'es' | 'ar' | 'fr' | 'de' | 'tr' | 'pt';
@@ -21,10 +24,6 @@ interface Step {
   translit?: string;
   meaning?: Loc;
 }
-
-type FigureKind =
-  | 'takbir' | 'qiyam' | 'ruku' | 'itidal' | 'sujood' | 'julus' | 'tashahhud' | 'salawat' | 'tasleem'
-  | 'hands' | 'mouth' | 'nose' | 'face' | 'arm' | 'head' | 'feet' | 'body' | 'water' | 'intention';
 
 const UI: Record<Lang, Record<string, string>> = {
   en: { title: 'Learn to Pray', subtitle: 'Step-by-step guide', tabSalah: 'Salah', tabWudu: 'Wudu', tabGhusl: 'Ghusl', tabPrayers: 'Daily', step: 'Step', of: 'of', say: 'Recite', meaning: 'Meaning', prev: 'Back', next: 'Next', done: 'Finish', start: 'Start over', fard: 'Obligatory', sunnah: 'Sunnah', witr: 'Witr', aloud: 'Aloud', silent: 'Silent', rakatStr: 'Rak\'ahs', reciteAfterFatiha: 'After Al-Fatiha add any short surah', onlyFatiha: 'Recite Al-Fatiha only (no extra surah)', shortSurahs: 'Recommended short surahs' },
@@ -44,7 +43,7 @@ const SALAH: Step[] = [
     title: { en: 'Intention (Niyyah)', es: 'Intención (Niyyah)', ar: 'النية' },
     instruction: {
       en: 'Face the Qibla and make the intention in your heart for the prayer you are about to perform. The intention is not spoken aloud.',
-      es: 'Orientate hacia la Qibla y haz la intención en tu corazón de la oración que vas a realizar. La intención no se dice en voz alta.',
+      es: 'Oriéntate hacia la Qibla y haz la intención en tu corazón de la oración que vas a realizar. La intención no se dice en voz alta.',
       ar: 'استقبل القبلة وانوِ بقلبك الصلاة التي تريد أداءها. النية محلها القلب ولا تُلفظ.',
     },
   },
@@ -124,7 +123,7 @@ const SALAH: Step[] = [
     translit: "At-taḥiyyātu lillāhi waṣ-ṣalawātu waṭ-ṭayyibāt, as-salāmu 'alayka ayyuhan-nabiyyu wa raḥmatullāhi wa barakātuh, as-salāmu 'alaynā wa 'alā 'ibādillāhiṣ-ṣāliḥīn, ashhadu allā ilāha illallāhu wa ashhadu anna Muḥammadan 'abduhu wa rasūluh",
     meaning: {
       en: 'All greetings, prayers and good words belong to Allah. Peace be upon you, O Prophet, and the mercy and blessings of Allah. Peace be upon us and upon the righteous servants of Allah. I testify there is no god but Allah and I testify that Muhammad is His servant and messenger.',
-      es: 'Todos los saludos, oraciones y buenas palabras son de Allah. La paz sea contigo, O Profeta, y la misericordia y bendiciones de Allah. La paz sea sobre nosotros y sobre los siervos rectos de Allah. Atestiguo que no hay dios sino Allah y que Muhammad es Su siervo y mensajero.',
+      es: 'Todos los saludos, oraciones y buenas palabras son de Allah. La paz sea contigo, oh Profeta, y la misericordia y bendiciones de Allah. La paz sea sobre nosotros y sobre los siervos rectos de Allah. Atestiguo que no hay dios sino Allah y que Muhammad es Su siervo y mensajero.',
       ar: 'التحيات والصلوات والطيبات لله. السلام عليك أيها النبي ورحمة الله وبركاته. السلام علينا وعلى عباد الله الصالحين. أشهد أن لا إله إلا الله وأشهد أن محمدًا عبده ورسوله.',
     },
   },
@@ -140,7 +139,7 @@ const SALAH: Step[] = [
     translit: "Allāhumma ṣalli 'alā Muḥammadin wa 'alā āli Muḥammadin kamā ṣallayta 'alā Ibrāhīma wa 'alā āli Ibrāhīm, innaka Ḥamīdun Majīd. Allāhumma bārik 'alā Muḥammadin wa 'alā āli Muḥammadin kamā bārakta 'alā Ibrāhīma wa 'alā āli Ibrāhīm, innaka Ḥamīdun Majīd",
     meaning: {
       en: 'O Allah, send prayers upon Muhammad and the family of Muhammad, as You sent prayers upon Ibrahim and the family of Ibrahim — You are indeed Praiseworthy, Most Glorious. O Allah, send blessings upon Muhammad and the family of Muhammad, as You sent blessings upon Ibrahim and the family of Ibrahim — You are indeed Praiseworthy, Most Glorious.',
-      es: 'O Allah, envía bendiciones sobre Muhammad y la familia de Muhammad, tal como enviaste bendiciones sobre Ibrahim y la familia de Ibrahim — Tú eres verdaderamente Digno de alabanza, el Más Glorioso. O Allah, bendice a Muhammad y a la familia de Muhammad, tal como bendijiste a Ibrahim y a la familia de Ibrahim — Tú eres verdaderamente Digno de alabanza, el Más Glorioso.',
+      es: 'Oh Allah, envía bendiciones sobre Muhammad y la familia de Muhammad, tal como enviaste bendiciones sobre Ibrahim y la familia de Ibrahim — Tú eres verdaderamente Digno de alabanza, el Más Glorioso. Oh Allah, bendice a Muhammad y a la familia de Muhammad, tal como bendijiste a Ibrahim y a la familia de Ibrahim — Tú eres verdaderamente Digno de alabanza, el Más Glorioso.',
       ar: 'اللهم صلِّ على محمد وعلى آل محمد كما صليت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد. اللهم بارك على محمد وعلى آل محمد كما باركت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد.',
     },
   },
@@ -296,330 +295,6 @@ const GHUSL: Step[] = [
   },
 ];
 
-// ---------------------------------------------------------------------------
-// Clean static SVG figures (no faces / no eyes). Robed silhouettes for postures
-// and simple line-art for wudu/ghusl body parts.
-// ---------------------------------------------------------------------------
-function Figure({ kind }: { kind: FigureKind }) {
-  const S = '#FCD34D';           // gold stroke / accent
-  const F = 'rgba(6,95,70,0.55)'; // dark-green filled body
-  const FL = 'rgba(6,95,70,0.30)'; // lighter for limbs
-  const common = { width: '100%', height: '100%', viewBox: '0 0 100 120', fill: 'none' } as const;
-  const sw = { strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-
-  switch (kind) {
-
-    /* ── Intention — person standing, palms raised in du'a ── */
-    case 'intention':
-      return (
-        <svg {...common}>
-          <circle cx="50" cy="11" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* robe */}
-          <path d="M36 22 L28 108 L72 108 L64 22 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* left arm — bent up, palm facing viewer */}
-          <path d="M36 38 L18 24 L14 32 L34 48 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M14 32 L10 28 L18 24" stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right arm */}
-          <path d="M64 38 L82 24 L86 32 L66 48 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M86 32 L90 28 L82 24" stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* gold accent line at bottom of robe */}
-          <path d="M28 108 L72 108" stroke={S} strokeWidth="1" opacity="0.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── Takbir — arms raised, thumbs beside ears ── */
-    case 'takbir':
-      return (
-        <svg {...common}>
-          <circle cx="50" cy="11" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          <path d="M38 22 L30 108 L70 108 L62 22 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* Left arm up-right to ear */}
-          <path d="M38 32 L20 14 L16 22 L36 42 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* Right arm up-left to ear */}
-          <path d="M62 32 L80 14 L84 22 L64 42 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* thumbs beside head */}
-          <circle cx="17" cy="14" r="3" fill={S}/>
-          <circle cx="83" cy="14" r="3" fill={S}/>
-          <path d="M30 108 L70 108" stroke={S} strokeWidth="1" opacity="0.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── Qiyam — standing, right hand over left on chest ── */
-    case 'qiyam':
-      return (
-        <svg {...common}>
-          <circle cx="50" cy="11" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          <path d="M38 22 L30 108 L70 108 L62 22 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right arm — horizontal band, slightly higher */}
-          <path d="M34 46 L66 46 L66 54 L34 54 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* left arm — band below right */}
-          <path d="M34 54 L66 54 L66 60 L34 60 Z" fill={FL} stroke={S} strokeWidth="1" {...sw} opacity="0.7"/>
-          {/* overlap seam */}
-          <path d="M50 46 L50 60" stroke={S} strokeWidth="1" opacity="0.4" strokeLinecap="round"/>
-          <path d="M30 108 L70 108" stroke={S} strokeWidth="1" opacity="0.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── Ruku — 90° bow, back flat, hands on knees ── */
-    case 'ruku':
-      return (
-        <svg {...common}>
-          {/* ground hint */}
-          <path d="M10 108 L90 108" stroke={S} strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
-          {/* head forward */}
-          <circle cx="12" cy="52" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* horizontal back */}
-          <path d="M22 46 L82 46 L82 58 L22 58 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* left thigh — vertical */}
-          <path d="M68 58 L64 108 L76 108 L80 58 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right thigh (slightly behind) */}
-          <path d="M74 58 L70 108 L82 108 L86 58 Z" fill={FL} stroke={S} strokeWidth="1" {...sw}/>
-          {/* left arm down to knee */}
-          <path d="M44 58 L40 80 L52 80 L52 58 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* hand on knee */}
-          <path d="M38 78 L54 78" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          {/* right arm */}
-          <path d="M60 58 L56 78 L68 78 L68 58 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M54 76 L70 76" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── I'tidal — upright after ruku, arms at sides ── */
-    case 'itidal':
-      return (
-        <svg {...common}>
-          <circle cx="50" cy="11" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          <path d="M38 22 L30 108 L70 108 L62 22 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* left arm down at side */}
-          <path d="M38 32 L28 62 L36 64 L46 36 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right arm down at side */}
-          <path d="M62 32 L72 62 L64 64 L54 36 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M30 108 L70 108" stroke={S} strokeWidth="1" opacity="0.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── Sujood — prostration, forehead on ground ── */
-    case 'sujood':
-      return (
-        <svg {...common}>
-          <path d="M4 100 L96 100" stroke={S} strokeWidth="1.5" opacity="0.3" strokeLinecap="round"/>
-          {/* forehead on ground */}
-          <circle cx="14" cy="92" r="9" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* forehead-ground contact */}
-          <path d="M8 100 L20 100" stroke={S} strokeWidth="3" strokeLinecap="round"/>
-          {/* back rising from head to raised seat */}
-          <path d="M22 90 Q46 68 72 56 L76 70 Q50 80 28 100 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* seat / hips raised */}
-          <path d="M72 56 L80 56 L84 100 L68 100 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* toes curled on ground */}
-          <path d="M68 100 L84 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          {/* left hand flat beside head */}
-          <path d="M14 100 L4 90 L10 86 L20 98 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right hand flat */}
-          <path d="M28 98 L22 86 L28 84 L36 96 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-        </svg>
-      );
-
-    /* ── Julus — sitting briefly between prostrations ── */
-    case 'julus':
-      return (
-        <svg {...common}>
-          <path d="M8 100 L92 100" stroke={S} strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
-          <circle cx="50" cy="20" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* torso */}
-          <path d="M42 30 L36 72 L64 72 L58 30 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* thighs on ground */}
-          <path d="M36 72 L18 100 L50 100 L64 72 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* feet */}
-          <path d="M18 100 L6 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M50 100 L66 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          {/* left arm on left thigh */}
-          <path d="M36 52 L22 74 L28 78 L42 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right arm on right thigh */}
-          <path d="M58 52 L70 72 L64 76 L52 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-        </svg>
-      );
-
-    /* ── Tashahhud — sitting, right index finger raised ── */
-    case 'tashahhud':
-      return (
-        <svg {...common}>
-          <path d="M8 100 L92 100" stroke={S} strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
-          <circle cx="50" cy="18" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* torso */}
-          <path d="M42 28 L36 70 L64 70 L58 28 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* sitting legs */}
-          <path d="M36 70 L18 100 L50 100 L64 70 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M18 100 L6 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M50 100 L66 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          {/* left arm on left thigh */}
-          <path d="M36 50 L22 72 L28 76 L42 54 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right arm, elbow bent, finger up */}
-          <path d="M58 48 L74 64 L70 68 L56 52 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* index finger pointing straight up */}
-          <path d="M72 66 L78 44" stroke={S} strokeWidth="3.5" strokeLinecap="round"/>
-          <circle cx="78" cy="42" r="3.5" fill={S}/>
-        </svg>
-      );
-
-    /* ── Salawat — same sit, hands open/raised in gratitude ── */
-    case 'salawat':
-      return (
-        <svg {...common}>
-          <path d="M8 100 L92 100" stroke={S} strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
-          <circle cx="50" cy="18" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          <path d="M42 28 L36 70 L64 70 L58 28 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M36 70 L18 100 L50 100 L64 70 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M18 100 L6 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M50 100 L66 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          {/* both arms slightly raised, open palms */}
-          <path d="M36 48 L18 38 L16 46 L34 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M64 48 L82 38 L84 46 L66 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* open palm lines */}
-          <path d="M14 44 L20 48" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-          <path d="M82 44 L80 48" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-      );
-
-    /* ── Tasleem — head turning right, salaam ── */
-    case 'tasleem':
-      return (
-        <svg {...common}>
-          <path d="M8 100 L92 100" stroke={S} strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
-          {/* head turned slightly right */}
-          <circle cx="58" cy="18" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* neck connecting to centered torso */}
-          <path d="M54 28 L50 36" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-          <path d="M42 36 L36 70 L64 70 L58 36 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M36 70 L18 100 L50 100 L64 70 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M18 100 L6 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M50 100 L66 100" stroke={S} strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M42 52 L28 70 L34 74 L48 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M58 52 L70 68 L64 72 L52 56 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* arrow showing head turn direction (right) */}
-          <path d="M72 16 L86 16" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-          <path d="M83 12 L87 16 L83 20" stroke={S} strokeWidth="2" {...sw}/>
-        </svg>
-      );
-
-    /* ── Wudu figures ── */
-    case 'hands':
-      return (
-        <svg {...common}>
-          {/* water drops */}
-          <path d="M32 14 C32 8 26 4 26 4 C26 4 20 8 20 14 C20 20 26 22 26 22 C26 22 32 20 32 14Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-          <path d="M54 10 C54 4 48 0 48 0 C48 0 42 4 42 10 C42 16 48 18 48 18 C48 18 54 16 54 10Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-          <path d="M80 14 C80 8 74 4 74 4 C74 4 68 8 68 14 C68 20 74 22 74 22 C74 22 80 20 80 14Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-          {/* two hands washing */}
-          <path d="M16 60 L16 38 C16 34 22 34 22 38 L22 52 M22 52 L22 32 C22 28 28 28 28 32 L28 52 M28 52 L28 30 C28 26 34 26 34 30 L34 52 M34 52 L34 34 C34 30 40 30 40 34 L40 52" stroke={S} strokeWidth="2" {...sw}/>
-          <path d="M16 52 C10 54 8 62 12 72 C16 84 24 92 38 92 C52 92 60 82 60 70 L60 48 C60 44 54 44 54 48 L54 60" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          {/* right hand */}
-          <path d="M84 60 L84 38 C84 34 78 34 78 38 L78 52 M78 52 L78 32 C78 28 72 28 72 32 L72 52 M72 52 L72 30 C72 26 66 26 66 30 L66 52" stroke={S} strokeWidth="2" {...sw}/>
-          <path d="M84 52 C90 54 92 62 88 72 C84 84 76 92 62 92 C48 92 40 82 40 70" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-        </svg>
-      );
-
-    case 'mouth':
-      return (
-        <svg {...common}>
-          <path d="M50 16 C72 16 86 34 86 54 C86 74 72 90 50 90 C28 90 14 74 14 54 C14 34 28 16 50 16Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M32 64 Q50 80 68 64" fill="rgba(0,0,0,0.3)" stroke={S} strokeWidth="2" {...sw}/>
-          {/* water droplet entering */}
-          <path d="M80 20 C80 14 74 10 74 10 C74 10 68 14 68 20 C68 26 74 28 74 28 C74 28 80 26 80 20Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-        </svg>
-      );
-
-    case 'nose':
-      return (
-        <svg {...common}>
-          <path d="M50 18 L50 64 Q40 68 40 78 Q40 90 50 90 Q60 90 60 78 Q60 68 50 64Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M40 82 Q36 78 36 74 Q40 70 44 74" stroke={S} strokeWidth="2" {...sw} fill="none"/>
-          <path d="M60 82 Q64 78 64 74 Q60 70 56 74" stroke={S} strokeWidth="2" {...sw} fill="none"/>
-          <path d="M76 16 C76 10 70 6 70 6 C70 6 64 10 64 16 C64 22 70 24 70 24 C70 24 76 22 76 16Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-        </svg>
-      );
-
-    case 'face':
-      return (
-        <svg {...common}>
-          <path d="M50 12 C74 12 88 34 88 58 C88 82 74 100 50 100 C26 100 12 82 12 58 C12 34 26 12 50 12Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M30 84 Q50 98 70 84" stroke={S} strokeWidth="2" fill="none" {...sw}/>
-          {/* water drops on forehead */}
-          <path d="M36 10 C36 4 30 0 30 0 C30 0 24 4 24 10 C24 16 30 18 30 18 C30 18 36 16 36 10Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-          <path d="M68 14 C68 8 62 4 62 4 C62 4 56 8 56 14 C56 20 62 22 62 22 C62 22 68 20 68 14Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-        </svg>
-      );
-
-    case 'arm':
-      return (
-        <svg {...common}>
-          {/* arm silhouette */}
-          <path d="M18 22 L50 62 L82 100" strokeWidth="18" stroke="rgba(6,95,70,0.4)" strokeLinecap="round" {...sw}/>
-          <path d="M18 22 L50 62 L82 100" stroke={S} strokeWidth="1.5" strokeLinecap="round" {...sw} fill="none"/>
-          <circle cx="50" cy="62" r="8" fill={F} stroke={S} strokeWidth="1.5"/>
-          {/* wrist */}
-          <path d="M78 96 L86 104" stroke={S} strokeWidth="3" strokeLinecap="round"/>
-          <path d="M82 92 L90 100" stroke={S} strokeWidth="3" strokeLinecap="round"/>
-          {/* water drop */}
-          <path d="M66 14 C66 8 60 4 60 4 C60 4 54 8 54 14 C54 20 60 22 60 22 C60 22 66 20 66 14Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-        </svg>
-      );
-
-    case 'head':
-      return (
-        <svg {...common}>
-          {/* skull cap */}
-          <path d="M50 22 C72 22 84 40 84 56 L16 56 C16 40 28 22 50 22Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M16 56 L84 56" stroke={S} strokeWidth="1.5" strokeLinecap="round"/>
-          {/* ears */}
-          <path d="M16 56 C10 58 8 68 14 72" stroke={S} strokeWidth="2" {...sw} fill="none"/>
-          <path d="M84 56 C90 58 92 68 86 72" stroke={S} strokeWidth="2" {...sw} fill="none"/>
-          {/* water flowing over head */}
-          <path d="M32 20 Q50 10 68 20" stroke={S} strokeWidth="2" strokeDasharray="4 3" opacity="0.8" strokeLinecap="round"/>
-          <path d="M38 16 Q50 6 62 16" stroke={S} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.5" strokeLinecap="round"/>
-        </svg>
-      );
-
-    case 'feet':
-      return (
-        <svg {...common}>
-          {/* left foot */}
-          <path d="M22 36 L22 74 Q22 84 28 84 L44 84 Q50 84 50 80 Q50 76 44 76 L32 76 L32 36Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M32 84 L32 94 M38 84 L38 96 M44 84 L44 94" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-          {/* right foot */}
-          <path d="M78 36 L78 74 Q78 84 72 84 L56 84 Q50 84 50 80 Q50 76 56 76 L68 76 L68 36Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M68 84 L68 94 M62 84 L62 96 M56 84 L56 94" stroke={S} strokeWidth="2" strokeLinecap="round"/>
-          {/* water drops */}
-          <path d="M36 22 C36 16 30 12 30 12 C30 12 24 16 24 22 C24 28 30 30 30 30 C30 30 36 28 36 22Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-          <path d="M76 22 C76 16 70 12 70 12 C70 12 64 16 64 22 C64 28 70 30 70 30 C70 30 76 28 76 22Z" fill={FL} stroke={S} strokeWidth="1.5"/>
-        </svg>
-      );
-
-    case 'body':
-      return (
-        <svg {...common}>
-          <circle cx="50" cy="14" r="10" fill={F} stroke={S} strokeWidth="1.5"/>
-          <path d="M40 24 L32 80 L68 80 L60 24 Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M40 38 L24 52 L28 58 L44 44 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M60 38 L76 52 L72 58 L56 44 Z" fill={FL} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M32 80 L26 108 M68 80 L74 108" stroke={S} strokeWidth="6" strokeLinecap="round" opacity="0.6"/>
-          {/* water cascade */}
-          <path d="M82 16 Q90 44 82 72" stroke={S} strokeWidth="2" strokeDasharray="4 3" opacity="0.6" strokeLinecap="round"/>
-        </svg>
-      );
-
-    case 'water':
-    default:
-      return (
-        <svg {...common}>
-          <path d="M50 16 C66 36 76 52 76 66 A26 26 0 0 1 24 66 C24 52 34 36 50 16Z" fill={F} stroke={S} strokeWidth="1.5" {...sw}/>
-          <path d="M40 66 Q46 74 52 70" stroke={S} strokeWidth="2" strokeLinecap="round" opacity="0.7"/>
-          <path d="M42 56 Q48 62 52 58" stroke={S} strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
-        </svg>
-      );
-  }
-}
-
 function pick(loc: Loc | undefined, lang: Lang): string {
   if (!loc) return '';
   return loc[lang] ?? loc.en;
@@ -756,253 +431,441 @@ const DAILY_PRAYERS: DailyPrayer[] = [
   },
 ];
 
+// Labels added with the redesign (kept apart from UI so the original table stays intact).
+const EXTRA: Record<Lang, { allSteps: string; listen: string; stop: string; structure: string; whatToRecite: string; keyRule: string }> = {
+  en: { allSteps: 'All steps', listen: 'Listen', stop: 'Stop', structure: 'Rak\'ah structure', whatToRecite: 'What to recite', keyRule: 'Key rule for 3–4 rak\'ah prayers' },
+  es: { allSteps: 'Todos los pasos', listen: 'Escuchar', stop: 'Detener', structure: 'Estructura de raka\'as', whatToRecite: 'Qué recitar', keyRule: 'Regla clave para oraciones de 3–4 raka\'as' },
+  ar: { allSteps: 'كل الخطوات', listen: 'استمع', stop: 'إيقاف', structure: 'بنية الركعات', whatToRecite: 'ماذا تقرأ', keyRule: 'قاعدة مهمة في صلوات 3-4 ركعات' },
+  fr: { allSteps: 'Toutes les étapes', listen: 'Écouter', stop: 'Arrêter', structure: 'Structure des rak\'ahs', whatToRecite: 'Que réciter', keyRule: 'Règle clé pour les prières de 3–4 rak\'ahs' },
+  de: { allSteps: 'Alle Schritte', listen: 'Anhören', stop: 'Stopp', structure: 'Aufbau der Rak\'ahs', whatToRecite: 'Was rezitieren', keyRule: 'Wichtige Regel für Gebete mit 3–4 Rak\'ahs' },
+  tr: { allSteps: 'Tüm adımlar', listen: 'Dinle', stop: 'Durdur', structure: 'Rekat yapısı', whatToRecite: 'Ne okunur', keyRule: '3–4 rekatlık namazlar için temel kural' },
+  pt: { allSteps: 'Todos os passos', listen: 'Ouvir', stop: 'Parar', structure: 'Estrutura das rak\'ahs', whatToRecite: 'O que recitar', keyRule: 'Regra-chave para orações de 3–4 rak\'ahs' },
+};
+
+// Man / woman figure choice and the note shown for the woman's figure.
+const GENDER_UI: Record<Lang, { man: string; woman: string; label: string; note: string }> = {
+  en: { man: 'Man', woman: 'Woman', label: 'Figure', note: 'A woman\'s prayer is the same as a man\'s. She covers her whole body except the face and hands, and in ruku and sujood it is recommended to keep the body more gathered. Wudu and ghusl are the same.' },
+  es: { man: 'Hombre', woman: 'Mujer', label: 'Figura', note: 'La oración de la mujer es igual que la del hombre. Se cubre todo el cuerpo excepto la cara y las manos, y en el ruku y el sujud se recomienda mantener el cuerpo más recogido. El wudu y el ghusl son iguales.' },
+  ar: { man: 'رجل', woman: 'امرأة', label: 'الشكل', note: 'صلاة المرأة كصلاة الرجل. تستر بدنها كله إلا الوجه والكفين، ويُستحب لها في الركوع والسجود أن تضمّ بدنها. والوضوء والغسل سواء.' },
+  fr: { man: 'Homme', woman: 'Femme', label: 'Silhouette', note: 'La prière de la femme est la même que celle de l\'homme. Elle couvre tout son corps sauf le visage et les mains, et dans le rukū\' et le sujūd il est recommandé de garder le corps plus ramassé. Le woudou et le ghusl sont identiques.' },
+  de: { man: 'Mann', woman: 'Frau', label: 'Figur', note: 'Das Gebet der Frau ist dasselbe wie das des Mannes. Sie bedeckt den ganzen Körper außer Gesicht und Händen, und im Ruku und Sujud wird empfohlen, den Körper enger zusammenzuhalten. Wudu und Ghusl sind gleich.' },
+  tr: { man: 'Erkek', woman: 'Kadın', label: 'Figür', note: 'Kadının namazı erkeğinkiyle aynıdır. Yüzü ve elleri dışında bütün bedenini örter; rükû ve secdede bedenini daha toplu tutması tavsiye edilir. Abdest ve gusül aynıdır.' },
+  pt: { man: 'Homem', woman: 'Mulher', label: 'Figura', note: 'A oração da mulher é igual à do homem. Ela cobre todo o corpo, exceto o rosto e as mãos, e no ruku e no sujud recomenda-se manter o corpo mais recolhido. O wudu e o ghusl são iguais.' },
+};
+
+const GENDER_KEY = 'learn_prayer_gender';
+
+function readGender(): FigureGender {
+  try {
+    return localStorage.getItem(GENDER_KEY) === 'woman' ? 'woman' : 'man';
+  } catch {
+    return 'man';
+  }
+}
+
+type TabId = 'salah' | 'wudu' | 'ghusl' | 'prayers';
+
 interface Props { onClose: () => void; }
 
 export function LearnPrayerScreen({ onClose }: Props) {
+  // Locks page scroll and hides the bottom nav while this overlay is open.
+  useScrollLock();
   const { settings } = useSettings();
-  const { pushModal, popModal } = useUI();
-  const lang = (settings.language as Lang) || 'en';
-  const t = UI[lang] || UI.en;
+  const lang = ((settings.language as Lang) in UI ? (settings.language as Lang) : 'en');
+  const t = UI[lang];
+  const x = EXTRA[lang];
   const isRTL = lang === 'ar';
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  // Hide the bottom nav while this full-screen overlay is open
-  useEffect(() => {
-    pushModal();
-    return () => popModal();
-  }, []);
-
-  const [tab, setTab] = useState<'salah' | 'wudu' | 'ghusl' | 'prayers'>('salah');
+  const [tab, setTab] = useState<TabId>('salah');
   const [i, setI] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [speaking, setSpeaking] = useState(false);
+  const [gender, setGenderState] = useState<FigureGender>(readGender);
+  const g = GENDER_UI[lang];
+
+  const setGender = (next: FigureGender) => {
+    setGenderState(next);
+    try { localStorage.setItem(GENDER_KEY, next); } catch { /* storage unavailable */ }
+  };
 
   const isStepTab = tab !== 'prayers';
   const steps = tab === 'salah' ? SALAH : tab === 'wudu' ? WUDU : GHUSL;
   const step = isStepTab ? steps[i] : steps[0];
   const isLast = i === steps.length - 1;
 
-  const switchTab = (next: 'salah' | 'wudu' | 'ghusl' | 'prayers') => { setTab(next); setI(0); };
+  const stopAudio = () => { stopSpeaking(); setSpeaking(false); };
+  useEffect(() => () => stopSpeaking(), []);
 
-  const tabs: { id: 'salah' | 'wudu' | 'ghusl' | 'prayers'; label: string; icon: React.ReactNode }[] = [
-    { id: 'salah', label: t.tabSalah, icon: <BookOpen size={14} /> },
-    { id: 'wudu', label: t.tabWudu, icon: <Hand size={14} /> },
-    { id: 'ghusl', label: t.tabGhusl, icon: <Droplets size={14} /> },
-    { id: 'prayers', label: t.tabPrayers, icon: <Sun size={14} /> },
+  const scrollTop = () => rootRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const goTo = (next: number) => {
+    if (next < 0 || next >= steps.length || next === i) return;
+    stopAudio();
+    setDir(next > i ? 1 : -1);
+    setI(next);
+    scrollTop();
+  };
+
+  const switchTab = (next: TabId) => {
+    if (next === tab) return;
+    stopAudio();
+    setTab(next);
+    setI(0);
+    setDir(1);
+  };
+
+  const toggleListen = (text: string) => {
+    if (speaking) { stopAudio(); return; }
+    setSpeaking(true);
+    void speakArabic(text, () => setSpeaking(false));
+  };
+
+  const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
+    { id: 'salah', label: t.tabSalah, icon: <BookOpen size={16} /> },
+    { id: 'wudu', label: t.tabWudu, icon: <Hand size={16} /> },
+    { id: 'ghusl', label: t.tabGhusl, icon: <Droplets size={16} /> },
+    { id: 'prayers', label: t.tabPrayers, icon: <Sun size={16} /> },
   ];
+
+  // Slide direction comes through AnimatePresence `custom`, so the exiting card
+  // uses the latest direction. In RTL "forward" slides in from the left.
+  const slide = (d: number) => (isRTL ? -d : d) * 40;
+  const stepSlide = {
+    enter: (d: number) => ({ opacity: 0, x: slide(d) }),
+    center: { opacity: 1, x: 0 },
+    exit: (d: number) => ({ opacity: 0, x: slide(-d) }),
+  };
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      ref={rootRef}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.25 }}
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-40 bg-ink text-fg flex flex-col"
+      className={`${ui.overlay} overscroll-contain flex flex-col`}
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-ink to-canvas -z-10 pointer-events-none" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-accent/10 rounded-full blur-[100px] -z-10 pointer-events-none" />
+      <ScreenHeader title={t.title} subtitle={t.subtitle} onBack={onClose} />
 
-      {/* ── Fixed top area ── */}
-      <div className="flex-none px-5 pt-12">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-5">
-          <button onClick={onClose} className="p-2.5 bg-fg/5 border border-fg/10 rounded-full hover:bg-fg/10 transition-colors shrink-0">
-            <ChevronLeft size={20} className={isRTL ? 'rotate-180' : ''} />
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-fg tracking-tight">{t.title}</h1>
-            <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">{t.subtitle}</p>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex bg-fg/[0.06] p-1 rounded-2xl border border-fg/5 mb-4 max-w-md w-full mx-auto">
-          {tabs.map((tb) => (
-            <button
-              key={tb.id}
-              onClick={() => switchTab(tb.id)}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
-                tab === tb.id ? 'bg-accent text-white shadow-md' : 'text-sage/60 hover:text-fg'
-              }`}
-            >
-              {tb.icon}
-              {tb.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Progress dots — only for step-based tabs */}
-        {isStepTab && (
-          <div className="flex items-center justify-center gap-1.5 mb-3 max-w-md mx-auto">
-            {steps.map((_, idx) => (
+      <div className="flex-1 w-full max-w-md mx-auto px-4">
+        {/* Segmented tabs */}
+        <div role="tablist" className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-surface border border-line">
+          {tabs.map((tb) => {
+            const active = tab === tb.id;
+            return (
               <button
-                key={idx}
-                onClick={() => setI(idx)}
-                aria-label={`${t.step} ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all ${idx === i ? 'w-6 bg-gold' : idx < i ? 'w-1.5 bg-accent/60' : 'w-1.5 bg-fg/15'}`}
+                key={tb.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchTab(tb.id)}
+                className={`relative min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-[13px] font-semibold transition-colors ${
+                  active ? 'text-white' : 'text-sage hover:text-fg'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="learn-tab-pill"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep shadow-[0_6px_14px_-8px_rgba(127,37,132,0.7)]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative flex items-center gap-1.5">
+                  {tb.icon}
+                  <span className="truncate">{tb.label}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── Step-based tabs (salah / wudu / ghusl) ── */}
+        {isStepTab && (
+          <div className="pt-4">
+            {/* Man / woman figure */}
+            <div className="flex items-center justify-between gap-3 px-1">
+              <span className="text-[13px] text-sage">{g.label}</span>
+              <div role="radiogroup" aria-label={g.label} className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface border border-line">
+                {(['man', 'woman'] as const).map((opt) => {
+                  const active = gender === opt;
+                  return (
+                    <button
+                      key={opt}
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setGender(opt)}
+                      className={`min-h-[36px] px-3.5 rounded-lg text-[13px] font-semibold transition-colors ${
+                        active ? 'bg-gold/10 text-gold' : 'text-sage hover:text-fg'
+                      }`}
+                    >
+                      {g[opt]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {gender === 'woman' && (
+              <p className="mt-2 flex gap-2 rounded-2xl bg-gold/[0.06] px-3 py-2.5 text-[13px] leading-relaxed text-fg/80">
+                <Info size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden />
+                <span>{g.note}</span>
+              </p>
+            )}
+
+            {/* Progress */}
+            <div className="mt-4 flex items-center justify-between px-1">
+              <span className="text-[13px] text-sage tabular-nums">
+                {t.step} {i + 1} {t.of} {steps.length}
+              </span>
+              <span className="text-[13px] text-gold font-semibold tabular-nums">
+                {Math.round(((i + 1) / steps.length) * 100)}%
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 rounded-full bg-gold/10 overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-accent-bright to-accent"
+                initial={false}
+                animate={{ width: `${((i + 1) / steps.length) * 100}%` }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               />
-            ))}
+            </div>
+
+            {/* Step card */}
+            <div className="relative mt-4">
+              <AnimatePresence mode="wait" initial={false} custom={dir}>
+                <motion.article
+                  key={`${tab}-${i}`}
+                  custom={dir}
+                  variants={stepSlide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  drag="x"
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.25}
+                  dragDirectionLock
+                  onDragEnd={(_, info) => {
+                    const forward = isRTL ? info.offset.x > 80 : info.offset.x < -80;
+                    const back = isRTL ? info.offset.x < -80 : info.offset.x > 80;
+                    if (forward) goTo(i + 1);
+                    else if (back) goTo(i - 1);
+                  }}
+                  className={`${ui.card} p-5 touch-pan-y`}
+                >
+                  <div className="mx-auto w-44 h-48 p-3 rounded-3xl bg-gold/[0.06] text-gold">
+                    <Figure kind={step.fig} gender={gender} />
+                  </div>
+
+                  <div className="mt-4 text-center">
+                    <span className={`${ui.chip} inline-flex items-center h-7 px-3 text-[12px] font-semibold tabular-nums`}>
+                      {t.step} {i + 1}
+                    </span>
+                    <h2 className="text-[21px] font-semibold text-fg leading-tight mt-2">{pick(step.title, lang)}</h2>
+                    <p className="text-[16px] text-fg/80 leading-relaxed mt-2">{pick(step.instruction, lang)}</p>
+                  </div>
+
+                  {step.arabic && (
+                    <div className="mt-5 rounded-2xl bg-canvas p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-gold">{t.say}</span>
+                        {isSpeechSupported() && (
+                          <motion.button
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => toggleListen(step.arabic!)}
+                            className={`min-h-[36px] px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5 transition-colors ${
+                              speaking ? 'bg-accent text-white' : 'bg-gold/10 text-gold'
+                            }`}
+                          >
+                            {speaking ? <Square size={13} fill="currentColor" /> : <Volume2 size={15} />}
+                            {speaking ? x.stop : x.listen}
+                          </motion.button>
+                        )}
+                      </div>
+                      <p dir="rtl" className="font-arabic text-[24px] leading-[2] text-fg text-center mt-3">
+                        {step.arabic}
+                      </p>
+                      {step.translit && (
+                        <p dir="ltr" className="text-[14px] text-sage italic leading-relaxed text-center mt-2">{step.translit}</p>
+                      )}
+                      {step.meaning && (
+                        <div className="mt-3 pt-3 border-t border-line">
+                          <p className="text-[13px] font-semibold text-gold">{t.meaning}</p>
+                          <p className="text-[15px] text-fg/85 leading-relaxed mt-1">{pick(step.meaning, lang)}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.article>
+              </AnimatePresence>
+            </div>
+
+            {/* Step list */}
+            <h3 className="text-[17px] font-semibold text-fg mt-7 mb-2 px-1">{x.allSteps}</h3>
+            <ol className={`${ui.card} overflow-hidden divide-y divide-line`}>
+              {steps.map((s, idx) => {
+                const active = idx === i;
+                const done = idx < i;
+                return (
+                  <li key={idx}>
+                    <button
+                      onClick={() => goTo(idx)}
+                      aria-current={active ? 'step' : undefined}
+                      className={`w-full min-h-[52px] px-4 py-2.5 flex items-center gap-3 text-start transition-colors ${
+                        active ? 'bg-gold/[0.07]' : 'hover:bg-fg/[0.03]'
+                      }`}
+                    >
+                      <span
+                        className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-semibold tabular-nums transition-colors ${
+                          active ? 'bg-accent text-white' : done ? 'bg-gold/10 text-gold' : 'bg-canvas text-sage'
+                        }`}
+                      >
+                        {done ? <Check size={15} strokeWidth={2.5} /> : idx + 1}
+                      </span>
+                      <span className={`flex-1 min-w-0 text-[15px] leading-snug ${active ? 'text-fg font-semibold' : 'text-fg/85'}`}>
+                        {pick(s.title, lang)}
+                      </span>
+                      <ChevronRight size={18} className="shrink-0 text-sage/60 rtl:rotate-180" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="h-6" />
           </div>
+        )}
+
+        {/* ── Daily prayers reference tab ── */}
+        {tab === 'prayers' && (
+          <motion.div
+            key="prayers"
+            initial="hidden"
+            animate="show"
+            variants={{ show: { transition: { staggerChildren: 0.05 } } }}
+            className="flex flex-col gap-3 pt-4 pb-12"
+          >
+            {DAILY_PRAYERS.map((prayer) => (
+              <motion.section
+                key={prayer.id}
+                variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }}
+                className={`${ui.card} p-5`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-[19px] font-semibold text-fg leading-tight">
+                      {prayer.translit}
+                      <span className="text-sage font-normal text-[15px]"> · {pick(prayer.name, lang)}</span>
+                    </h3>
+                    <p className="text-[13px] text-sage mt-1 flex items-center gap-1.5">
+                      <Clock size={14} className="shrink-0" /> {pick(prayer.time, lang)}
+                    </p>
+                  </div>
+                  <p dir="rtl" className="font-arabic text-[26px] leading-none text-gold shrink-0 pt-1">{prayer.arabic}</p>
+                </div>
+
+                {/* Rak'ah blocks */}
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {prayer.blocks.map((b, bi) => (
+                    <span
+                      key={bi}
+                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold ${
+                        b.type === 'fard'
+                          ? 'bg-accent text-white'
+                          : b.type === 'witr'
+                          ? 'border border-gold/40 text-gold'
+                          : 'bg-gold/10 text-gold'
+                      }`}
+                    >
+                      <span className="tabular-nums">{b.count}</span>
+                      <span>{t[b.type]}</span>
+                    </span>
+                  ))}
+                </div>
+
+                {/* Recitation (aloud / silent) */}
+                {prayer.blocks.filter((b) => b.type === 'fard').map((b, bi) => (
+                  <p key={bi} className="text-[13px] text-sage mt-3 flex items-center gap-1.5">
+                    {b.recitation === 'silent' ? <VolumeX size={15} className="shrink-0" /> : <Volume2 size={15} className="shrink-0" />}
+                    {b.recitation === 'aloud'
+                      ? `${t.fard}: ${t.aloud}`
+                      : b.recitation === 'mixed'
+                      ? `${t.fard}: ${t.aloud} (1–2) · ${t.silent} (3+)`
+                      : `${t.fard}: ${t.silent}`}
+                  </p>
+                ))}
+
+                {/* Structure */}
+                <div className="mt-4 rounded-2xl bg-canvas p-4">
+                  <p className="text-[13px] font-semibold text-gold">{x.structure}</p>
+                  <p className="text-[14px] text-fg/85 leading-relaxed mt-1">{pick(prayer.rakatStructure, lang)}</p>
+                </div>
+
+                {/* What to recite */}
+                <div className="mt-3">
+                  <p className="text-[13px] font-semibold text-gold">{x.whatToRecite}</p>
+                  <p className="text-[14px] text-fg/80 mt-1">{t.reciteAfterFatiha}</p>
+                  <p className="text-[12px] text-sage mt-2">{t.shortSurahs}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {prayer.surahs.map((s) => (
+                      <span key={s.name} className={`${ui.chip} h-7 px-2.5 inline-flex items-center text-[12px] font-medium`}>
+                        <span className="tabular-nums me-1 opacity-70">{s.number}</span>
+                        {s.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </motion.section>
+            ))}
+
+            {/* General recitation tip */}
+            <motion.section
+              variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }}
+              className="rounded-3xl bg-gold/[0.06] p-5"
+            >
+              <p className="text-[15px] font-semibold text-fg flex items-center gap-2">
+                <Info size={18} className="text-gold shrink-0" />
+                {x.keyRule}
+              </p>
+              <p className="text-[14px] text-fg/85 leading-relaxed mt-2">{t.onlyFatiha}</p>
+              <p className="text-[14px] text-sage mt-2 leading-relaxed">
+                {pick({ en: 'In Rakats 3 & 4 (Dhuhr/Asr/Isha) or Rakat 3 of Maghrib, recite Al-Fatiha only — no extra surah. The extra surah is only in Rakats 1 & 2.', es: 'En las raka\'as 3 y 4 (Dhuhr/Asr/Isha) o la raka\'a 3 del Maghrib, recita solo Al-Fatiha — sin sura adicional. La sura extra es solo en las raka\'as 1 y 2.', ar: 'في الركعتين 3 و4 (الظهر/العصر/العشاء) أو الركعة 3 من المغرب، اقرأ الفاتحة فقط دون سورة. السورة الإضافية في الركعتين 1 و2 فقط.' }, lang)}
+              </p>
+            </motion.section>
+          </motion.div>
         )}
       </div>
 
-      {/* ── Scrollable content area ── */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-2">
-        <div className="max-w-md w-full mx-auto">
-
-          {/* ── Daily prayers reference tab ── */}
-          {tab === 'prayers' && (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key="prayers"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-col gap-4 pb-6"
-              >
-                {DAILY_PRAYERS.map((prayer) => (
-                  <div key={prayer.id} className="bg-fg/[0.03] border border-fg/10 rounded-3xl p-5 flex flex-col gap-3">
-                    {/* Prayer header */}
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-gold text-2xl font-bold" style={{ fontFamily: 'serif' }} dir="rtl">{prayer.arabic}</p>
-                        <p className="text-fg font-bold text-sm mt-0.5">{prayer.translit} · <span className="text-sage/70 font-normal">{pick(prayer.name, lang)}</span></p>
-                        <p className="text-xs text-fg/40 mt-0.5">{pick(prayer.time, lang)}</p>
-                      </div>
-                      {/* Rakat blocks summary */}
-                      <div className="flex flex-col gap-1 items-end">
-                        {prayer.blocks.map((b, bi) => (
-                          <div key={bi} className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold ${
-                            b.type === 'fard' ? 'bg-accent/20 text-accent' :
-                            b.type === 'witr' ? 'bg-purple-500/20 text-purple-300' :
-                            'bg-fg/8 text-fg/50'
-                          }`}>
-                            <span className="text-sm font-bold">{b.count}</span>
-                            <span>{t[b.type]}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Recitation info */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {prayer.blocks.filter(b => b.type === 'fard').map((b, bi) => (
-                        <span key={bi} className="text-[11px] px-2 py-0.5 rounded-full border border-fg/10 text-fg/50">
-                          {b.recitation === 'aloud' ? `${t.fard}: ${t.aloud}` :
-                           b.recitation === 'mixed' ? `${t.fard}: ${t.aloud} (R1–2) · ${t.silent} (R3+)` :
-                           `${t.fard}: ${t.silent}`}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Rakat structure */}
-                    <div className="bg-fg/[0.06] border border-fg/8 rounded-2xl p-3.5">
-                      <p className="text-[11px] text-gold/60 font-bold mb-2">
-                        {pick({ en: 'Rakat structure', es: 'Estructura de raka\'as', ar: 'بنية الركعات' }, lang)}
-                      </p>
-                      <p className="text-xs text-sage/80 leading-relaxed">{pick(prayer.rakatStructure, lang)}</p>
-                    </div>
-
-                    {/* After Fatiha note */}
-                    <div className="bg-gold/[0.04] border border-gold/15 rounded-2xl p-3">
-                      <p className="text-[11px] text-gold/60 font-bold mb-1.5">
-                        {pick({ en: 'What to recite', es: 'Qué recitar', ar: 'ماذا تقرأ' }, lang)}
-                      </p>
-                      <p className="text-xs text-fg/60 mb-2">{t.reciteAfterFatiha}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {prayer.surahs.map((s) => (
-                          <span key={s.name} className="text-xs px-2 py-0.5 rounded-full bg-gold/10 border border-gold/20 text-gold/80 font-medium">
-                            {s.number}. {s.name}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* General recitation tip */}
-                <div className="bg-fg/[0.06] border border-fg/8 rounded-3xl p-5">
-                  <p className="text-[11px] text-sage/50 font-bold mb-2 flex items-center gap-1.5">
-                    <Sparkles size={10} />
-                    {pick({ en: 'Key rule for 3–4 rakat prayers', es: 'Regla clave para oraciones de 3–4 raka\'as', ar: 'قاعدة مهمة في صلوات 3-4 ركعات' }, lang)}
-                  </p>
-                  <p className="text-xs text-sage/75 leading-relaxed">{t.onlyFatiha}</p>
-                  <p className="text-xs text-fg/40 mt-2 leading-relaxed">
-                    {pick({ en: 'In Rakats 3 & 4 (Dhuhr/Asr/Isha) or Rakat 3 of Maghrib, recite Al-Fatiha only — no extra surah. The extra surah is only in Rakats 1 & 2.', es: 'En las raka\'as 3 y 4 (Dhuhr/Asr/Isha) o la raka\'a 3 del Maghrib, recita solo Al-Fatiha — sin sura adicional. La sura extra es solo en las raka\'as 1 y 2.', ar: 'في الركعتين 3 و4 (الظهر/العصر/العشاء) أو الركعة 3 من المغرب، اقرأ الفاتحة فقط دون سورة. السورة الإضافية في الركعتين 1 و2 فقط.' }, lang)}
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          )}
-
-          {/* ── Step-based tabs (salah / wudu / ghusl) ── */}
-          {isStepTab && (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${tab}-${i}`}
-                initial={{ opacity: 0, x: isRTL ? -24 : 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: isRTL ? 24 : -24 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="bg-fg/[0.03] border border-fg/10 rounded-3xl p-5 shadow-lg flex flex-col"
-              >
-                {/* Figure */}
-                <div className="mx-auto w-32 h-32 mb-3 p-3 rounded-3xl bg-accent/[0.06] border border-accent/15 shrink-0">
-                  <Figure kind={step.fig} />
-                </div>
-
-                <span className="text-xs tabular-nums text-sage/50 text-center">
-                  {t.step} {i + 1} {t.of} {steps.length}
-                </span>
-                <h2 className="text-base font-bold text-fg text-center mt-1 mb-2">{pick(step.title, lang)}</h2>
-                <p className="text-sm text-sage/85 leading-relaxed text-center font-light">{pick(step.instruction, lang)}</p>
-
-                {step.arabic && (
-                  <div className="mt-4 bg-fg/[0.06] border border-fg/10 rounded-2xl p-4 text-center">
-                    <p className="text-[11px] text-gold/70 font-bold mb-2 flex items-center justify-center gap-1.5">
-                      <Sparkles size={11} /> {t.say}
-                    </p>
-                    <p dir="rtl" className="text-lg text-fg leading-loose font-semibold" style={{ fontFamily: 'serif' }}>{step.arabic}</p>
-                    {step.translit && <p className="text-xs text-sage/70 italic mt-2 leading-relaxed">{step.translit}</p>}
-                    {step.meaning && (
-                      <p className="text-xs text-fg/60 mt-2 leading-relaxed">
-                        <span className="text-gold/60">{t.meaning}: </span>{pick(step.meaning, lang)}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          )}
-        </div>
-      </div>
-
-      {/* ── Fixed bottom nav — only for step tabs ── */}
+      {/* ── Sticky bottom nav — only for step tabs ── */}
       {isStepTab && (
-      <div className="flex-none px-5 pt-3 pb-8 bg-gradient-to-t from-canvas to-transparent">
-        <div className="flex items-center gap-3 max-w-md mx-auto">
-          <button
-            onClick={() => setI((v) => Math.max(0, v - 1))}
-            disabled={i === 0}
-            className="flex-1 py-3.5 rounded-2xl border border-fg/10 bg-fg/[0.03] text-sm font-bold text-fg flex items-center justify-center gap-1.5 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-fg/[0.07] transition-colors"
-          >
-            <Prev size={16} className={isRTL ? 'rotate-180' : ''} /> {t.prev}
-          </button>
-          {isLast ? (
-            <button
-              onClick={() => setI(0)}
-              className="flex-1 py-3.5 rounded-2xl bg-accent text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-accent transition-colors shadow-md"
+        <div className="sticky bottom-0 z-10 bg-gradient-to-t from-canvas via-canvas/95 to-canvas/0 pt-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-3 max-w-md mx-auto">
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              onClick={() => goTo(i - 1)}
+              disabled={i === 0}
+              className="flex-1 h-12 rounded-2xl bg-surface border border-line text-[15px] font-semibold text-fg flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none"
             >
-              {t.start}
-            </button>
-          ) : (
-            <button
-              onClick={() => setI((v) => Math.min(steps.length - 1, v + 1))}
-              className="flex-1 py-3.5 rounded-2xl bg-accent text-sm font-bold text-white flex items-center justify-center gap-1.5 hover:bg-accent transition-colors shadow-md"
-            >
-              {t.next} <ChevronRight size={16} className={isRTL ? 'rotate-180' : ''} />
-            </button>
-          )}
+              <ChevronLeft size={18} className="rtl:rotate-180" /> {t.prev}
+            </motion.button>
+            {isLast ? (
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={() => goTo(0)}
+                className="flex-1 h-12 rounded-2xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-[15px] font-semibold text-white flex items-center justify-center gap-1.5 shadow-[0_10px_22px_-12px_rgba(127,37,132,0.6)]"
+              >
+                <RotateCcw size={17} /> {t.start}
+              </motion.button>
+            ) : (
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={() => goTo(i + 1)}
+                className="flex-1 h-12 rounded-2xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-[15px] font-semibold text-white flex items-center justify-center gap-1.5 shadow-[0_10px_22px_-12px_rgba(127,37,132,0.6)]"
+              >
+                {t.next} <ChevronRight size={18} className="rtl:rotate-180" />
+              </motion.button>
+            )}
+          </div>
         </div>
-      </div>
       )}
     </motion.div>
   );

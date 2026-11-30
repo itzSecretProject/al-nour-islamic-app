@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Info, Bell, BellOff, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  ChevronLeft, ChevronRight, Bell, BellOff, CalendarDays, CalendarHeart,
+  UtensilsCrossed, HandHeart, CornerUpLeft,
+} from 'lucide-react';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
-import { getIslamicDayInfo, IslamicSpecialDay } from './islamicDays';
+import { ScreenHeader, ui } from '../../shared/ScreenHeader';
+import { useScrollLock } from '../../shared/useScrollLock';
+import { getIslamicDayInfo } from './islamicDays';
 
-// Tabular Islamic Calendar algorithm (Gregorian to Hijri offline conversion)
 const hijriFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
   day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
@@ -16,60 +21,116 @@ export function g2h(gYear: number, gMonth: number, gDay: number): { day: number;
   return { day: get('day'), month: get('month'), year: get('year') };
 }
 
-const HIJRI_MONTHS = {
+const HIJRI_MONTHS: Record<'es' | 'en' | 'ar', string[]> = {
   es: ["", "Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadán", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"],
-  en: ["", "Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"]
+  en: ["", "Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"],
+  ar: ["", "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"],
 };
 
-const GREGORIAN_MONTHS = {
-  es: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
-  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const L: Record<string, {
+  title: string; greg: string; hijri: string; today: string; prev: string; next: string;
+  fastLegend: string; eventLegend: string; ramadan: string; ah: string;
+  recommendedFast: string; ramadanTitle: string; specialDate: string; recommendedAction: string;
+  noEvents: string; noEventsDesc: string;
+}> = {
+  en: { title: 'Hijri Calendar', greg: 'Gregorian', hijri: 'Hijri', today: 'Today', prev: 'Previous month', next: 'Next month', fastLegend: 'Recommended fast', eventLegend: 'Special day', ramadan: 'Ramadan', ah: 'AH', recommendedFast: 'Recommended fast (Sunnah)', ramadanTitle: 'Holy month of Ramadan', specialDate: 'Special day', recommendedAction: 'Recommended action', noEvents: 'No special events', noEventsDesc: 'There are no voluntary fasts or historical events on this day.' },
+  es: { title: 'Calendario Hégira', greg: 'Gregoriano', hijri: 'Hégira', today: 'Hoy', prev: 'Mes anterior', next: 'Mes siguiente', fastLegend: 'Ayuno recomendado', eventLegend: 'Fecha especial', ramadan: 'Ramadán', ah: 'H', recommendedFast: 'Ayuno recomendado (Sunnah)', ramadanTitle: 'Mes sagrado de Ramadán', specialDate: 'Fecha especial', recommendedAction: 'Práctica recomendada', noEvents: 'Sin eventos especiales', noEventsDesc: 'No hay ayunos recomendados ni festividades en este día.' },
+  ar: { title: 'التقويم الهجري', greg: 'ميلادي', hijri: 'هجري', today: 'اليوم', prev: 'الشهر السابق', next: 'الشهر التالي', fastLegend: 'صيام مستحب', eventLegend: 'يوم مميز', ramadan: 'رمضان', ah: 'هـ', recommendedFast: 'صيام مستحب (سنة)', ramadanTitle: 'شهر رمضان المبارك', specialDate: 'يوم مميز', recommendedAction: 'العمل المستحب', noEvents: 'لا مناسبات خاصة', noEventsDesc: 'لا يوجد صيام تطوع أو مناسبة في هذا اليوم.' },
+  fr: { title: 'Calendrier hégirien', greg: 'Grégorien', hijri: 'Hégirien', today: 'Aujourd’hui', prev: 'Mois précédent', next: 'Mois suivant', fastLegend: 'Jeûne recommandé', eventLegend: 'Jour spécial', ramadan: 'Ramadan', ah: 'H', recommendedFast: 'Jeûne recommandé (Sunna)', ramadanTitle: 'Mois sacré du Ramadan', specialDate: 'Jour spécial', recommendedAction: 'Action recommandée', noEvents: 'Aucun événement', noEventsDesc: 'Aucun jeûne surérogatoire ni événement ce jour-là.' },
+  de: { title: 'Hidschri-Kalender', greg: 'Gregorianisch', hijri: 'Hidschri', today: 'Heute', prev: 'Vorheriger Monat', next: 'Nächster Monat', fastLegend: 'Empfohlenes Fasten', eventLegend: 'Besonderer Tag', ramadan: 'Ramadan', ah: 'n. H.', recommendedFast: 'Empfohlenes Fasten (Sunna)', ramadanTitle: 'Heiliger Monat Ramadan', specialDate: 'Besonderer Tag', recommendedAction: 'Empfohlene Handlung', noEvents: 'Keine besonderen Ereignisse', noEventsDesc: 'An diesem Tag gibt es kein freiwilliges Fasten und kein Ereignis.' },
+  tr: { title: 'Hicri Takvim', greg: 'Miladi', hijri: 'Hicri', today: 'Bugün', prev: 'Önceki ay', next: 'Sonraki ay', fastLegend: 'Tavsiye edilen oruç', eventLegend: 'Özel gün', ramadan: 'Ramazan', ah: 'H', recommendedFast: 'Tavsiye edilen oruç (Sünnet)', ramadanTitle: 'Mübarek Ramazan ayı', specialDate: 'Özel gün', recommendedAction: 'Tavsiye edilen amel', noEvents: 'Özel gün yok', noEventsDesc: 'Bu gün için nafile oruç veya özel bir gün yok.' },
+  pt: { title: 'Calendário Hijri', greg: 'Gregoriano', hijri: 'Hijri', today: 'Hoje', prev: 'Mês anterior', next: 'Próximo mês', fastLegend: 'Jejum recomendado', eventLegend: 'Dia especial', ramadan: 'Ramadã', ah: 'H', recommendedFast: 'Jejum recomendado (Sunnah)', ramadanTitle: 'Mês sagrado do Ramadã', specialDate: 'Dia especial', recommendedAction: 'Prática recomendada', noEvents: 'Sem eventos especiais', noEventsDesc: 'Não há jejuns voluntários nem eventos neste dia.' },
 };
+
+type View = 'greg' | 'hijri';
+type DayCell = { date: Date; h: { day: number; month: number; year: number } };
+
+const VIEW_KEY = 'alnour.calendarView';
+
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const hOf = (d: Date) => g2h(d.getFullYear(), d.getMonth() + 1, d.getDate());
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Days on which fasting is forbidden: Eid al-Fitr and Eid al-Adha + the days of Tashreeq.
+const isForbiddenFast = (d: number, m: number) => (m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13);
+
+// Specific (non-weekly) recommended fasts: Arafah, Tasu'a, Ashura, White Days.
+const isSpecialFast = (d: number, m: number) => {
+  if (m === 9 || isForbiddenFast(d, m)) return false;
+  if (m === 12 && d === 9) return true;
+  if (m === 1 && (d === 9 || d === 10)) return true;
+  return d === 13 || d === 14 || d === 15;
+};
+
+/** All the days of the month containing `anchor`, Gregorian or Hijri. */
+function buildMonth(anchor: Date, view: View): DayCell[] {
+  if (view === 'greg') {
+    const y = anchor.getFullYear();
+    const m = anchor.getMonth();
+    const len = new Date(y, m + 1, 0).getDate();
+    return Array.from({ length: len }, (_, i) => {
+      const date = new Date(y, m, i + 1);
+      return { date, h: hOf(date) };
+    });
+  }
+  const target = hOf(anchor);
+  let start = anchor;
+  for (let i = 0; i < 31; i++) {
+    const prev = addDays(start, -1);
+    if (hOf(prev).month !== target.month) break;
+    start = prev;
+  }
+  const days: DayCell[] = [];
+  for (let d = start, i = 0; i < 31; i++, d = addDays(d, 1)) {
+    const h = hOf(d);
+    if (h.month !== target.month) break;
+    days.push({ date: d, h });
+  }
+  return days;
+}
 
 interface HijriCalendarScreenProps {
   onClose?: () => void; // omitted when shown as a tab
+}
+
+function ScrollLock() {
+  useScrollLock();
+  return null;
 }
 
 export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
   const { settings, updateSetting } = useSettings();
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
+  const l = L[lang] || L.en;
+  const loc = `${lang}-u-nu-latn`;
+  const hm = HIJRI_MONTHS[lang === 'es' || lang === 'ar' ? lang : 'en'];
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
 
-  // Calendar Year and Month states
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const year = currentDate.getFullYear();
-  const monthIndex = currentDate.getMonth(); // 0-11
+  const today = useMemo(() => {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }, []);
 
-  // Day selection state (default to today's date if selected month matches)
-  const today = new Date();
-  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === monthIndex;
-  const [selectedDay, setSelectedDay] = useState<number>(isCurrentMonth ? today.getDate() : 1);
+  const [view, setView] = useState<View>(() => {
+    try { return localStorage.getItem(VIEW_KEY) === 'hijri' ? 'hijri' : 'greg'; } catch { return 'greg'; }
+  });
+  const [cursor, setCursor] = useState<Date>(today);
+  const [selected, setSelected] = useState<Date>(today);
+  const [dir, setDir] = useState(0);
 
-  // Month navigation handlers
-  const handlePrevMonth = () => {
-    setCurrentDate(new Date(year, monthIndex - 1, 1));
-    setSelectedDay(1);
-  };
+  const days = useMemo(() => buildMonth(cursor, view), [cursor, view]);
+  const first = days[0];
+  const last = days[days.length - 1];
+  const monthKey = `${view}-${first.date.toDateString()}`;
+  const containsToday = days.some(d => sameDay(d.date, today));
 
-  const handleNextMonth = () => {
-    setCurrentDate(new Date(year, monthIndex + 1, 1));
-    setSelectedDay(1);
-  };
-
-  // Calendar Calculations
-  const firstDayOfWeek = new Date(year, monthIndex, 1).getDay(); // 0 = Sunday, 1 = Monday
-  // Align Sunday first: padding cells equal firstDayOfWeek
-  // If we align Monday first: padding = (firstDayOfWeek + 6) % 7
-  const paddingCells = (firstDayOfWeek + 6) % 7;
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-
-  // Selected Day Details
-  const selectedHijri = g2h(year, monthIndex + 1, selectedDay);
-  const selectedSpecialDayInfo = getIslamicDayInfo(selectedHijri.day, selectedHijri.month);
-  
   const getFastingReason = (d: number, m: number, gregDayIndex: number) => {
     if (m === 9) return null; // Ramadan (obligatory, handled separately)
-    
+    if (isForbiddenFast(d, m)) return null; // Eid / Tashreeq: fasting is not allowed
+
     // Day of Arafah
     if (m === 12 && d === 9) {
       return lang === 'es' ? 'Día de Arafah (Ayuno muy recomendado)' : 'Day of Arafah (Highly recommended)';
@@ -86,261 +147,394 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
       return lang === 'es' ? 'Día Blanco (Ayuno recomendado)' : 'White Day (Recommended)';
     }
     // Mondays and Thursdays
-    if (gregDayIndex === 1) { // Monday
+    if (gregDayIndex === 1) {
       return lang === 'es' ? 'Lunes (Ayuno de Sunnah)' : 'Monday (Sunnah Fast)';
     }
-    if (gregDayIndex === 4) { // Thursday
+    if (gregDayIndex === 4) {
       return lang === 'es' ? 'Jueves (Ayuno de Sunnah)' : 'Thursday (Sunnah Fast)';
     }
     return null;
   };
 
-  const selectedDayOfWeek = new Date(year, monthIndex, selectedDay).getDay();
-  const selectedFastingReason = getFastingReason(selectedHijri.day, selectedHijri.month, selectedDayOfWeek);
+  const fastingExplanation = (d: number, m: number) => {
+    const es = lang === 'es';
+    if (m === 12 && d === 9) {
+      return es
+        ? 'El Profeta ﷺ dijo que el ayuno del día de Arafah expía los pecados del año anterior y del siguiente (Muslim).'
+        : 'The Prophet ﷺ said fasting the Day of Arafah expiates the sins of the previous year and the coming year (Muslim).';
+    }
+    if (m === 1 && (d === 9 || d === 10)) {
+      return es
+        ? 'El ayuno de Ashura expía los pecados del año anterior, y el Profeta ﷺ quiso ayunar también el día 9 (Muslim).'
+        : 'Fasting Ashura expiates the sins of the previous year, and the Prophet ﷺ intended to fast the 9th as well (Muslim).';
+    }
+    if (d === 13 || d === 14 || d === 15) {
+      return es
+        ? 'El Profeta ﷺ solía ayunar en los Días Blancos (13, 14 y 15 de cada mes lunar) equiparándolo al ayuno continuo.'
+        : 'The Prophet ﷺ used to fast on the White Days (13th, 14th, and 15th of each lunar month), comparing it to continuous fasting.';
+    }
+    return es
+      ? 'El ayuno de lunes y jueves es una práctica establecida de la Sunnah del Profeta Muhammad ﷺ.'
+      : 'Fasting on Mondays and Thursdays is a well-established practice from the Sunnah of the Prophet Muhammad ﷺ.';
+  };
 
-  // Month Display Header info
-  const startHijri = g2h(year, monthIndex + 1, 1);
-  const endHijri = g2h(year, monthIndex + 1, daysInMonth);
-  const monthLabelAr = startHijri.month === endHijri.month
-    ? (HIJRI_MONTHS[lang === 'es' ? 'es' : 'en'][startHijri.month])
-    : `${HIJRI_MONTHS[lang === 'es' ? 'es' : 'en'][startHijri.month]} - ${HIJRI_MONTHS[lang === 'es' ? 'es' : 'en'][endHijri.month]}`;
-  
-  const yearLabelAr = startHijri.year === endHijri.year ? `${startHijri.year} AH` : `${startHijri.year}-${endHijri.year} AH`;
+  // ---- navigation ----
+  const showMonth = (anchor: Date, nextView: View, direction: number) => {
+    const month = buildMonth(anchor, nextView);
+    setDir(direction);
+    setCursor(anchor);
+    const todayCell = month.find(d => sameDay(d.date, today));
+    setSelected(todayCell ? today : month[0].date);
+  };
 
-  const weekdays = lang === 'es' 
-    ? ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-    : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const goMonth = (delta: 1 | -1) => {
+    const anchor = view === 'greg'
+      ? new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1)
+      : delta < 0 ? addDays(first.date, -1) : addDays(last.date, 1);
+    showMonth(anchor, view, delta);
+  };
 
-  return (
-    <div className={`${onClose ? 'fixed inset-0 z-40 overflow-y-auto pb-12' : 'min-h-full pb-28'} bg-canvas text-fg px-5 pt-12 flex flex-col justify-start`}>
+  const goToday = () => showMonth(today, view, today < first.date ? -1 : 1);
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-5 shrink-0">
-        <div className="flex items-center gap-3">
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="p-2.5 bg-fg/5 border border-fg/10 rounded-full hover:bg-fg/10 transition-colors"
+  const switchView = (v: View) => {
+    if (v === view) return;
+    try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ }
+    setView(v);
+    setDir(0);
+    setCursor(selected); // keep the selected day visible in the new view
+  };
+
+  // ---- labels ----
+  const hijriLabel = (h: { day: number; month: number; year: number }) =>
+    lang === 'es' ? `${h.day} de ${hm[h.month]} de ${h.year} ${l.ah}` : `${h.day} ${hm[h.month]} ${h.year} ${l.ah}`;
+
+  const gregTitle = cap(cursor.toLocaleDateString(loc, { month: 'long', year: 'numeric' }));
+  const hijriRange = (() => {
+    const a = first.h, b = last.h;
+    const months = a.month === b.month ? hm[a.month] : `${hm[a.month]} – ${hm[b.month]}`;
+    const years = a.year === b.year ? `${a.year}` : `${a.year}–${b.year}`;
+    return `${months} ${years} ${l.ah}`;
+  })();
+  const gregRange = (() => {
+    const a = first.date, b = last.date;
+    const short = (d: Date) => cap(d.toLocaleDateString(loc, { month: 'short' }));
+    if (a.getMonth() === b.getMonth()) return `${cap(a.toLocaleDateString(loc, { month: 'long' }))} ${a.getFullYear()}`;
+    return a.getFullYear() === b.getFullYear()
+      ? `${short(a)} – ${short(b)} ${b.getFullYear()}`
+      : `${short(a)} ${a.getFullYear()} – ${short(b)} ${b.getFullYear()}`;
+  })();
+  const title = view === 'greg' ? gregTitle : `${hm[first.h.month]} ${first.h.year} ${l.ah}`;
+  const subtitle = view === 'greg' ? hijriRange : gregRange;
+
+  // Monday-first week; 2024-01-01 was a Monday.
+  const weekdays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) =>
+      cap(new Date(2024, 0, 1 + i).toLocaleDateString(loc, { weekday: 'short' }).replace('.', ''))),
+    [loc],
+  );
+  const padding = (first.date.getDay() + 6) % 7;
+  const monthHasRamadan = days.some(d => d.h.month === 9);
+
+  // ---- selected day details ----
+  const sh = hOf(selected);
+  const info = getIslamicDayInfo(sh.day, sh.month);
+  const fastingReason = getFastingReason(sh.day, sh.month, selected.getDay());
+  const arabicHijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+    day: 'numeric', month: 'long', year: 'numeric',
+  }).format(selected);
+
+  const slide = {
+    enter: (d: number) => ({ opacity: 0, x: (rtl ? -d : d) * 24 }),
+    center: { opacity: 1, x: 0 },
+    exit: (d: number) => ({ opacity: 0, x: (rtl ? d : -d) * 24 }),
+  };
+
+  const body = (
+    <>
+      <ScreenHeader
+        title={l.title}
+        onBack={onClose}
+        right={
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.96 }}
+            onClick={() => updateSetting('fastingReminders', !settings.fastingReminders)}
+            aria-pressed={settings.fastingReminders}
+            aria-label={t.fastingRemindersOpt}
+            title={t.fastingRemindersOpt}
+            className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
+              settings.fastingReminders ? 'bg-gold/10 text-gold' : 'text-sage hover:bg-fg/5'
+            }`}
+          >
+            {settings.fastingReminders ? <Bell size={20} /> : <BellOff size={20} />}
+          </motion.button>
+        }
+      />
+
+      <div className="max-w-xl mx-auto px-4 pt-2 space-y-4">
+        {/* View toggle + jump to today */}
+        <div className="flex items-center gap-2">
+          <div role="radiogroup" aria-label={l.title} className="flex-1 grid grid-cols-2 p-[3px] rounded-xl bg-fg/[0.06]">
+            {(['greg', 'hijri'] as const).map(v => {
+              const active = view === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => switchView(v)}
+                  className={`relative h-10 rounded-[9px] text-[13px] font-semibold transition-colors ${active ? 'text-fg' : 'text-sage'}`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="cal-view"
+                      className="absolute inset-0 rounded-[9px] bg-surface shadow-sm"
+                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                    />
+                  )}
+                  <span className="relative">{v === 'greg' ? l.greg : l.hijri}</span>
+                </button>
+              );
+            })}
+          </div>
+          <AnimatePresence initial={false}>
+            {!containsToday && (
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={goToday}
+                className={`${ui.chip} h-11 px-4 flex items-center gap-1.5 text-[13px] font-semibold shrink-0`}
+              >
+                <CornerUpLeft size={16} />
+                {l.today}
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Month card */}
+        <div className={`${ui.card} p-3`}>
+          <div className="flex items-center gap-1 mb-2">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={() => goMonth(-1)}
+              aria-label={l.prev}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-fg hover:bg-fg/5 shrink-0"
             >
-              <ChevronLeft size={20} />
-            </button>
-          )}
-          <div>
-            <h1 className="text-xl font-bold text-fg tracking-tight">
-              {lang === 'es' ? 'Calendario Hégira' : 'Hijri Calendar'}
-            </h1>
-            <p className="text-[11px] text-sage font-semibold opacity-75 mt-0.5">
-              {monthLabelAr} • {yearLabelAr}
-            </p>
+              <ChevronLeft size={22} className="rtl:rotate-180" />
+            </motion.button>
+            <div className="flex-1 min-w-0 text-center" aria-live="polite">
+              <h2 className="text-[17px] font-semibold text-fg truncate">{title}</h2>
+              <p className="text-[13px] leading-snug text-gold">{subtitle}</p>
+            </div>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              onClick={() => goMonth(1)}
+              aria-label={l.next}
+              className="w-11 h-11 rounded-full flex items-center justify-center text-fg hover:bg-fg/5 shrink-0"
+            >
+              <ChevronRight size={22} className="rtl:rotate-180" />
+            </motion.button>
+          </div>
+
+          {/* Weekday header — Mon & Thu carry the weekly Sunnah fast marker */}
+          <div className="grid grid-cols-7 text-center" aria-hidden>
+            {weekdays.map((w, i) => (
+              <div key={i} className="h-8 flex flex-col items-center justify-center">
+                <span className="text-[12px] font-medium text-sage truncate max-w-full">{w}</span>
+                <span className={`w-1 h-1 rounded-full mt-0.5 ${i === 0 || i === 3 ? 'bg-emerald-500' : 'bg-transparent'}`} />
+              </div>
+            ))}
+          </div>
+
+          {/* Day grid */}
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait" initial={false} custom={dir}>
+              <motion.div
+                key={monthKey}
+                custom={dir}
+                variants={slide}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.12}
+                onDragEnd={(_, info) => {
+                  const dx = rtl ? -info.offset.x : info.offset.x;
+                  if (dx < -50) goMonth(1);
+                  else if (dx > 50) goMonth(-1);
+                }}
+                className="grid grid-cols-7 gap-y-1 touch-pan-y"
+              >
+                {Array.from({ length: padding }).map((_, i) => <div key={`pad-${i}`} aria-hidden />)}
+                {days.map(({ date, h }) => {
+                  const isSelected = sameDay(date, selected);
+                  const isToday = sameDay(date, today);
+                  const isRamadan = h.month === 9;
+                  const fast = isSpecialFast(h.day, h.month);
+                  const event = getIslamicDayInfo(h.day, h.month).today !== null;
+                  const num = view === 'greg' ? date.getDate() : h.day;
+                  return (
+                    <motion.button
+                      key={date.toDateString()}
+                      type="button"
+                      aria-pressed={isSelected}
+                      aria-current={isToday ? 'date' : undefined}
+                      aria-label={`${date.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · ${hijriLabel(h)}`}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => setSelected(date)}
+                      className={`h-12 flex flex-col items-center justify-center rounded-xl ${isRamadan ? 'bg-gold/[0.07]' : ''}`}
+                    >
+                      <span
+                        className={`w-9 h-9 flex items-center justify-center rounded-full text-[16px] tabular-nums transition-colors ${
+                          isSelected
+                            ? 'bg-accent text-white font-semibold'
+                            : isToday
+                            ? 'text-gold font-semibold ring-[1.5px] ring-gold/60'
+                            : 'text-fg'
+                        }`}
+                      >
+                        {num}
+                      </span>
+                      <span className="flex items-center gap-[3px] h-[5px] mt-[2px]">
+                        {fast && <span className="w-[5px] h-[5px] rounded-full bg-emerald-500" />}
+                        {event && <span className="w-[5px] h-[5px] rounded-full bg-gold" />}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2 pt-3 px-1 border-t border-line text-[12px] text-sage">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />{l.fastLegend}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-gold" />{l.eventLegend}
+            </span>
+            {monthHasRamadan && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-gold/15" />{l.ramadan}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Global Notifications Shortcut */}
-        <button
-          onClick={() => updateSetting('fastingReminders', !settings.fastingReminders)}
-          className={`p-2.5 border rounded-full transition-all active:scale-95 flex items-center justify-center ${
-            settings.fastingReminders 
-              ? 'bg-accent/20 border-accent text-fg' 
-              : 'bg-fg/5 border-fg/10 text-fg/50'
-          }`}
-          title={t.fastingRemindersOpt}
-        >
-          {settings.fastingReminders ? <Bell size={16} /> : <BellOff size={16} />}
-        </button>
-      </div>
+        {/* Selected day */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.section
+            key={selected.toDateString()}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.2 }}
+            className={`${ui.card} p-5`}
+            aria-live="polite"
+          >
+            <p className="text-[13px] text-sage">{cap(selected.toLocaleDateString(loc, { weekday: 'long' }))}</p>
+            <h3 className="text-[20px] font-semibold text-fg leading-tight mt-0.5">
+              {selected.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' })}
+            </h3>
+            <p className="text-[15px] font-medium text-gold mt-1">{hijriLabel(sh)}</p>
+            {lang !== 'ar' && <p className="font-arabic text-[15px] text-sage w-fit" dir="rtl">{arabicHijri}</p>}
 
-      {/* Month Navigation Control */}
-      <div className="flex items-center justify-between bg-fg/[0.03] border border-fg/10 rounded-2xl p-2 mb-4 shrink-0">
-        <button
-          onClick={handlePrevMonth}
-          className="p-2 bg-fg/[0.06] hover:bg-fg/[0.06] text-sage rounded-xl transition-colors"
-        >
-          <ChevronLeft size={16} />
-        </button>
-        <span className="text-sm font-bold text-fg font-sans">
-          {(GREGORIAN_MONTHS[lang === 'es' ? 'es' : 'en'] as any)[monthIndex]} {year}
-        </span>
-        <button
-          onClick={handleNextMonth}
-          className="p-2 bg-fg/[0.06] hover:bg-fg/[0.06] text-sage rounded-xl transition-colors"
-        >
-          <ChevronRight size={16} />
-        </button>
-      </div>
-
-      {/* Weekdays Labels Header */}
-      <div className="grid grid-cols-7 gap-1.5 text-center mb-1.5 shrink-0">
-        {weekdays.map((day) => (
-          <span key={day} className="text-xs font-bold text-sage/65 font-sans">
-            {day}
-          </span>
-        ))}
-      </div>
-
-      {/* Calendar Grid Cells */}
-      <div className="grid grid-cols-7 gap-1.5 mb-6 shrink-0">
-        {/* Padding spacer cells */}
-        {Array.from({ length: paddingCells }).map((_, idx) => (
-          <div key={`pad-${idx}`} className="aspect-square opacity-0 pointer-events-none" />
-        ))}
-
-        {/* Gregorian days cells */}
-        {Array.from({ length: daysInMonth }).map((_, idx) => {
-          const dayNum = idx + 1;
-          const isSelected = selectedDay === dayNum;
-          
-          // Check if matches today
-          const isToday = isCurrentMonth && today.getDate() === dayNum;
-          
-          // Convert to Hijri
-          const dayHijri = g2h(year, monthIndex + 1, dayNum);
-          
-          // Check day of week
-          const dayOfWeekIndex = new Date(year, monthIndex, dayNum).getDay();
-          
-          // Check events & fasts
-          const fastReason = getFastingReason(dayHijri.day, dayHijri.month, dayOfWeekIndex);
-          const hasSpecialEvent = getIslamicDayInfo(dayHijri.day, dayHijri.month).today !== null;
-
-          return (
-            <button
-              key={dayNum}
-              onClick={() => setSelectedDay(dayNum)}
-              className={`aspect-square rounded-2xl border text-left p-1.5 flex flex-col justify-between relative transition-all active:scale-95 ${
-                isSelected
-                  ? 'bg-accent border-accent-bright text-white shadow-lg shadow-accent/15'
-                  : isToday
-                  ? 'bg-accent/15 border-accent text-fg'
-                  : fastReason
-                  ? 'bg-gold/5 border-gold/25 hover:border-gold/45 text-fg'
-                  : hasSpecialEvent
-                  ? 'bg-[#3B82F6]/5 border-[#3B82F6]/25 hover:border-[#3B82F6]/45 text-fg'
-                  : 'bg-surface border-fg/5 hover:border-fg/10 text-fg'
-              }`}
-            >
-              {/* Gregorian Day (Top Left) */}
-              <span className={`text-[11px] tabular-nums leading-none ${isSelected ? 'font-bold' : 'font-semibold'}`}>
-                {dayNum}
-              </span>
-
-              {/* Hijri Day (Bottom Right) */}
-              <span className={`text-[11px] tabular-nums self-end leading-none ${
-                isSelected ? 'text-white/80 font-bold' : fastReason ? 'text-gold' : 'text-sage/60'
-              }`}>
-                {dayHijri.day}
-              </span>
-
-              {/* Highlight status markers */}
-              {fastReason && !isSelected && (
-                <span className="absolute top-1 right-1 w-1 h-1 rounded-full bg-gold animate-pulse" />
-              )}
-              {hasSpecialEvent && !isSelected && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-cyan-400" />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Selected Day Details Panel */}
-      <div className="flex-1 bg-fg/[0.03] backdrop-blur-xl border border-fg/10 rounded-3xl p-5 shadow-xl space-y-4 text-left">
-        <div className="border-b border-fg/5 pb-3">
-          <span className="text-[11px] text-sage font-bold">
-            {lang === 'es' ? 'Fecha Seleccionada' : 'Selected Date'}
-          </span>
-          <h3 className="font-bold text-fg text-base mt-0.5">
-            {selectedDay} {(GREGORIAN_MONTHS[lang === 'es' ? 'es' : 'en'] as any)[monthIndex]} {year}
-          </h3>
-          <p className="text-xs text-gold font-medium mt-0.5">
-            {selectedHijri.day} de {HIJRI_MONTHS[lang === 'es' ? 'es' : 'en'][selectedHijri.month]} {selectedHijri.year} AH
-          </p>
-        </div>
-
-        {/* Ramadan note */}
-        {selectedHijri.month === 9 && (
-          <div className="bg-accent/15 border border-accent/30 rounded-2xl p-4 flex gap-3 items-start">
-            <span className="text-xl">🌙</span>
-            <div>
-              <h4 className="text-xs font-bold text-fg">
-                {lang === 'es' ? 'Mes Sagrado de Ramadán' : 'Holy Month of Ramadan'}
-              </h4>
-              <p className="text-xs text-sage/80 mt-1 leading-relaxed">
-                {lang === 'es' 
-                  ? 'El ayuno diario es obligatorio para todos los musulmanes adultos sanos durante este mes bendito.'
-                  : 'Daily fasting is obligatory for all healthy adult Muslims throughout this blessed month.'}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Fasting Alert */}
-        {selectedFastingReason && (
-          <div className="bg-gold/5 border border-gold/25 rounded-2xl p-4 flex gap-3 items-start">
-            <span className="text-xl">🗓️</span>
-            <div>
-              <h4 className="text-xs font-bold text-gold">
-                {lang === 'es' ? 'Ayuno Recomendado (Sunnah)' : 'Recommended Fasting (Sunnah)'}
-              </h4>
-              <p className="text-xs text-fg/80 mt-1 font-medium leading-normal">
-                {selectedFastingReason}
-              </p>
-              <p className="text-[11px] text-sage/65 mt-1.5 leading-relaxed">
-                {selectedHijri.day === 13 || selectedHijri.day === 14 || selectedHijri.day === 15
-                  ? (lang === 'es' 
-                      ? 'El Profeta ﷺ solía ayunar en los Días Blancos (13, 14 y 15 de cada mes lunar) equiparándolo al ayuno continuo.'
-                      : 'The Prophet ﷺ used to fast on the White Days (13th, 14th, and 15th of each lunar month), comparing it to continuous fasting.')
-                  : (lang === 'es'
-                      ? 'El ayuno de lunes y jueves es una práctica establecida de la Sunnah del Profeta Muhammad ﷺ.'
-                      : 'Fasting on Mondays and Thursdays is a well-established practice from the Sunnah of the Prophet Muhammad ﷺ.')}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Historical Hijri Special Events */}
-        {selectedSpecialDayInfo.today && (
-          <div className="bg-[#3B82F6]/5 border border-[#3B82F6]/25 rounded-2xl p-4 flex gap-3 items-start">
-            <span className="text-2xl">{selectedSpecialDayInfo.today.emoji}</span>
-            <div className="flex-1">
-              <span className="text-[11px] bg-[#3B82F6] text-white font-semibold px-2 py-0.5 rounded-full">
-                {lang === 'es' ? 'Festividad Hégira' : 'Hijri Event'}
-              </span>
-              <h4 className="text-xs font-bold text-fg mt-1.5">
-                {selectedSpecialDayInfo.today.name}
-              </h4>
-              <p className="text-xs text-[#3B82F6] font-arabic mt-0.5">{selectedSpecialDayInfo.today.nameAr}</p>
-              <p className="text-xs text-fg/80 mt-2 leading-relaxed font-light">
-                {selectedSpecialDayInfo.today.description}
-              </p>
-              
-              {selectedSpecialDayInfo.today.recommendation && (
-                <div className="mt-3 pt-2.5 border-t border-fg/5 space-y-1">
-                  <span className="text-[11px] font-bold text-sage block">
-                    {lang === 'es' ? 'Práctica Recomendada' : 'Recommended Action'}
-                  </span>
-                  <p className="text-xs text-sage italic leading-normal">
-                    {selectedSpecialDayInfo.today.recommendation}
+            <div className="mt-4 space-y-3">
+              {sh.month === 9 && (
+                <DetailCard icon={UtensilsCrossed} title={l.ramadanTitle}>
+                  <p className="text-[13px] leading-relaxed text-sage mt-1">
+                    {lang === 'es'
+                      ? 'El ayuno diario es obligatorio para todos los musulmanes adultos sanos durante este mes bendito.'
+                      : 'Daily fasting is obligatory for all healthy adult Muslims throughout this blessed month.'}
                   </p>
+                </DetailCard>
+              )}
+
+              {fastingReason && (
+                <DetailCard icon={UtensilsCrossed} tone="fast" title={l.recommendedFast}>
+                  <p className="text-[14px] font-medium text-fg mt-1">{fastingReason}</p>
+                  <p className="text-[13px] leading-relaxed text-sage mt-1">{fastingExplanation(sh.day, sh.month)}</p>
+                </DetailCard>
+              )}
+
+              {info.today && (
+                <DetailCard icon={CalendarHeart} title={lang === 'ar' ? info.today.nameAr : info.today.name} eyebrow={l.specialDate}>
+                  {lang !== 'ar' && (
+                    <p className="font-arabic text-[16px] text-gold mt-0.5 w-fit" dir="rtl">{info.today.nameAr}</p>
+                  )}
+                  <p className="text-[14px] leading-relaxed text-fg mt-1.5">{info.today.description}</p>
+                  {info.today.recommendation && (
+                    <div className="mt-3 pt-3 border-t border-line flex gap-2">
+                      <HandHeart size={16} className="text-gold shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-[13px] font-semibold text-fg">{l.recommendedAction}</p>
+                        <p className="text-[13px] leading-relaxed text-sage mt-0.5">{info.today.recommendation}</p>
+                      </div>
+                    </div>
+                  )}
+                </DetailCard>
+              )}
+
+              {!fastingReason && !info.today && sh.month !== 9 && (
+                <div className="text-center py-6">
+                  <span className="mx-auto w-11 h-11 rounded-2xl bg-fg/[0.05] text-sage flex items-center justify-center mb-2">
+                    <CalendarDays size={20} />
+                  </span>
+                  <p className="text-[15px] font-semibold text-fg">{l.noEvents}</p>
+                  <p className="text-[13px] text-sage mt-1 leading-relaxed max-w-[260px] mx-auto">{l.noEventsDesc}</p>
                 </div>
               )}
             </div>
-          </div>
-        )}
+          </motion.section>
+        </AnimatePresence>
+      </div>
+    </>
+  );
 
-        {/* No special events fallback */}
-        {!selectedFastingReason && !selectedSpecialDayInfo.today && selectedHijri.month !== 9 && (
-          <div className="text-center py-8 opacity-40">
-            <Info size={24} className="mx-auto text-sage mb-2" />
-            <p className="text-xs text-sage font-bold">
-              {lang === 'es' ? 'Sin Eventos Especiales' : 'No Special Events'}
-            </p>
-            <p className="text-[11px] text-fg mt-1 leading-normal max-w-[200px] mx-auto">
-              {lang === 'es' 
-                ? 'No hay ayunos recomendados ni festividades históricas en este día.' 
-                : 'There are no voluntary fasts or historical events on this day.'}
-            </p>
-          </div>
-        )}
+  if (onClose) {
+    return (
+      <motion.div
+        className={`${ui.overlay} app-scroll pb-12`}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 8 }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <ScrollLock />
+        {body}
+      </motion.div>
+    );
+  }
+
+  return <div className="min-h-full text-fg pb-28">{body}</div>;
+}
+
+function DetailCard({
+  icon: Icon, title, eyebrow, tone, children,
+}: { icon: React.ComponentType<{ size?: number }>; title: string; eyebrow?: string; tone?: 'fast'; children?: React.ReactNode }) {
+  return (
+    <div className={`rounded-2xl p-4 flex gap-3 items-start ${tone === 'fast' ? 'bg-emerald-500/[0.07]' : 'bg-gold/[0.06]'}`}>
+      <span
+        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+          tone === 'fast' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-gold/10 text-gold'
+        }`}
+      >
+        <Icon size={20} />
+      </span>
+      <div className="flex-1 min-w-0">
+        {eyebrow && <span className={`${ui.chip} inline-block px-2 py-0.5 text-[12px] font-semibold mb-1`}>{eyebrow}</span>}
+        <h4 className="text-[15px] font-semibold text-fg leading-snug">{title}</h4>
+        {children}
       </div>
     </div>
   );

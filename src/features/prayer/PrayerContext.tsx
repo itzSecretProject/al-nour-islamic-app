@@ -32,17 +32,17 @@ const PrayerContext = createContext<PrayerContextType>({
 async function getCityName(lat: number, lng: number, lang: string = 'en'): Promise<string> {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10&accept-language=${lang}`
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=16&accept-language=${lang}`
     );
     if (!res.ok) throw new Error('Geocoding failed');
     const data = await res.json();
     const address = data.address;
     if (address) {
-      const state = address.state || address.region || '';
-      const suburb = address.suburb || address.neighbourhood || address.village || address.town || address.city || '';
-      if (state && suburb && state !== suburb) return `${state}, ${suburb}`;
-      if (suburb) return suburb;
-      if (state) return state;
+      // "Neighbourhood, City" — e.g. "Las Chapas, Marbella".
+      const place = address.suburb || address.neighbourhood || address.quarter || address.village || address.hamlet || '';
+      const city = address.city || address.town || address.municipality || address.village || address.county || address.state || '';
+      if (place && city && place !== city) return `${place}, ${city}`;
+      if (city || place) return city || place;
     }
     return data.display_name ? data.display_name.split(',').slice(0, 2).join(',').trim() : `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
   } catch {
@@ -85,7 +85,7 @@ export const PrayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         lat = browserLocation.latitude;
         lng = browserLocation.longitude;
         // Fetch or use cached city name
-        const cacheKey = `resolved_city_${lat.toFixed(4)}_${lng.toFixed(4)}_${settings.language || 'en'}`;
+        const cacheKey = `resolved_place_${lat.toFixed(4)}_${lng.toFixed(4)}_${settings.language || 'en'}`;
         const cachedCity = localStorage.getItem(cacheKey);
         if (cachedCity) {
           cityName = cachedCity;

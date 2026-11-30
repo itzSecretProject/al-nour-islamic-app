@@ -185,7 +185,7 @@ export const useReminders = () => {
             const isSilent = settings.silentHoursEnabled &&
               isInSilentHours(currentHour, settings.silentHoursStart, settings.silentHoursEnd);
             if (!isSilent) {
-              const jTitle = lang === 'ar' ? '🕌 صلاة الجمعة' : lang === 'es' ? '🕌 Salat al-Jumu\'ah' : '🕌 Jumu\'ah Prayer';
+              const jTitle = lang === 'ar' ? 'صلاة الجمعة' : lang === 'es' ? 'Salat al-Jumu\'ah' : 'Jumu\'ah Prayer';
               const jBody = lang === 'ar'
                 ? 'موعد صلاة الجمعة خلال 30 دقيقة. استعد بالوضوء والتكبير.'
                 : lang === 'es' ? 'El Jumu\'ah comienza en 30 minutos. Prepárate con wudu y niyya.'
@@ -259,13 +259,13 @@ export const useReminders = () => {
         if (!notifiedSet.current.has(islamicKey)) {
           type IslamicEvent = { ar: string; es: string; en: string };
           const events: Record<string, IslamicEvent> = {
-            '9-1': { ar: '🌙 رمضان مبارك!', es: '🌙 ¡Comienza Ramadán!', en: '🌙 Ramadan begins today!' },
-            '9-27': { ar: '🌟 ليلة القدر المحتملة', es: '🌟 Posible Laylatul Qadr', en: '🌟 Possible Laylatul Qadr tonight' },
-            '10-1': { ar: '🎉 عيد الفطر مبارك!', es: '🎉 ¡Eid al-Fitr Mubarak!', en: '🎉 Eid al-Fitr Mubarak!' },
-            '12-9': { ar: '🕋 يوم عرفة', es: '🕋 Día de Arafah', en: '🕋 Day of Arafah' },
-            '12-10': { ar: '🎉 عيد الأضحى مبارك!', es: '🎉 ¡Eid al-Adha Mubarak!', en: '🎉 Eid al-Adha Mubarak!' },
-            '1-10': { ar: '🌊 عاشوراء', es: '🌊 Día de Ashura', en: '🌊 Day of Ashura' },
-            '3-12': { ar: '🌹 مولد النبي ﷺ', es: '🌹 Mawlid an-Nabawi ﷺ', en: '🌹 Mawlid an-Nabawi ﷺ' },
+            '9-1': { ar: 'رمضان مبارك!', es: '¡Comienza Ramadán!', en: 'Ramadan begins today!' },
+            '9-27': { ar: 'ليلة القدر المحتملة', es: 'Posible Laylatul Qadr', en: 'Possible Laylatul Qadr tonight' },
+            '10-1': { ar: 'عيد الفطر مبارك!', es: '¡Eid al-Fitr Mubarak!', en: 'Eid al-Fitr Mubarak!' },
+            '12-9': { ar: 'يوم عرفة', es: 'Día de Arafah', en: 'Day of Arafah' },
+            '12-10': { ar: 'عيد الأضحى مبارك!', es: '¡Eid al-Adha Mubarak!', en: 'Eid al-Adha Mubarak!' },
+            '1-10': { ar: 'عاشوراء', es: 'Día de Ashura', en: 'Day of Ashura' },
+            '3-12': { ar: 'مولد النبي ﷺ', es: 'Mawlid an-Nabawi ﷺ', en: 'Mawlid an-Nabawi ﷺ' },
           };
           const eventKey = `${hijriMonth}-${hijriDay}`;
           const event = events[eventKey];

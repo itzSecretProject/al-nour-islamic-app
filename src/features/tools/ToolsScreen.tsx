@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
-import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, Play, Sparkles, Sun, Tent } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, Play, ScrollText, Sun, Tent } from 'lucide-react';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
 
@@ -133,18 +133,18 @@ export function ToolsScreen({ onNavigate }: { onNavigate: (route: ToolRoute) => 
   }, []);
 
   const tools: Tool[] = [
-    { id: 'qibla', icon: <Compass strokeWidth={1.25} /> },
-    { id: 'tasbih', icon: <CircleDot strokeWidth={1.25} /> },
-    { id: 'duas', icon: <BookOpen strokeWidth={1.25} /> },
-    { id: 'adhkar', icon: <Sun strokeWidth={1.25} /> },
-    { id: 'names', icon: <Sparkles strokeWidth={1.25} /> },
-    { id: 'memorize', icon: <Brain strokeWidth={1.25} /> },
+    { id: 'qibla', icon: <Compass strokeWidth={1.6} /> },
+    { id: 'tasbih', icon: <CircleDot strokeWidth={1.6} /> },
+    { id: 'duas', icon: <BookOpen strokeWidth={1.6} /> },
+    { id: 'adhkar', icon: <Sun strokeWidth={1.6} /> },
+    { id: 'names', icon: <ScrollText strokeWidth={1.6} /> },
+    { id: 'memorize', icon: <Brain strokeWidth={1.6} /> },
     {
-      id: 'khatmah', icon: <BookMarked strokeWidth={1.25} />,
+      id: 'khatmah', icon: <BookMarked strokeWidth={1.6} />,
       badge: settings.khatmahActive ? `${Math.round(((settings.khatmahPagesRead || 0) / 604) * 100)}%` : undefined,
     },
-    { id: 'hajj', icon: <Tent strokeWidth={1.25} /> },
-    ...(settings.showLearnOnHome ? [{ id: 'learn' as const, icon: <GraduationCap strokeWidth={1.25} /> }] : []),
+    { id: 'hajj', icon: <Tent strokeWidth={1.6} /> },
+    ...(settings.showLearnOnHome ? [{ id: 'learn' as const, icon: <GraduationCap strokeWidth={1.6} /> }] : []),
   ];
 
   const openTool = (id: Tool['id']) => {
@@ -154,35 +154,60 @@ export function ToolsScreen({ onNavigate }: { onNavigate: (route: ToolRoute) => 
 
   const Overlay = open ? overlays[open] : null;
 
+  const [featured, ...rest] = tools;
+  const titleOf = (id: Tool['id']) =>
+    id === 'tasbih' ? t.tabTasbih : id === 'duas' ? t.tabDuas : (copy[id] || T.en[id]).title;
+
   return (
     <div className="min-h-full px-5 pt-safe pb-28">
       <h1 className="text-center text-xl font-semibold text-fg pt-3 pb-5">{copy.heading}</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {tools.map(tool => {
-          const c = copy[tool.id] || T.en[tool.id];
-          const title = tool.id === 'tasbih' ? t.tabTasbih : tool.id === 'duas' ? t.tabDuas : c.title;
-          return (
-            <button
-              key={tool.id}
-              onClick={() => openTool(tool.id)}
-              className="relative overflow-hidden text-left rounded-3xl p-5 min-h-[150px] bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-white shadow-[0_12px_28px_-12px_rgba(127,37,132,0.55)] active:scale-[0.98] transition"
-            >
-              <span className="absolute -right-6 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full bg-white/10 flex items-center justify-center [&>svg]:w-20 [&>svg]:h-20 text-white/90">
-                {tool.icon}
-              </span>
-              {tool.badge && (
-                <span className="absolute top-4 right-4 text-xs font-semibold tabular-nums bg-white text-accent px-2 py-0.5 rounded-full">{tool.badge}</span>
-              )}
-              <span className="relative block max-w-[62%]">
-                <span className="block text-[22px] leading-tight font-semibold">{title}</span>
-                <span className="block text-[13px] text-white/75 mt-1">{c.sub}</span>
-                <span className="inline-flex items-center gap-1.5 mt-4 bg-white text-accent text-[14px] font-semibold px-3.5 py-1.5 rounded-lg">
-                  {copy.open} <Play size={11} fill="currentColor" />
-                </span>
-              </span>
-            </button>
-          );
-        })}
+
+      {/* Featured: Qibla */}
+      <motion.button
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        whileTap={{ scale: 0.97 }}
+        onClick={() => openTool(featured.id)}
+        className="relative w-full overflow-hidden text-left rounded-3xl p-5 min-h-[128px] bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-white shadow-[0_12px_28px_-12px_rgba(127,37,132,0.55)]"
+      >
+        <motion.span
+          className="absolute -right-5 top-1/2 -translate-y-1/2 w-32 h-32 rounded-full bg-white/10 flex items-center justify-center [&>svg]:w-16 [&>svg]:h-16 text-white/90"
+          animate={{ rotate: [0, 12, -8, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {featured.icon}
+        </motion.span>
+        <span className="relative block max-w-[64%]">
+          <span className="block text-[21px] leading-tight font-semibold">{titleOf(featured.id)}</span>
+          <span className="block text-[13px] text-white/75 mt-1">{(copy[featured.id] || T.en[featured.id]).sub}</span>
+          <span className="inline-flex items-center gap-1.5 mt-3 bg-white text-accent text-[13px] font-semibold px-3 py-1.5 rounded-lg">
+            {copy.open} <Play size={10} fill="currentColor" />
+          </span>
+        </span>
+      </motion.button>
+
+      {/* Everything else: compact tiles, one screen on a phone */}
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        {rest.map((tool, i) => (
+          <motion.button
+            key={tool.id}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.28, delay: 0.05 + i * 0.04 }}
+            whileTap={{ scale: 0.94 }}
+            onClick={() => openTool(tool.id)}
+            className="relative flex flex-col justify-between text-left aspect-[1/1.08] rounded-3xl p-3 bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-white shadow-[0_10px_22px_-12px_rgba(127,37,132,0.55)] overflow-hidden"
+          >
+            <span className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center [&>svg]:w-[22px] [&>svg]:h-[22px]">
+              {tool.icon}
+            </span>
+            {tool.badge && (
+              <span className="absolute top-3 right-3 text-[11px] font-semibold tabular-nums bg-white text-accent px-1.5 py-0.5 rounded-full">{tool.badge}</span>
+            )}
+            <span className="text-[13px] leading-tight font-semibold line-clamp-2">{titleOf(tool.id)}</span>
+          </motion.button>
+        ))}
       </div>
 
       <Suspense fallback={null}>

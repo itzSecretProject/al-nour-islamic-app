@@ -2,7 +2,7 @@ export type Language = 'en' | 'es' | 'ar' | 'fr' | 'de' | 'tr' | 'pt' | 'ur' | '
 
 export const LANGUAGE_TRANSLATION_EDITIONS: Record<Language, string> = {
   en: 'en.sahih',
-  es: 'es.cortes',
+  es: 'es.garcia',
   ar: 'ar.muyassar',
   fr: 'fr.hamidullah',
   de: 'de.aburida',

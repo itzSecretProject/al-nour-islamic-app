@@ -14,7 +14,7 @@ import { useAdhanBridge } from './features/notifications/useAdhanBridge';
 import { usePushHeartbeat } from './features/notifications/usePushHeartbeat';
 import { LoadingScreen } from './app/LoadingScreen';
 import { IOSInstallPrompt } from './app/IOSInstallPrompt';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 
 // Keep the import factories so we can both lazy-load and warm them up after the
 // first paint — that way switching tabs never shows the loading screen again.
@@ -125,6 +125,7 @@ function MainApp() {
 
 export default function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <UIProvider>
         <SettingsProvider>
           <PrayerProvider>
@@ -136,5 +137,6 @@ export default function App() {
           </PrayerProvider>
         </SettingsProvider>
     </UIProvider>
+    </MotionConfig>
   );
 }

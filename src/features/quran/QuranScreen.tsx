@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { fetchAllSurahs, fetchSurahEditions, SurahMeta, SurahData, Ayah } from './quranApi';
-import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Sparkles, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus } from 'lucide-react';
 
 const WordByWordScreen = lazy(() => import('./WordByWordScreen').then(m => ({ default: m.WordByWordScreen })));
 import { motion, AnimatePresence } from 'motion/react';
@@ -43,14 +43,14 @@ const JUZ_STARTS: [number, number][] = [
   [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
 ];
 
-const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string; surahs: string; juz: string; sajda: string }> = {
-  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to', surahs: 'Surahs', juz: 'Juz', sajda: 'Sajda' },
-  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a', surahs: 'Suras', juz: 'Juz', sajda: 'Postración' },
-  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى', surahs: 'السور', juz: 'الأجزاء', sajda: 'سجدة' },
-  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à', surahs: 'Sourates', juz: 'Juz', sajda: 'Prosternation' },
-  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu', surahs: 'Suren', juz: 'Juz', sajda: 'Niederwerfung' },
-  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git', surahs: 'Sureler', juz: 'Cüz', sajda: 'Secde' },
-  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para', surahs: 'Suratas', juz: 'Juz', sajda: 'Prostração' },
+const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string; surahs: string; juz: string; sajda: string; translit: string; translation: string }> = {
+  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to', surahs: 'Surahs', juz: 'Juz', sajda: 'Sajda', translit: 'Transliteration', translation: 'Translation' },
+  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a', surahs: 'Suras', juz: 'Juz', sajda: 'Postración', translit: 'Pronunciación', translation: 'Traducción' },
+  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى', surahs: 'السور', juz: 'الأجزاء', sajda: 'سجدة', translit: 'النطق', translation: 'الترجمة' },
+  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à', surahs: 'Sourates', juz: 'Juz', sajda: 'Prosternation', translit: 'Translittération', translation: 'Traduction' },
+  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu', surahs: 'Suren', juz: 'Juz', sajda: 'Niederwerfung', translit: 'Umschrift', translation: 'Übersetzung' },
+  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git', surahs: 'Sureler', juz: 'Cüz', sajda: 'Secde', translit: 'Okunuş', translation: 'Meal' },
+  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para', surahs: 'Suratas', juz: 'Juz', sajda: 'Prostração', translit: 'Pronúncia', translation: 'Tradução' },
 };
 
 export function QuranScreen() {
@@ -579,7 +579,13 @@ export function QuranScreen() {
     const transliteration = surahData?.find(d => d.edition.identifier === 'en.transliteration');
 
     return (
-      <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-4 pt-8 pb-8 text-fg">
+      <motion.div
+        key={`surah-${selectedSurah}`}
+        initial={{ opacity: 0, x: 32 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-4 pt-8 pb-8 text-fg"
+      >
         <button onClick={closeSurah} className="flex items-center gap-2 text-sage mb-4 p-2 w-fit hover:text-gold transition-colors">
           <ChevronLeft size={20} />
           <span className="font-bold text-sm">{t.quranBack}</span>
@@ -671,60 +677,32 @@ export function QuranScreen() {
                 <span>{lang === 'es' ? 'Palabra por palabra' : lang === 'ar' ? 'كلمة بكلمة' : 'Word by word'}</span>
               </button>
 
-              {/* View options & Autoplay Toggle */}
-              <div className="flex flex-wrap justify-center items-center gap-2.5 bg-ink p-1.5 rounded-2xl border border-line w-fit shadow-inner mx-auto">
-                <button
-                  onClick={() => setAutoplay(!autoplay)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 ${
-                    autoplay
-                      ? 'bg-accent text-white shadow-lg shadow-accent/10'
-                      : 'bg-fg/5 text-sage/60 border border-fg/5'
-                  }`}
-                >
-                  {autoplay ? <Repeat size={13} /> : <Repeat1 size={13} />}
-                  {autoplay ? t.quranAutoplay : t.quranSingleAyah}
-                </button>
-
-                <div className="w-px h-5 bg-fg/10 hidden sm:block" />
-
-                <button
-                  onClick={() => setShowTransliteration(!showTransliteration)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 ${
-                    showTransliteration
-                      ? 'bg-gold text-ink shadow-lg shadow-gold/10'
-                      : 'text-sage/60 hover:text-gold hover:bg-fg/5'
-                  }`}
-                >
-                  Translit
-                </button>
-                <button
-                  onClick={() => setShowTranslation(!showTranslation)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 ${
-                    showTranslation
-                      ? 'bg-accent text-white shadow-lg shadow-accent/10'
-                      : 'text-sage/60 hover:text-accent hover:bg-fg/5'
-                  }`}
-                >
-                  Trans
-                </button>
-
-                <div className="w-px h-5 bg-fg/10" />
-
-                <div className="flex items-center gap-1" aria-label="Arabic text size">
+              {/* View options */}
+              <div className="flex flex-wrap justify-center items-center gap-2 max-w-sm mx-auto">
+                {[
+                  { on: autoplay, onClick: () => setAutoplay(!autoplay), label: autoplay ? t.quranAutoplay : t.quranSingleAyah, icon: autoplay ? <Repeat size={14} /> : <Repeat1 size={14} /> },
+                  { on: showTransliteration, onClick: () => setShowTransliteration(!showTransliteration), label: q.translit },
+                  { on: showTranslation, onClick: () => setShowTranslation(!showTranslation), label: q.translation },
+                ].map(({ on, onClick, label, icon }) => (
+                  <motion.button key={label} whileTap={{ scale: 0.95 }} onClick={onClick} aria-pressed={on} className={`h-9 px-3.5 rounded-full text-[13px] font-semibold flex items-center gap-1.5 transition-colors ${on ? 'bg-accent text-white' : 'bg-gold/10 text-gold hover:bg-gold/15'}`}>
+                    {icon}{label}
+                  </motion.button>
+                ))}
+                <div className="h-9 flex items-center rounded-full bg-gold/10 text-gold" aria-label="Arabic text size">
                   <button
                     onClick={() => updateSetting('quranFontScale', Math.max(0.8, Math.round((fontScale - 0.1) * 10) / 10))}
                     disabled={fontScale <= 0.8}
                     aria-label="Smaller Arabic text"
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-sage hover:bg-fg/5 disabled:opacity-30"
+                    className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30"
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="font-arabic text-gold text-base w-6 text-center select-none">ع</span>
+                  <span className="font-arabic text-base w-5 text-center select-none">ع</span>
                   <button
                     onClick={() => updateSetting('quranFontScale', Math.min(1.6, Math.round((fontScale + 0.1) * 10) / 10))}
                     disabled={fontScale >= 1.6}
                     aria-label="Larger Arabic text"
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-sage hover:bg-fg/5 disabled:opacity-30"
+                    className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30"
                   >
                     <Plus size={14} />
                   </button>
@@ -739,14 +717,17 @@ export function QuranScreen() {
               const isPlaying = playingAyah === ayah.numberInSurah;
 
               return (
-                <div 
-                  key={ayah.number} 
+                <motion.div
+                  key={ayah.number}
                   id={`ayah-card-${ayah.numberInSurah}`}
                   data-ayah={ayah.numberInSurah}
-                  className={`bg-fg/[0.03] backdrop-blur-md p-5 rounded-3xl border shadow-sm relative hover:border-fg/20 transition-all duration-300 ${
-                    isPlaying 
-                      ? 'border-gold/40 bg-accent/10 shadow-lg shadow-accent/5' 
-                      : 'border-fg/10'
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, scale: isPlaying ? 1.01 : 1 }}
+                  transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.04 }}
+                  className={`p-5 rounded-3xl relative transition-colors duration-300 ${
+                    isPlaying
+                      ? 'bg-gold/[0.06] ring-2 ring-gold/40 shadow-[0_12px_28px_-14px_rgba(127,37,132,0.45)]'
+                      : 'bg-surface shadow-[0_8px_24px_-14px_rgba(35,21,42,0.15)]'
                   }`}
                 >
                    <div className="flex justify-between items-start mb-4">
@@ -816,7 +797,7 @@ export function QuranScreen() {
                        )}
                      </div>
                    )}
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -831,13 +812,18 @@ export function QuranScreen() {
             />
           </Suspense>
         )}
-      </div>
+      </motion.div>
     );
   }
 
   return (
     <>
-    <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-6 pt-12 pb-8 text-fg">
+    <motion.div
+      initial={{ opacity: 0, x: -16 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-6 pt-12 pb-8 text-fg"
+    >
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-fg tracking-tight mb-1">{t.quranTitle}</h1>
         <p className="text-xs text-sage opacity-85 font-semibold">{t.quranSurahs}</p>
@@ -919,10 +905,10 @@ export function QuranScreen() {
 
       {/* Verse of the day */}
       {verseOfDay && !query && (
-        <div className="mb-6 bg-ink/70 backdrop-blur-xl border border-gold/20 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div className="mb-6 bg-surface rounded-3xl p-5 shadow-[0_8px_24px_-12px_rgba(35,21,42,0.15)] relative overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-gold flex items-center gap-1.5">
-              <Sparkles size={12} />
+              <BookOpenText size={14} />
               {lang === 'es' ? 'Versículo del día' : lang === 'ar' ? 'آية اليوم' : lang === 'fr' ? 'Verset du jour' : lang === 'pt' ? 'Versículo do dia' : lang === 'tr' ? 'Günün ayeti' : lang === 'de' ? 'Vers des Tages' : 'Verse of the day'}
             </span>
             <button
@@ -1017,7 +1003,7 @@ export function QuranScreen() {
           ))}
         </div>
       )}
-    </div>
+    </motion.div>
     </>
   );
 }

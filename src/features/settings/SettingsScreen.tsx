@@ -1,20 +1,185 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSettings } from './useSettings';
-import { isAccountable } from './SettingsContext';
+import { isAccountable, type ReminderSettings } from './SettingsContext';
 import { usePrayerData } from '../prayer/PrayerContext';
 import { translations } from '../../shared/translations';
 import { SUNNI_METHODS } from '../prayer/prayerTime';
 import { playAdhanSound } from '../../shared/audio';
+import { ScreenHeader, ui } from '../../shared/ScreenHeader';
+import { useScrollLock } from '../../shared/useScrollLock';
 import {
-  Bell, BellOff, Clock, Palette, MapPin,
-  Play, Pause, RefreshCw, Navigation,
-  Map, Search, Globe, RotateCcw, ShieldCheck, ShieldAlert, BookOpen, ChevronRight, ChevronLeft
+  BellOff, BellRing, Clock, MapPin, Play, Pause, RefreshCw, Navigation,
+  Map, Search, Globe, RotateCcw, ShieldCheck, ShieldAlert, BookOpen, ChevronRight,
+  ChevronsUpDown, Check, Calculator, SlidersHorizontal, Landmark, CalendarDays,
+  UtensilsCrossed, Volume2, Sun, Sunrise, SunDim, Sunset, Moon, ListChecks, ListOrdered,
+  Eye, CalendarClock, Headphones, Vibrate, Activity, User, Minus, Plus, ExternalLink, Zap,
+  Music, type LucideIcon,
 } from 'lucide-react';
 import { LearnPrayerScreen } from '../learn/LearnPrayerScreen';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 
-const LOCATION_T: Record<string, string> = {
-  en: 'Location', es: 'Ubicación', ar: 'الموقع', fr: 'Lieu', de: 'Ort', tr: 'Konum', pt: 'Local',
+// ---------------------------------------------------------------------------
+// Localized strings used only on this screen (fallback: English)
+// ---------------------------------------------------------------------------
+
+type Strings = {
+  general: string; language: string; location: string; prayerTimes: string;
+  noAdjust: string; adjusted: (n: number) => string;
+  notifications: string; permTitle: string; permDesc: string; enable: string;
+  preAlert: string; preAlertDesc: string; off: string; min: string;
+  jumuah: string; jumuahDesc: string; islamicDates: string; islamicDatesDesc: string;
+  silent: string; silentDesc: string; from: string; until: string;
+  sounds: string; preview: string; stop: string;
+  adhkar: string; morning: string; evening: string;
+  afterFajr: (n: number) => string; afterAsr: (n: number) => string;
+  home: string; tracker: string; trackerDesc: string;
+  learn: string; learnDesc: string; learnOnHome: string;
+  wallpaperDesc: string; autoWp: string; autoWpDesc: string; logoNote: string;
+  quran: string; tasbih: string; profile: string; searchResults: string;
+  resetQ: string; cancel: string;
+};
+
+const S: Record<string, Strings> = {
+  en: {
+    general: 'General', language: 'Language', location: 'Location', prayerTimes: 'Prayer times',
+    noAdjust: 'None', adjusted: n => `${n} adjusted`,
+    notifications: 'Notifications', permTitle: 'Notifications are off',
+    permDesc: 'Allow notifications to receive prayer alerts.', enable: 'Enable',
+    preAlert: 'Pre-prayer alert', preAlertDesc: 'Extra reminder before prayer time', off: 'Off', min: 'min',
+    jumuah: "Jumu'ah reminder", jumuahDesc: '30 min before Friday Dhuhr',
+    islamicDates: 'Islamic date alerts', islamicDatesDesc: 'Ramadan, Eid, Laylat al-Qadr, Ashura…',
+    silent: 'Silent night mode', silentDesc: 'No notifications at night (Fajr always on)', from: 'From', until: 'Until',
+    sounds: 'Adhan sounds', preview: 'Play preview', stop: 'Stop preview',
+    adhkar: 'Adhkar reminders', morning: 'Morning adhkar', evening: 'Evening adhkar',
+    afterFajr: n => `${n} min after Fajr`, afterAsr: n => `${n} min after Asr`,
+    home: 'Home screen', tracker: 'Prayer tracker', trackerDesc: 'The "did you pray?" card and notification buttons',
+    learn: 'Learn to pray', learnDesc: 'Salah · Wudu · Ghusl, step by step', learnOnHome: 'Show "Learn to pray" on Home',
+    wallpaperDesc: 'Tints the card on the Home screen.', autoWp: 'Auto wallpaper on holy days',
+    autoWpDesc: 'Switches itself (Arafah, Ramadan, Eid…)',
+    logoNote: 'Changes the in-app logo instantly. The iPhone home-screen icon only updates when you re-add the app (an iOS limitation).',
+    quran: 'Quran', tasbih: 'Tasbih', profile: 'Profile', searchResults: 'Results',
+    resetQ: 'Reset all settings to their defaults?', cancel: 'Cancel',
+  },
+  es: {
+    general: 'General', language: 'Idioma', location: 'Ubicación', prayerTimes: 'Horarios de oración',
+    noAdjust: 'Ninguno', adjusted: n => `${n} ${n === 1 ? 'ajustado' : 'ajustados'}`,
+    notifications: 'Notificaciones', permTitle: 'Notificaciones desactivadas',
+    permDesc: 'Permite las notificaciones para recibir los avisos de oración.', enable: 'Activar',
+    preAlert: 'Alerta previa', preAlertDesc: 'Aviso anticipado antes del rezo', off: 'Desactivado', min: 'min',
+    jumuah: "Recordatorio Jumu'ah", jumuahDesc: 'Aviso 30 min antes del Dhuhr del viernes',
+    islamicDates: 'Fechas islámicas', islamicDatesDesc: 'Ramadán, Eid, Laylatul Qadr, Ashura…',
+    silent: 'Modo silencio nocturno', silentDesc: 'Sin notificaciones de noche (Fajr siempre activo)', from: 'Desde', until: 'Hasta',
+    sounds: 'Sonidos del adhan', preview: 'Escuchar', stop: 'Detener',
+    adhkar: 'Recordatorios de adhkar', morning: 'Adhkar de la mañana', evening: 'Adhkar de la tarde',
+    afterFajr: n => `${n} min después del Fajr`, afterAsr: n => `${n} min después del Asr`,
+    home: 'Pantalla de inicio', tracker: 'Registro de rezos', trackerDesc: 'La tarjeta de "¿has rezado?" y los botones de la notificación',
+    learn: 'Aprende a rezar', learnDesc: 'Salah · Wudu · Ghusl, paso a paso', learnOnHome: 'Mostrar "Aprende a rezar" en inicio',
+    wallpaperDesc: 'Da color a la tarjeta de la pantalla de inicio.', autoWp: 'Fondo automático en días sagrados',
+    autoWpDesc: 'Cambia solo (Arafah, Ramadán, Eid…)',
+    logoNote: 'Cambia el logo dentro de la app al instante. El icono de la pantalla de inicio del iPhone solo se actualiza al volver a añadir la app (limitación de iOS).',
+    quran: 'Corán', tasbih: 'Tasbih', profile: 'Perfil', searchResults: 'Resultados',
+    resetQ: '¿Restablecer todos los ajustes a sus valores por defecto?', cancel: 'Cancelar',
+  },
+  ar: {
+    general: 'عام', language: 'اللغة', location: 'الموقع', prayerTimes: 'مواقيت الصلاة',
+    noAdjust: 'لا يوجد', adjusted: n => `${n} معدّل`,
+    notifications: 'الإشعارات', permTitle: 'الإشعارات متوقفة',
+    permDesc: 'اسمح بالإشعارات لتصلك تنبيهات الصلاة.', enable: 'تفعيل',
+    preAlert: 'تنبيه مبكر', preAlertDesc: 'إشعار قبل وقت الصلاة', off: 'مُعطَّل', min: 'د',
+    jumuah: 'تذكير الجمعة', jumuahDesc: '30 دقيقة قبل الظهر كل جمعة',
+    islamicDates: 'التواريخ الإسلامية', islamicDatesDesc: 'رمضان، عيد، ليلة القدر، عاشوراء…',
+    silent: 'الوضع الصامت الليلي', silentDesc: 'بدون إشعارات ليلاً (الفجر دائماً نشط)', from: 'من', until: 'إلى',
+    sounds: 'أصوات الأذان', preview: 'استماع', stop: 'إيقاف',
+    adhkar: 'تذكير الأذكار', morning: 'أذكار الصباح', evening: 'أذكار المساء',
+    afterFajr: n => `بعد الفجر بـ ${n} دقيقة`, afterAsr: n => `بعد العصر بـ ${n} دقيقة`,
+    home: 'الشاشة الرئيسية', tracker: 'سجل الصلوات', trackerDesc: 'بطاقة "هل صليت؟" وأزرار الإشعار',
+    learn: 'تعلّم الصلاة', learnDesc: 'الصلاة · الوضوء · الغسل خطوة بخطوة', learnOnHome: 'إظهار "تعلّم الصلاة" في الرئيسية',
+    wallpaperDesc: 'يلوّن بطاقة الشاشة الرئيسية.', autoWp: 'خلفية تلقائية في الأيام المباركة',
+    autoWpDesc: 'يتغيّر تلقائياً (عرفة، رمضان، العيد…)',
+    logoNote: 'يتغيّر شعار التطبيق فوراً داخل التطبيق. أما أيقونة الشاشة الرئيسية في الآيفون فلا تتحدّث إلا بإعادة إضافة التطبيق (قيد من iOS).',
+    quran: 'القرآن', tasbih: 'التسبيح', profile: 'الملف الشخصي', searchResults: 'النتائج',
+    resetQ: 'إعادة كل الإعدادات إلى قيمها الافتراضية؟', cancel: 'إلغاء',
+  },
+  fr: {
+    general: 'Général', language: 'Langue', location: 'Lieu', prayerTimes: 'Horaires de prière',
+    noAdjust: 'Aucun', adjusted: n => `${n} ajusté${n > 1 ? 's' : ''}`,
+    notifications: 'Notifications', permTitle: 'Notifications désactivées',
+    permDesc: 'Autorisez les notifications pour recevoir les alertes de prière.', enable: 'Activer',
+    preAlert: 'Alerte anticipée', preAlertDesc: 'Rappel supplémentaire avant la prière', off: 'Désactivé', min: 'min',
+    jumuah: 'Rappel du Jumu‘ah', jumuahDesc: '30 min avant le Dhuhr du vendredi',
+    islamicDates: 'Dates islamiques', islamicDatesDesc: 'Ramadan, Aïd, Laylat al-Qadr, Achoura…',
+    silent: 'Mode nuit silencieux', silentDesc: 'Pas de notifications la nuit (Fajr toujours actif)', from: 'De', until: 'À',
+    sounds: 'Sons de l’adhan', preview: 'Écouter', stop: 'Arrêter',
+    adhkar: 'Rappels d’adhkar', morning: 'Adhkar du matin', evening: 'Adhkar du soir',
+    afterFajr: n => `${n} min après Fajr`, afterAsr: n => `${n} min après Asr`,
+    home: 'Écran d’accueil', tracker: 'Suivi des prières', trackerDesc: 'La carte « as-tu prié ? » et les boutons de notification',
+    learn: 'Apprendre à prier', learnDesc: 'Salah · Wudu · Ghusl, pas à pas', learnOnHome: 'Afficher « Apprendre à prier » sur l’accueil',
+    wallpaperDesc: 'Colore la carte de l’écran d’accueil.', autoWp: 'Fond automatique les jours saints',
+    autoWpDesc: 'Change tout seul (Arafat, Ramadan, Aïd…)',
+    logoNote: 'Change le logo dans l’app instantanément. L’icône de l’écran d’accueil de l’iPhone ne se met à jour qu’en réajoutant l’app (limite d’iOS).',
+    quran: 'Coran', tasbih: 'Tasbih', profile: 'Profil', searchResults: 'Résultats',
+    resetQ: 'Rétablir tous les réglages par défaut ?', cancel: 'Annuler',
+  },
+  de: {
+    general: 'Allgemein', language: 'Sprache', location: 'Ort', prayerTimes: 'Gebetszeiten',
+    noAdjust: 'Keine', adjusted: n => `${n} angepasst`,
+    notifications: 'Benachrichtigungen', permTitle: 'Benachrichtigungen aus',
+    permDesc: 'Erlaube Benachrichtigungen, um Gebetserinnerungen zu erhalten.', enable: 'Aktivieren',
+    preAlert: 'Vorab-Erinnerung', preAlertDesc: 'Zusätzliche Erinnerung vor dem Gebet', off: 'Aus', min: 'Min.',
+    jumuah: 'Jumu‘a-Erinnerung', jumuahDesc: '30 Min. vor dem Freitags-Dhuhr',
+    islamicDates: 'Islamische Daten', islamicDatesDesc: 'Ramadan, Eid, Laylat al-Qadr, Aschura…',
+    silent: 'Stiller Nachtmodus', silentDesc: 'Nachts keine Benachrichtigungen (Fadschr immer an)', from: 'Von', until: 'Bis',
+    sounds: 'Adhan-Töne', preview: 'Anhören', stop: 'Stoppen',
+    adhkar: 'Adhkar-Erinnerungen', morning: 'Morgen-Adhkar', evening: 'Abend-Adhkar',
+    afterFajr: n => `${n} Min. nach Fadschr`, afterAsr: n => `${n} Min. nach Asr`,
+    home: 'Startbildschirm', tracker: 'Gebets-Tracker', trackerDesc: 'Die Karte „Hast du gebetet?“ und Benachrichtigungs-Buttons',
+    learn: 'Beten lernen', learnDesc: 'Salah · Wudu · Ghusl, Schritt für Schritt', learnOnHome: '„Beten lernen“ auf Start zeigen',
+    wallpaperDesc: 'Färbt die Karte auf dem Startbildschirm.', autoWp: 'Automatischer Hintergrund an heiligen Tagen',
+    autoWpDesc: 'Wechselt von selbst (Arafat, Ramadan, Eid…)',
+    logoNote: 'Ändert das Logo in der App sofort. Das iPhone-Homescreen-Symbol ändert sich erst, wenn du die App neu hinzufügst (iOS-Einschränkung).',
+    quran: 'Koran', tasbih: 'Tasbih', profile: 'Profil', searchResults: 'Ergebnisse',
+    resetQ: 'Alle Einstellungen auf Standard zurücksetzen?', cancel: 'Abbrechen',
+  },
+  tr: {
+    general: 'Genel', language: 'Dil', location: 'Konum', prayerTimes: 'Namaz vakitleri',
+    noAdjust: 'Yok', adjusted: n => `${n} ayarlı`,
+    notifications: 'Bildirimler', permTitle: 'Bildirimler kapalı',
+    permDesc: 'Namaz uyarıları almak için bildirimlere izin ver.', enable: 'Aç',
+    preAlert: 'Ön uyarı', preAlertDesc: 'Vakitten önce ek hatırlatma', off: 'Kapalı', min: 'dk',
+    jumuah: 'Cuma hatırlatıcısı', jumuahDesc: 'Cuma öğle namazından 30 dk önce',
+    islamicDates: 'İslami günler', islamicDatesDesc: 'Ramazan, Bayram, Kadir Gecesi, Aşure…',
+    silent: 'Sessiz gece modu', silentDesc: 'Gece bildirim yok (İmsak her zaman açık)', from: 'Başlangıç', until: 'Bitiş',
+    sounds: 'Ezan sesleri', preview: 'Dinle', stop: 'Durdur',
+    adhkar: 'Zikir hatırlatıcıları', morning: 'Sabah zikirleri', evening: 'Akşam zikirleri',
+    afterFajr: n => `İmsaktan ${n} dk sonra`, afterAsr: n => `İkindiden ${n} dk sonra`,
+    home: 'Ana ekran', tracker: 'Namaz takibi', trackerDesc: '"Kıldın mı?" kartı ve bildirim düğmeleri',
+    learn: 'Namaz öğren', learnDesc: 'Namaz · Abdest · Gusül, adım adım', learnOnHome: '"Namaz öğren"i ana ekranda göster',
+    wallpaperDesc: 'Ana ekrandaki kartı renklendirir.', autoWp: 'Mübarek günlerde otomatik arka plan',
+    autoWpDesc: 'Kendiliğinden değişir (Arefe, Ramazan, Bayram…)',
+    logoNote: 'Uygulama içi logo hemen değişir. iPhone ana ekran simgesi yalnızca uygulamayı yeniden eklediğinde güncellenir (iOS sınırlaması).',
+    quran: 'Kuran', tasbih: 'Tesbih', profile: 'Profil', searchResults: 'Sonuçlar',
+    resetQ: 'Tüm ayarlar varsayılana sıfırlansın mı?', cancel: 'Vazgeç',
+  },
+  pt: {
+    general: 'Geral', language: 'Idioma', location: 'Local', prayerTimes: 'Horários de oração',
+    noAdjust: 'Nenhum', adjusted: n => `${n} ajustado${n > 1 ? 's' : ''}`,
+    notifications: 'Notificações', permTitle: 'Notificações desativadas',
+    permDesc: 'Permita as notificações para receber os avisos de oração.', enable: 'Ativar',
+    preAlert: 'Alerta prévio', preAlertDesc: 'Lembrete extra antes da oração', off: 'Desativado', min: 'min',
+    jumuah: 'Lembrete de Jumu‘ah', jumuahDesc: '30 min antes do Dhuhr de sexta',
+    islamicDates: 'Datas islâmicas', islamicDatesDesc: 'Ramadã, Eid, Laylat al-Qadr, Ashura…',
+    silent: 'Modo noturno silencioso', silentDesc: 'Sem notificações à noite (Fajr sempre ativo)', from: 'De', until: 'Até',
+    sounds: 'Sons do adhan', preview: 'Ouvir', stop: 'Parar',
+    adhkar: 'Lembretes de adhkar', morning: 'Adhkar da manhã', evening: 'Adhkar da tarde',
+    afterFajr: n => `${n} min depois do Fajr`, afterAsr: n => `${n} min depois do Asr`,
+    home: 'Tela inicial', tracker: 'Registro de orações', trackerDesc: 'O cartão "você rezou?" e os botões da notificação',
+    learn: 'Aprenda a rezar', learnDesc: 'Salah · Wudu · Ghusl, passo a passo', learnOnHome: 'Mostrar "Aprenda a rezar" no início',
+    wallpaperDesc: 'Dá cor ao cartão da tela inicial.', autoWp: 'Fundo automático em dias sagrados',
+    autoWpDesc: 'Muda sozinho (Arafat, Ramadã, Eid…)',
+    logoNote: 'Muda o logo dentro do app na hora. O ícone da tela inicial do iPhone só atualiza ao adicionar o app de novo (limitação do iOS).',
+    quran: 'Alcorão', tasbih: 'Tasbih', profile: 'Perfil', searchResults: 'Resultados',
+    resetQ: 'Restaurar todos os ajustes para o padrão?', cancel: 'Cancelar',
+  },
 };
 
 const LOCALIZED_PRAYERS: Record<string, Record<string, string>> = {
@@ -37,41 +202,305 @@ const CLOCK_T: Record<string, { title: string }> = {
   pt: { title: 'Formato de hora' },
 };
 
+const AGE_T: Record<string, { label: string; desc: string; notSet: string; child: string; adult: string }> = {
+  en: { label: 'Age', desc: 'Used to adapt prayer reminders to your stage.', notSet: 'Not set', child: 'Learning mode: prayers are encouraged gently — no pressure.', adult: 'Accountable mode: full reminders and streak tracking.' },
+  es: { label: 'Edad', desc: 'Se usa para adaptar los recordatorios a tu etapa.', notSet: 'Sin definir', child: 'Modo aprendizaje: los rezos se animan con cariño, sin presión.', adult: 'Modo responsable: recordatorios completos y seguimiento de racha.' },
+  ar: { label: 'العمر', desc: 'يُستخدم لتكييف التذكيرات حسب مرحلتك.', notSet: 'غير محدد', child: 'وضع التعلّم: تُشجَّع الصلوات بلطف دون ضغط.', adult: 'وضع المكلَّف: تذكيرات كاملة وتتبع للاستمرارية.' },
+  fr: { label: 'Âge', desc: 'Adapte les rappels à votre étape.', notSet: 'Non défini', child: 'Mode apprentissage : prières encouragées en douceur.', adult: 'Mode responsable : rappels complets et suivi de série.' },
+  de: { label: 'Alter', desc: 'Passt Erinnerungen an deine Phase an.', notSet: 'Nicht gesetzt', child: 'Lernmodus: Gebete werden sanft gefördert.', adult: 'Verantwortlich: volle Erinnerungen und Serien-Tracking.' },
+  tr: { label: 'Yaş', desc: 'Hatırlatıcıları aşamana göre uyarlar.', notSet: 'Belirtilmedi', child: 'Öğrenme modu: namazlar nazikçe teşvik edilir.', adult: 'Sorumlu mod: tam hatırlatıcılar ve seri takibi.' },
+  pt: { label: 'Idade', desc: 'Usada para adaptar os lembretes à sua fase.', notSet: 'Não definida', child: 'Modo aprendizagem: orações incentivadas com carinho.', adult: 'Modo responsável: lembretes completos e sequência.' },
+};
+
+const LANGUAGES: { code: ReminderSettings['language']; label: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'tr', label: 'Türkçe' },
+  { code: 'pt', label: 'Português' },
+  { code: 'ur', label: 'اردو' },
+  { code: 'id', label: 'Indonesia' },
+  { code: 'ms', label: 'Melayu' },
+  { code: 'bn', label: 'বাংলা' },
+  { code: 'fa', label: 'فارسی' },
+  { code: 'ru', label: 'Русский' },
+] as const;
+
+const RECITERS = [
+  { id: 'ar.alafasy', name: 'Mishary Alafasy', ar: 'مشاري راشد العفاسي' },
+  { id: 'ar.yasseraddussari', name: 'Yasser Al-Dossari', ar: 'ياسر الدوسري' },
+  { id: 'ar.saadghamidi', name: 'Saad Al-Ghamdi', ar: 'سعد الغامدي' },
+  { id: 'ar.abdurrahmaansudais', name: 'Abdul Rahman Al-Sudais', ar: 'السديس' },
+  { id: 'ar.mahermuaiqly', name: 'Maher Al-Muaiqly', ar: 'ماهر المعيقلي' },
+  { id: 'ar.husary', name: 'Mahmoud Khalil Al-Husary', ar: 'الحصري' },
+  { id: 'ar.ahmedajamy', name: 'Ahmed Al-Ajamy', ar: 'أحمد بن علي العجمي' },
+  { id: 'ar.shaatree', name: 'Abu Bakr Al-Shatri', ar: 'أبو بكر الشاطري' },
+];
+
+const PRAYER_KEYS = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
+type PrayerKey = typeof PRAYER_KEYS[number];
+
+const PRAYER_ICONS: Record<PrayerKey, LucideIcon> = {
+  Fajr: Sunrise, Sunrise: Sun, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon,
+};
+
+// Swatches mirror the Home card tints (image wallpapers use their own photo).
+const WALLPAPER_SWATCH: Record<string, { img?: string; bg?: string }> = {
+  plum: { bg: 'bg-gradient-to-br from-accent-bright via-accent to-accent-deep' },
+  arafat: { img: '/arafat_wallpaper.png' },
+  mosque: { img: '/mosque_night_wp.png' },
+  navy_gold: { img: '/navy_gold_wp.png' },
+  emerald: { bg: 'bg-gradient-to-br from-emerald-600 to-emerald-900' },
+  charcoal: { bg: 'bg-gradient-to-br from-zinc-600 to-zinc-900' },
+  midnight: { bg: 'bg-gradient-to-br from-blue-800 to-slate-900' },
+  rose: { bg: 'bg-gradient-to-br from-rose-500 to-rose-900' },
+  ocean: { bg: 'bg-gradient-to-br from-cyan-600 to-cyan-900' },
+};
+
+// ---------------------------------------------------------------------------
+// iOS-style building blocks
+// ---------------------------------------------------------------------------
+
+// Inset divider: every row after the first in a group draws a hairline above
+// its text column (not under the icon), like iOS grouped lists.
+const DIVIDER = 'border-line [.srow~.srow_&]:border-t';
+
+function Section({ title, footer, children }: { title?: string; footer?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mb-7">
+      {title && <h2 className="px-4 mb-2 text-[13px] font-semibold text-sage">{title}</h2>}
+      <div className={`${ui.card} overflow-hidden`}>{children}</div>
+      {footer && <div className="px-4 mt-2 text-[12px] leading-relaxed text-sage">{footer}</div>}
+    </section>
+  );
+}
+
+function IconBox({ icon: Icon, danger }: { icon: LucideIcon; danger?: boolean }) {
+  return (
+    <span
+      className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
+        danger ? 'bg-red-500/10 text-red-600' : 'bg-gold/10 text-gold'
+      }`}
+    >
+      <Icon size={18} strokeWidth={2} />
+    </span>
+  );
+}
+
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`relative inline-flex w-[51px] h-[31px] shrink-0 rounded-full transition-colors duration-200 ${
+        on ? 'bg-accent' : 'bg-fg/15'
+      }`}
+    >
+      <span
+        className={`absolute top-[2px] start-[2px] w-[27px] h-[27px] rounded-full bg-surface shadow-md transition-transform duration-200 ${
+          on ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
+        }`}
+      />
+    </span>
+  );
+}
+
+// `key` is declared because the project ships without @types/react.
+type Keyed = { key?: React.Key };
+
+interface RowProps extends Keyed {
+  icon?: LucideIcon;
+  inset?: boolean; // keep alignment with icon rows when there is no icon
+  danger?: boolean;
+  label: React.ReactNode;
+  sub?: React.ReactNode;
+  value?: React.ReactNode;
+  chevron?: boolean;
+  trailing?: React.ReactNode;
+  onClick?: () => void;
+  role?: string;
+  checked?: boolean;
+}
+
+function Row({ icon, inset, danger, label, sub, value, chevron, trailing, onClick, role, checked }: RowProps) {
+  const content = (
+    <>
+      {icon ? <IconBox icon={icon} danger={danger} /> : inset ? <span className="w-8 shrink-0" /> : null}
+      <span className={`flex-1 min-w-0 flex items-center gap-3 self-stretch py-3 pe-4 ${DIVIDER}`}>
+        <span className="flex-1 min-w-0 text-start">
+          <span className={`block text-[15px] leading-snug ${danger ? 'text-red-600' : 'text-fg'}`}>{label}</span>
+          {sub && <span className="block text-[13px] leading-snug text-sage mt-0.5">{sub}</span>}
+        </span>
+        {value != null && <span className="text-[15px] text-sage truncate max-w-[45%] text-end">{value}</span>}
+        {trailing}
+        {chevron && <ChevronRight size={18} className="text-sage/60 shrink-0 rtl:rotate-180" />}
+      </span>
+    </>
+  );
+  const cls = 'srow w-full flex items-center gap-3 ps-4 min-h-[52px] text-start';
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        role={role}
+        aria-checked={role === 'switch' ? checked : undefined}
+        className={`${cls} transition-colors active:bg-fg/[0.04] focus-visible:outline-none focus-visible:bg-gold/[0.06]`}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <div className={cls}>{content}</div>;
+}
+
+function SwitchRow({ on, onToggle, ...rest }: Omit<RowProps, 'onClick' | 'trailing' | 'role' | 'checked' | 'value' | 'chevron'> & { on: boolean; onToggle: () => void }) {
+  return <Row {...rest} onClick={onToggle} role="switch" checked={on} trailing={<Switch on={on} />} />;
+}
+
+interface SelectRowProps extends Keyed {
+  icon?: LucideIcon;
+  inset?: boolean;
+  label: string;
+  sub?: React.ReactNode;
+  value: string | number;
+  options: { value: string | number; label: string }[];
+  onChange: (raw: string) => void;
+  trailing?: React.ReactNode;
+}
+
+// A row whose value opens the native picker (wheel on iOS) via an invisible <select>.
+function SelectRow({ icon, inset, label, sub, value, options, onChange, trailing }: SelectRowProps) {
+  const current = options.find(o => String(o.value) === String(value))?.label ?? '';
+  return (
+    <div className="srow flex items-center gap-3 ps-4 min-h-[52px]">
+      {icon ? <IconBox icon={icon} /> : inset ? <span className="w-8 shrink-0" /> : null}
+      <span className={`flex-1 min-w-0 flex items-center gap-2 self-stretch ${trailing ? 'pe-2' : 'pe-4'} ${DIVIDER}`}>
+        <label className="relative flex-1 min-w-0 flex items-center gap-2 self-stretch py-3 cursor-pointer rounded-lg has-[select:focus-visible]:bg-gold/[0.06]">
+          <span className="flex-1 min-w-0 text-start">
+            <span className="block text-[15px] leading-snug text-fg">{label}</span>
+            {sub && <span className="block text-[13px] leading-snug text-sage mt-0.5">{sub}</span>}
+          </span>
+          <span className="text-[15px] text-sage truncate max-w-[50%] text-end">{current}</span>
+          <ChevronsUpDown size={16} className="text-sage/60 shrink-0" />
+          <select
+            aria-label={label}
+            value={String(value)}
+            onChange={e => onChange(e.target.value)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base appearance-none"
+          >
+            {options.map(o => (
+              <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+        {trailing}
+      </span>
+    </div>
+  );
+}
+
+function Segmented<T extends string | boolean>({
+  options, value, onChange, id, className = '',
+}: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; id: string; className?: string }) {
+  return (
+    <div role="radiogroup" className={`grid grid-flow-col auto-cols-fr p-[3px] rounded-xl bg-fg/[0.06] ${className}`}>
+      {options.map(o => {
+        const active = o.value === value;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`relative h-10 px-3 rounded-[9px] text-[13px] font-semibold transition-colors ${active ? 'text-fg' : 'text-sage'}`}
+          >
+            {active && (
+              <motion.span
+                layoutId={`seg-${id}`}
+                className="absolute inset-0 rounded-[9px] bg-surface shadow-sm"
+                transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+              />
+            )}
+            <span className="relative">{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CheckRow({ label, sub, selected, onClick, dir }: Keyed & { label: string; sub?: string; selected: boolean; onClick: () => void; dir?: string }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onClick}
+      className="srow w-full flex items-center ps-4 min-h-[52px] text-start transition-colors active:bg-fg/[0.04]"
+    >
+      <span className={`flex-1 min-w-0 flex items-center gap-3 self-stretch py-3 pe-4 ${DIVIDER}`}>
+        <span className="flex-1 min-w-0">
+          <span dir={dir} className={`block text-[15px] leading-snug ${selected ? 'text-gold font-semibold' : 'text-fg'}`}>{label}</span>
+          {sub && <span className="block text-[13px] leading-snug text-sage mt-0.5">{sub}</span>}
+        </span>
+        {selected && <Check size={20} className="text-gold shrink-0" />}
+      </span>
+    </button>
+  );
+}
+
+// Full-screen drill-in page (hides the tab bar while open).
+function SubPage({ title, onBack, children }: Keyed & { title: string; onBack: () => void; children: React.ReactNode }) {
+  useScrollLock();
+  return (
+    <motion.div
+      className={`${ui.overlay} app-scroll`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <ScreenHeader title={title} onBack={onBack} />
+      <div className="max-w-xl mx-auto px-4 pt-2 pb-28">{children}</div>
+    </motion.div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Screen
+// ---------------------------------------------------------------------------
+
+type Page = 'language' | 'method' | 'reciter' | 'offsets';
+
 export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
   const {
     settings, updateSetting, notificationPermission,
     requestNotificationPermission, resetSettings,
   } = useSettings();
-  const { resolvedCityName, refreshPrayerTimes } = usePrayerData();
-  
+  const { resolvedCityName, refreshPrayerTimes, prayerData } = usePrayerData();
+
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
-  
-  const [activeSection, setActiveSection] = useState<'profile' | 'sound' | 'time' | 'appearance'>('profile');
-  
+  const s = S[lang] || S.en;
+  const ageT = AGE_T[lang] || AGE_T.en;
+  const prayerName = (p: string) => (LOCALIZED_PRAYERS[lang] || LOCALIZED_PRAYERS.en)[p] || p;
+
+  const [page, setPage] = useState<Page | null>(null);
   // Learn-to-pray overlay (also openable here, not only from Home)
   const [showLearn, setShowLearn] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   // Audio preview state
   const [playingPreview, setPlayingPreview] = useState<string | null>(null);
   const stopAudioRef = useRef<(() => void) | null>(null);
-
-  const ageT: Record<string, { label: string; desc: string; notSet: string; child: string; adult: string }> = {
-    en: { label: 'Age', desc: 'Used to adapt prayer reminders to your stage.', notSet: 'Not set', child: 'Learning mode: prayers are encouraged gently — no pressure.', adult: 'Accountable mode: full reminders and streak tracking.' },
-    es: { label: 'Edad', desc: 'Se usa para adaptar los recordatorios a tu etapa.', notSet: 'Sin definir', child: 'Modo aprendizaje: los rezos se animan con cariño, sin presión.', adult: 'Modo responsable: recordatorios completos y seguimiento de racha.' },
-    ar: { label: 'العمر', desc: 'يُستخدم لتكييف التذكيرات حسب مرحلتك.', notSet: 'غير محدد', child: 'وضع التعلّم: تُشجَّع الصلوات بلطف دون ضغط.', adult: 'وضع المكلَّف: تذكيرات كاملة وتتبع للاستمرارية.' },
-    fr: { label: 'Âge', desc: 'Adapte les rappels à votre étape.', notSet: 'Non défini', child: 'Mode apprentissage : prières encouragées en douceur.', adult: 'Mode responsable : rappels complets et suivi de série.' },
-    de: { label: 'Alter', desc: 'Passt Erinnerungen an deine Phase an.', notSet: 'Nicht gesetzt', child: 'Lernmodus: Gebete werden sanft gefördert.', adult: 'Verantwortlich: volle Erinnerungen und Serien-Tracking.' },
-    tr: { label: 'Yaş', desc: 'Hatırlatıcıları aşamana göre uyarlar.', notSet: 'Belirtilmedi', child: 'Öğrenme modu: namazlar nazikçe teşvik edilir.', adult: 'Sorumlu mod: tam hatırlatıcılar ve seri takibi.' },
-    pt: { label: 'Idade', desc: 'Usada para adaptar os lembretes à sua fase.', notSet: 'Não definida', child: 'Modo aprendizagem: orações incentivadas com carinho.', adult: 'Modo responsável: lembretes completos e sequência.' },
-  };
-  const activeAgeT = ageT[lang] || ageT.en;
 
   // Manual city search states
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
-
-  // Localization strings (moved to the top of SettingsScreen component)
 
   // Cleanup audio preview
   useEffect(() => {
@@ -87,12 +516,12 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
     } else {
       if (stopAudioRef.current) stopAudioRef.current();
       setPlayingPreview(soundKey);
-      
+
       const stopFn = playAdhanSound(soundType);
       stopAudioRef.current = () => {
         stopFn();
       };
-      
+
       // Auto reset playing state after 15 seconds (for previews)
       setTimeout(() => {
         setPlayingPreview(prev => prev === soundKey ? null : prev);
@@ -123,961 +552,680 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
     updateSetting('locationMode', 'manual');
     updateSetting('manualLatitude', parseFloat(city.lat));
     updateSetting('manualLongitude', parseFloat(city.lon));
-    
+
     const shortName = city.display_name.split(',').slice(0, 2).join(',').trim();
     updateSetting('manualCityName', shortName);
-    
+
     setSearchResults([]);
     setSearchQuery('');
   };
 
   const handleOpenOnMap = () => {
-    const lat = settings.locationMode === 'auto' ? 36.507 : settings.manualLatitude;
-    const lng = settings.locationMode === 'auto' ? -4.767 : settings.manualLongitude;
+    const lat = prayerData?.meta?.latitude ?? settings.manualLatitude;
+    const lng = prayerData?.meta?.longitude ?? settings.manualLongitude;
     window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshPrayerTimes();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleReset = () => {
     resetSettings();
     if (stopAudioRef.current) stopAudioRef.current();
     setPlayingPreview(null);
+    setConfirmReset(false);
   };
 
+  // ---- derived display values ----
+  const method = SUNNI_METHODS.find(m => m.id === settings.calculationMethod);
+  const languageLabel = LANGUAGES.find(l => l.code === settings.language)?.label ?? settings.language;
+  const reciter = RECITERS.find(r => r.id === settings.reciter);
+  const adjustedCount = PRAYER_KEYS.filter(p => (settings.offsets[p] || 0) !== 0).length;
+
+  const hourLabel = (h: number) =>
+    settings.use24h ? `${String(h).padStart(2, '0')}:00` : `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+  const hourOptions = Array.from({ length: 24 }, (_, i) => ({ value: i, label: hourLabel(i) }));
+
+  const fajrSoundOptions = [
+    { value: 'makkah', label: t.soundMakkah },
+    { value: 'madinah', label: t.soundMadinah },
+    { value: 'alafasy', label: t.soundAlafasy },
+    { value: 'chime', label: t.soundChime },
+    { value: 'beep', label: t.soundBeep },
+    { value: 'none', label: t.soundNone },
+  ];
+  const generalSoundOptions = [
+    { value: 'chime', label: t.soundChime },
+    { value: 'beep', label: t.soundBeep },
+    { value: 'makkah', label: t.soundMakkah },
+    { value: 'madinah', label: t.soundMadinah },
+    { value: 'alafasy', label: t.soundAlafasy },
+    { value: 'none', label: t.soundNone },
+  ];
+
+  const previewButton = (key: string, sound: string) => {
+    const playing = playingPreview === key;
+    return (
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.96 }}
+        onClick={() => handleToggleSoundPreview(key, sound)}
+        disabled={sound === 'none'}
+        aria-label={playing ? s.stop : s.preview}
+        className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-40 ${
+          playing ? 'bg-accent text-white' : 'bg-gold/10 text-gold'
+        }`}
+      >
+        {playing ? <Pause size={18} /> : <Play size={18} className="ms-0.5" />}
+      </motion.button>
+    );
+  };
+
+  const wallpapers: { id: ReminderSettings['wallpaper']; label: string }[] = [
+    { id: 'plum', label: t.wpPlum },
+    { id: 'arafat', label: t.wpArafat },
+    { id: 'mosque', label: t.wpMosque },
+    { id: 'navy_gold', label: t.wpNavyGold },
+    { id: 'emerald', label: t.wpEmerald },
+    { id: 'charcoal', label: t.wpCharcoal },
+    { id: 'midnight', label: t.wpMidnight },
+    { id: 'rose', label: t.wpRose },
+    { id: 'ocean', label: t.wpOcean },
+  ];
+
+  const logos: { id: ReminderSettings['appLogo']; label: string; src: string }[] = [
+    { id: 'default', label: t.logoDefault, src: '/icon-512.png' },
+    { id: 'golden-crescent', label: t.logoCrescent, src: '/al_nour_logo.png' },
+  ];
+
   return (
-    <div className="flex flex-col min-h-full font-sans bg-transparent items-stretch px-5 pt-12 pb-24 text-fg">
-      {/* Title */}
-      <div className="mb-6 flex items-center gap-3">
-        {onBack && (
-          <button
-            onClick={onBack}
-            aria-label="Back"
-            className="lg:hidden w-10 h-10 -ml-1 rounded-full bg-fg/5 border border-fg/10 flex items-center justify-center text-sage hover:text-fg transition-colors"
-          >
-            <ChevronLeft size={20} className="rtl:rotate-180" />
-          </button>
-        )}
-        <h1 className="text-2xl font-bold text-fg tracking-tight">{t.tabSettings}</h1>
-      </div>
+    <div className="min-h-full text-fg pb-28">
+      <ScreenHeader title={t.tabSettings} onBack={onBack} />
 
-      {/* Tabs list (iOS SwiftUI grid pill style) */}
-      <div className="grid grid-cols-4 bg-fg/5 border border-fg/10 p-1 rounded-2xl mb-6 shadow-inner">
-        {[
-          { id: 'profile', icon: <MapPin size={16} />, label: LOCATION_T[lang] || LOCATION_T.en },
-          { id: 'sound', icon: <Bell size={16} />, label: t.notificationsSound.split(' ')[0] },
-          { id: 'time', icon: <Clock size={16} />, label: t.timeAdjust.split(' ')[0] },
-          { id: 'appearance', icon: <Palette size={16} />, label: t.appearance.split(' ')[0] },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveSection(tab.id as any)}
-            className={`flex flex-col items-center justify-center py-2.5 rounded-xl transition-all ${
-              activeSection === tab.id
-                ? 'bg-accent text-white shadow-md'
-                : 'text-sage/60 hover:text-fg'
-            }`}
-          >
-            {tab.icon}
-            <span className="text-[11px] font-semibold mt-1 max-w-full truncate px-1">{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 space-y-6">
-        
-        {/* Section 1: Profile & Location */}
-        {activeSection === 'profile' && (
-          <div className="space-y-5">
-            <h3 className="text-base font-bold text-fg border-b border-fg/10 pb-2 flex items-center gap-2">
-              <MapPin size={18} className="text-gold" />
-              {LOCATION_T[lang] || LOCATION_T.en}
-            </h3>
-
-            {/* Age & maturity */}
-            <div className="bg-fg/5 rounded-2xl p-4 border border-fg/5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-bold text-fg block">{activeAgeT.label}</span>
-                  <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[200px]">{activeAgeT.desc}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => updateSetting('age', Math.max(4, (settings.age ?? 15) - 1))}
-                    className="w-8 h-8 rounded-xl bg-fg/5 border border-fg/10 text-gold text-lg font-bold flex items-center justify-center active:scale-90 transition-transform"
-                  >−</button>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={4}
-                    max={120}
-                    value={settings.age ?? ''}
-                    placeholder="—"
-                    onChange={e => {
-                      const v = e.target.value;
-                      updateSetting('age', v === '' ? null : Math.max(4, Math.min(120, parseInt(v) || 0)));
-                    }}
-                    className="w-14 bg-fg/[0.06] border border-fg/10 rounded-xl py-1.5 text-center text-sm font-bold text-fg focus:outline-none focus:border-gold"
-                  />
-                  <button
-                    onClick={() => updateSetting('age', Math.min(120, (settings.age ?? 14) + 1))}
-                    className="w-8 h-8 rounded-xl bg-fg/5 border border-fg/10 text-gold text-lg font-bold flex items-center justify-center active:scale-90 transition-transform"
-                  >+</button>
-                </div>
-              </div>
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        className="max-w-xl mx-auto px-4 pt-2"
+      >
+        {/* General */}
+        <Section
+          title={s.general}
+          footer={
+            <>
+              {ageT.desc}
               {settings.age != null && (
-                <p className={`text-xs leading-relaxed rounded-xl px-3 py-2 border ${
-                  isAccountable(settings.age)
-                    ? 'bg-accent/10 border-accent/20 text-sage'
-                    : 'bg-gold/10 border-gold/20 text-gold'
-                }`}>
-                  {isAccountable(settings.age) ? activeAgeT.adult : activeAgeT.child}
-                </p>
+                <span className="block mt-1 text-gold">
+                  {isAccountable(settings.age) ? ageT.adult : ageT.child}
+                </span>
               )}
-            </div>
-
-            {/* Toggle Location Mode */}
-            <div className="flex bg-fg/[0.06] p-1 rounded-xl border border-fg/5">
-              <button
-                onClick={() => updateSetting('locationMode', 'auto')}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  settings.locationMode === 'auto'
-                    ? 'bg-accent text-white shadow'
-                    : 'text-sage/60 hover:text-fg'
-                }`}
-              >
-                {t.autoLocation}
-              </button>
-              <button
-                onClick={() => updateSetting('locationMode', 'manual')}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  settings.locationMode === 'manual'
-                    ? 'bg-accent text-white shadow'
-                    : 'text-sage/60 hover:text-fg'
-                }`}
-              >
-                {t.manualLocation}
-              </button>
-            </div>
-
-            {/* Current City display */}
-            <div className="bg-fg/5 rounded-2xl p-4 border border-fg/5 space-y-2">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-xs text-sage opacity-60">
-                    {t.yourLocation}
-                  </span>
-                  <p className="font-bold text-fg text-base mt-0.5">{resolvedCityName}</p>
-                </div>
-                <button
-                  onClick={refreshPrayerTimes}
-                  className="p-2 bg-fg/5 hover:bg-fg/10 rounded-xl border border-fg/5 text-gold"
-                  title={t.locateMeNow}
+            </>
+          }
+        >
+          <Row icon={Globe} label={s.language} value={languageLabel} chevron onClick={() => setPage('language')} />
+          <Row
+            icon={User}
+            label={ageT.label}
+            sub={settings.age == null ? ageT.notSet : undefined}
+            trailing={
+              <span className="flex items-center gap-1.5 shrink-0">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  aria-label="−"
+                  onClick={() => updateSetting('age', Math.max(4, (settings.age ?? 15) - 1))}
+                  className="w-11 h-11 rounded-full bg-fg/[0.06] text-gold flex items-center justify-center"
                 >
-                  <RefreshCw size={14} />
-                </button>
-              </div>
-
-              <div className="flex gap-2 pt-2 border-t border-fg/5">
-                <button
-                  onClick={handleOpenOnMap}
-                  className="flex-1 bg-fg/5 hover:bg-fg/10 text-fg rounded-xl py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border border-fg/5"
-                >
-                  <Map size={12} className="text-gold" />
-                  {t.openOnMap}
-                </button>
-                {settings.locationMode === 'auto' && (
-                  <button
-                    onClick={() => refreshPrayerTimes()}
-                    className="flex-1 bg-fg/5 hover:bg-fg/10 text-fg rounded-xl py-2 text-xs font-semibold flex items-center justify-center gap-1.5 border border-fg/5"
-                  >
-                    <Navigation size={12} className="text-accent" />
-                    {t.locateMeNow}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Smart Updates toggle */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div>
-                <span className="font-bold text-fg text-sm block">{t.smartUpdates}</span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5">{t.smartUpdatesDesc}</span>
-              </div>
-              <button
-                onClick={() => updateSetting('smartUpdates', !settings.smartUpdates)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  settings.smartUpdates ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                    settings.smartUpdates ? 'translate-x-6' : 'translate-x-0'
-                  }`}
+                  <Minus size={18} />
+                </motion.button>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={4}
+                  max={120}
+                  value={settings.age ?? ''}
+                  placeholder="—"
+                  aria-label={ageT.label}
+                  onChange={e => {
+                    const v = e.target.value;
+                    updateSetting('age', v === '' ? null : Math.max(4, Math.min(120, parseInt(v) || 0)));
+                  }}
+                  className="w-12 h-11 rounded-xl bg-transparent text-center text-base font-semibold tabular-nums text-fg placeholder:text-sage focus:outline-none focus:bg-gold/[0.06] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
-              </button>
-            </div>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  aria-label="+"
+                  onClick={() => updateSetting('age', Math.min(120, (settings.age ?? 14) + 1))}
+                  className="w-11 h-11 rounded-full bg-fg/[0.06] text-gold flex items-center justify-center"
+                >
+                  <Plus size={18} />
+                </motion.button>
+              </span>
+            }
+          />
+        </Section>
 
-            {/* Search City (For Manual Mode) */}
-            {settings.locationMode === 'manual' && (
-              <div className="space-y-2">
-                <div className="relative">
+        {/* Location */}
+        <Section title={s.location}>
+          <div className="srow p-3">
+            <Segmented
+              id="location"
+              value={settings.locationMode}
+              onChange={v => updateSetting('locationMode', v)}
+              options={[
+                { value: 'auto', label: t.autoLocation },
+                { value: 'manual', label: t.manualLocation },
+              ]}
+            />
+          </div>
+          <Row
+            icon={MapPin}
+            label={<span className="font-semibold">{resolvedCityName}</span>}
+            sub={t.yourLocation}
+            trailing={
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                onClick={handleRefresh}
+                aria-label={t.locateMeNow}
+                title={t.locateMeNow}
+                className="w-11 h-11 -me-2 rounded-full flex items-center justify-center text-gold hover:bg-gold/10 shrink-0"
+              >
+                <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
+              </motion.button>
+            }
+          />
+          {settings.locationMode === 'manual' && (
+            <div className="srow ps-4 pe-4 py-3">
+              <div className="ps-11">
+                <form
+                  role="search"
+                  onSubmit={e => { e.preventDefault(); handleCitySearch(); }}
+                  className="flex items-center gap-2 h-11 ps-3 pe-1 rounded-xl bg-fg/[0.06] focus-within:ring-2 focus-within:ring-gold/30"
+                >
                   <input
-                    type="text"
+                    type="search"
+                    enterKeyHint="search"
                     placeholder={t.searchCityPlaceholder}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleCitySearch()}
-                    className="w-full bg-ink/60 border border-fg/10 rounded-2xl py-3 pl-4 pr-10 text-sm text-fg placeholder-fg/30 focus:outline-none focus:border-gold"
+                    className="flex-1 min-w-0 bg-transparent text-base text-fg placeholder:text-sage focus:outline-none"
                   />
                   <button
-                    onClick={handleCitySearch}
-                    className="absolute right-3 top-3.5 text-sage/60 hover:text-fg"
+                    type="submit"
+                    aria-label={t.searchCityPlaceholder}
+                    className="w-9 h-9 -me-1.5 rounded-full flex items-center justify-center text-gold shrink-0"
                   >
-                    <Search size={16} />
+                    {searching ? <RefreshCw size={18} className="animate-spin" /> : <Search size={18} />}
                   </button>
-                </div>
-
-                {searching && (
-                  <p className="text-xs text-sage/60 italic text-center">{t.searching}</p>
-                )}
-
-                {searchResults.length > 0 && (
-                  <div className="bg-fg/[0.06] border border-fg/5 rounded-2xl overflow-hidden divide-y divide-fg/5">
-                    {searchResults.map(result => (
-                      <button
-                        key={result.place_id}
-                        onClick={() => selectCity(result)}
-                        className="w-full text-left p-3 hover:bg-fg/5 text-xs text-fg block truncate"
-                      >
-                        {result.display_name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            
-            {/* Calculation Method (Sunni methods only) */}
-            <div className="bg-accent/10 rounded-2xl p-4 border border-accent/20 space-y-2">
-              <label htmlFor="calc-method" className="text-xs text-sage font-bold block">{t.calculationMethod}</label>
-              <select
-                id="calc-method"
-                value={settings.calculationMethod}
-                onChange={e => updateSetting('calculationMethod', parseInt(e.target.value))}
-                className="w-full bg-fg/[0.06] border border-fg/10 text-sm rounded-xl py-2.5 px-3 focus:outline-none focus:border-gold text-fg"
-              >
-                {SUNNI_METHODS.map(m => (
-                  <option key={m.id} value={m.id}>{m.name} — {m.region}</option>
-                ))}
-              </select>
-              <p className="text-xs text-sage opacity-75">{t.determiningTimes}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Section 2: Notifications & Sound */}
-        {activeSection === 'sound' && (
-          <div className="space-y-5">
-            <h3 className="text-base font-bold text-fg border-b border-fg/10 pb-2 flex items-center gap-2">
-              <Bell size={18} className="text-gold" />
-              {t.notificationsSound}
-            </h3>
-
-            {/* Notification Permission Banner */}
-            {notificationPermission !== 'granted' ? (
-              <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 flex gap-3 items-start">
-                <ShieldAlert className="text-red-700 shrink-0 mt-0.5" size={18} />
-                <div>
-                  <h4 className="text-xs font-bold text-fg">Permission Required</h4>
-                  <p className="text-xs text-red-700/80 mt-0.5 mb-2 leading-relaxed">
-                    Browser notification permission is disabled. Tap to enable alerts.
-                  </p>
-                  <button
-                    onClick={requestNotificationPermission}
-                    className="bg-red-500 text-white px-3 py-1 rounded-lg text-xs font-bold"
-                  >
-                    Grant
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-accent/10 border border-accent/30 rounded-2xl p-3 flex gap-2 items-center">
-                <ShieldCheck className="text-sage shrink-0" size={16} />
-                <span className="text-xs text-sage font-semibold">{t.notifEnabled}</span>
-              </div>
-            )}
-
-            {/* Sound Selection - Fajr */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.fajrSound}</label>
-              
-              <div className="flex gap-2 items-center">
-                <select
-                  value={settings.soundFajr}
-                  onChange={e => updateSetting('soundFajr', e.target.value)}
-                  className="flex-1 bg-fg/[0.06] border border-fg/10 text-xs rounded-xl py-2 px-3 focus:outline-none focus:border-gold text-fg"
-                >
-                  <option value="makkah">{t.soundMakkah}</option>
-                  <option value="madinah">{t.soundMadinah}</option>
-                  <option value="alafasy">{t.soundAlafasy}</option>
-                  <option value="chime">{t.soundChime}</option>
-                  <option value="beep">{t.soundBeep}</option>
-                  <option value="none">{t.soundNone}</option>
-                </select>
-                
-                <button
-                  onClick={() => handleToggleSoundPreview('fajr', settings.soundFajr)}
-                  disabled={settings.soundFajr === 'none'}
-                  className={`p-2 rounded-xl border border-fg/10 ${
-                    playingPreview === 'fajr'
-                      ? 'bg-gold text-ink'
-                      : 'bg-fg/5 text-sage hover:text-fg disabled:opacity-30'
-                  }`}
-                >
-                  {playingPreview === 'fajr' ? <Pause size={14} /> : <Play size={14} />}
-                </button>
+                </form>
+                {searching && <p className="sr-only" role="status">{t.searching}</p>}
               </div>
             </div>
-
-            {/* Sound Selection - General */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.generalSound}</label>
-              
-              <div className="flex gap-2 items-center">
-                <select
-                  value={settings.soundGeneral}
-                  onChange={e => updateSetting('soundGeneral', e.target.value)}
-                  className="flex-1 bg-fg/[0.06] border border-fg/10 text-xs rounded-xl py-2 px-3 focus:outline-none focus:border-gold text-fg"
-                >
-                  <option value="chime">{t.soundChime}</option>
-                  <option value="beep">{t.soundBeep}</option>
-                  <option value="makkah">{t.soundMakkah}</option>
-                  <option value="madinah">{t.soundMadinah}</option>
-                  <option value="alafasy">{t.soundAlafasy}</option>
-                  <option value="none">{t.soundNone}</option>
-                </select>
-                
-                <button
-                  onClick={() => handleToggleSoundPreview('general', settings.soundGeneral)}
-                  disabled={settings.soundGeneral === 'none'}
-                  className={`p-2 rounded-xl border border-fg/10 ${
-                    playingPreview === 'general'
-                      ? 'bg-gold text-ink'
-                      : 'bg-fg/5 text-sage hover:text-fg disabled:opacity-30'
-                  }`}
-                >
-                  {playingPreview === 'general' ? <Pause size={14} /> : <Play size={14} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Toggle individual reminders */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.remindersToggle}</label>
-              <div className="grid grid-cols-2 gap-2">
-                {['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map(prayer => {
-                  const on = settings[prayer as keyof typeof settings];
-                  return (
-                    <button
-                      key={prayer}
-                      onClick={() => updateSetting(prayer as any, !on)}
-                      className={`py-2 px-3 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
-                        on
-                          ? 'bg-accent/20 border-accent text-fg'
-                          : 'bg-transparent border-fg/10 text-sage/40'
-                      }`}
-                    >
-                      {on ? <Bell size={12} /> : <BellOff size={12} />}
-                      {(LOCALIZED_PRAYERS[lang] || LOCALIZED_PRAYERS.en)[prayer] || prayer}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Pre-Alert: notification N min before prayer */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-fg text-xs block">
-                    {lang === 'es' ? 'Alerta previa' : lang === 'ar' ? 'تنبيه مبكر' : 'Pre-Prayer Alert'}
-                  </span>
-                  <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                    {lang === 'es' ? 'Aviso anticipado antes del rezo' : lang === 'ar' ? 'إشعار قبل وقت الصلاة' : 'Extra reminder before prayer time'}
-                  </span>
-                </div>
-                <select
-                  value={settings.preAlertMinutes ?? 0}
-                  onChange={e => updateSetting('preAlertMinutes', parseInt(e.target.value))}
-                  className="bg-fg/[0.06] border border-fg/10 text-xs rounded-lg py-1 px-2 focus:outline-none focus:border-gold text-fg"
-                >
-                  <option value={0}>{lang === 'es' ? 'Desactivado' : lang === 'ar' ? 'مُعطَّل' : 'Off'}</option>
-                  <option value={5}>5 {lang === 'es' ? 'min' : lang === 'ar' ? 'د' : 'min'}</option>
-                  <option value={10}>10 {lang === 'es' ? 'min' : lang === 'ar' ? 'د' : 'min'}</option>
-                  <option value={15}>15 {lang === 'es' ? 'min' : lang === 'ar' ? 'د' : 'min'}</option>
-                  <option value={20}>20 {lang === 'es' ? 'min' : lang === 'ar' ? 'د' : 'min'}</option>
-                  <option value={30}>30 {lang === 'es' ? 'min' : lang === 'ar' ? 'د' : 'min'}</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Jumu'ah Reminder */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-fg text-xs block">
-                  {lang === 'es' ? '🕌 Recordatorio Jumu\'ah' : lang === 'ar' ? '🕌 تذكير الجمعة' : '🕌 Jumu\'ah Reminder'}
-                </span>
-                <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                  {lang === 'es' ? 'Aviso 30 min antes del Dhuhr del viernes' : lang === 'ar' ? '30 دقيقة قبل الظهر كل جمعة' : '30 min before Friday Dhuhr'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => updateSetting('jumuahReminder', !(settings.jumuahReminder ?? true))}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  (settings.jumuahReminder ?? true) ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${(settings.jumuahReminder ?? true) ? 'translate-x-6' : 'translate-x-0'}`} />
-              </button>
-            </div>
-
-            {/* Silent Night Mode */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-fg text-xs block">
-                    {lang === 'es' ? '🌙 Modo Silencio Nocturno' : lang === 'ar' ? '🌙 الوضع الصامت الليلي' : '🌙 Silent Night Mode'}
-                  </span>
-                  <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                    {lang === 'es' ? 'Sin notificaciones de noche (Fajr siempre activo)' : lang === 'ar' ? 'بدون إشعارات ليلاً (الفجر دائماً نشط)' : 'No notifications at night (Fajr always on)'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => updateSetting('silentHoursEnabled', !(settings.silentHoursEnabled ?? false))}
-                  className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                    (settings.silentHoursEnabled ?? false) ? 'bg-accent' : 'bg-fg/[0.06]'
-                  }`}
-                >
-                  <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${(settings.silentHoursEnabled ?? false) ? 'translate-x-6' : 'translate-x-0'}`} />
-                </button>
-              </div>
-              {(settings.silentHoursEnabled ?? false) && (
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="flex-1 space-y-1">
-                    <span className="text-[11px] text-sage/60 font-bold">
-                      {lang === 'es' ? 'Desde' : lang === 'ar' ? 'من' : 'From'}
-                    </span>
-                    <select
-                      value={settings.silentHoursStart ?? 23}
-                      onChange={e => updateSetting('silentHoursStart', parseInt(e.target.value))}
-                      className="w-full bg-fg/[0.06] border border-fg/10 text-xs rounded-lg py-1.5 px-2 focus:outline-none focus:border-gold text-fg"
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>{String(i).padStart(2, '0')}:00</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <span className="text-[11px] text-sage/60 font-bold">
-                      {lang === 'es' ? 'Hasta' : lang === 'ar' ? 'إلى' : 'Until'}
-                    </span>
-                    <select
-                      value={settings.silentHoursEnd ?? 5}
-                      onChange={e => updateSetting('silentHoursEnd', parseInt(e.target.value))}
-                      className="w-full bg-fg/[0.06] border border-fg/10 text-xs rounded-lg py-1.5 px-2 focus:outline-none focus:border-gold text-fg"
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>{String(i).padStart(2, '0')}:00</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Islamic Date Alerts */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-fg text-xs block">
-                  {lang === 'es' ? '📅 Fechas Islámicas' : lang === 'ar' ? '📅 التواريخ الإسلامية' : '📅 Islamic Date Alerts'}
-                </span>
-                <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                  {lang === 'es' ? 'Ramadán, Eid, Laylatul Qadr, Ashura...' : lang === 'ar' ? 'رمضان، عيد، ليلة القدر، عاشوراء...' : 'Ramadan, Eid, Laylatul Qadr, Ashura...'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => updateSetting('islamicDateAlerts', !(settings.islamicDateAlerts ?? true))}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  (settings.islamicDateAlerts ?? true) ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${(settings.islamicDateAlerts ?? true) ? 'translate-x-6' : 'translate-x-0'}`} />
-              </button>
-            </div>
-
-            {/* Morning Adhkar Reminder */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-fg text-xs block">
-                  {lang === 'es' ? '🌅 Adhkar de la mañana' : lang === 'ar' ? '🌅 أذكار الصباح' : '🌅 Morning Adhkar'}
-                </span>
-                <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                  {lang === 'es' ? `${settings.adhkarMorningOffset ?? 30} min después del Fajr` : lang === 'ar' ? `بعد الفجر بـ ${settings.adhkarMorningOffset ?? 30} دقيقة` : `${settings.adhkarMorningOffset ?? 30} min after Fajr`}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => updateSetting('adhkarMorningReminder', !settings.adhkarMorningReminder)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${settings.adhkarMorningReminder ? 'bg-accent' : 'bg-fg/[0.06]'}`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${settings.adhkarMorningReminder ? 'translate-x-6' : 'translate-x-0'}`} />
-              </button>
-            </div>
-
-            {/* Evening Adhkar Reminder */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-fg text-xs block">
-                  {lang === 'es' ? '🌙 Adhkar de la tarde' : lang === 'ar' ? '🌙 أذكار المساء' : '🌙 Evening Adhkar'}
-                </span>
-                <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">
-                  {lang === 'es' ? `${settings.adhkarEveningOffset ?? 30} min después del Asr` : lang === 'ar' ? `بعد العصر بـ ${settings.adhkarEveningOffset ?? 30} دقيقة` : `${settings.adhkarEveningOffset ?? 30} min after Asr`}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => updateSetting('adhkarEveningReminder', !settings.adhkarEveningReminder)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${settings.adhkarEveningReminder ? 'bg-accent' : 'bg-fg/[0.06]'}`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${settings.adhkarEveningReminder ? 'translate-x-6' : 'translate-x-0'}`} />
-              </button>
-            </div>
-
-            {/* Fasting Reminders Toggle */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-fg text-xs block">{t.fastingRemindersOpt}</span>
-                <span className="text-[11px] text-sage/60 block mt-0.5 leading-normal max-w-[220px]">{t.fastingRemindersDesc}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => updateSetting('fastingReminders', !settings.fastingReminders)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  settings.fastingReminders ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                    settings.fastingReminders ? 'translate-x-6' : 'translate-x-0'
-                  }`}
+          )}
+          {settings.locationMode === 'manual' && searchResults.length > 0 && (
+            <div role="list" aria-label={s.searchResults}>
+              {searchResults.map(result => (
+                <Row
+                  key={result.place_id}
+                  inset
+                  label={<span className="block truncate">{result.display_name.split(',').slice(0, 2).join(',')}</span>}
+                  sub={<span className="block truncate">{result.display_name.split(',').slice(2).join(',').trim()}</span>}
+                  onClick={() => selectCity(result)}
                 />
-              </button>
+              ))}
             </div>
+          )}
+          <Row
+            icon={Map}
+            label={t.openOnMap}
+            onClick={handleOpenOnMap}
+            trailing={<ExternalLink size={16} className="text-sage/60 shrink-0" />}
+          />
+          {settings.locationMode === 'auto' && (
+            <Row icon={Navigation} label={t.locateMeNow} onClick={() => refreshPrayerTimes()} />
+          )}
+          <SwitchRow
+            icon={Zap}
+            label={t.smartUpdates}
+            sub={t.smartUpdatesDesc}
+            on={settings.smartUpdates}
+            onToggle={() => updateSetting('smartUpdates', !settings.smartUpdates)}
+          />
+        </Section>
 
-            {/* Tasbih Settings */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-4">
-              <label className="text-xs font-bold text-fg block">{lang === 'es' ? 'Ajustes de Tasbih' : 'Tasbih Settings'}</label>
-              
-              {/* Tasbih Sound Click Toggle */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-fg text-xs block">{t.tasbihSoundsOpt}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => updateSetting('tasbihSounds', !settings.tasbihSounds)}
-                  className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                    settings.tasbihSounds ? 'bg-accent' : 'bg-fg/[0.06]'
-                  }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                      settings.tasbihSounds ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
+        {/* Prayer times */}
+        <Section title={s.prayerTimes}>
+          <Row
+            icon={Calculator}
+            label={t.calculationMethod}
+            value={method?.name}
+            chevron
+            onClick={() => setPage('method')}
+          />
+          <Row
+            icon={Clock}
+            label={CLOCK_T[lang]?.title || CLOCK_T.en.title}
+            sub={settings.use24h ? '05:23 · 17:37' : '5:23 AM · 5:37 PM'}
+            trailing={
+              <Segmented
+                id="clock"
+                className="w-[116px] shrink-0"
+                value={settings.use24h}
+                onChange={v => updateSetting('use24h', v)}
+                options={[
+                  { value: false, label: '12h' },
+                  { value: true, label: '24h' },
+                ]}
+              />
+            }
+          />
+          <Row
+            icon={SlidersHorizontal}
+            label={t.timeAdjust}
+            value={adjustedCount === 0 ? s.noAdjust : s.adjusted(adjustedCount)}
+            chevron
+            onClick={() => setPage('offsets')}
+          />
+        </Section>
 
-              {/* Tasbih Haptics Toggle */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-fg text-xs block">{t.tasbihHapticsOpt}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => updateSetting('tasbihHaptics', !settings.tasbihHaptics)}
-                  className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                    settings.tasbihHaptics ? 'bg-accent' : 'bg-fg/[0.06]'
-                  }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                      settings.tasbihHaptics ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
+        {/* Notifications */}
+        <Section title={s.notifications}>
+          {notificationPermission !== 'granted' ? (
+            <Row
+              icon={ShieldAlert}
+              danger
+              label={s.permTitle}
+              sub={s.permDesc}
+              onClick={requestNotificationPermission}
+              trailing={
+                <span className="px-3.5 h-8 rounded-full bg-accent text-white text-[13px] font-semibold flex items-center shrink-0">
+                  {s.enable}
+                </span>
+              }
+            />
+          ) : (
+            <Row icon={ShieldCheck} label={t.notifEnabled} />
+          )}
+          <SelectRow
+            icon={BellRing}
+            label={s.preAlert}
+            sub={s.preAlertDesc}
+            value={settings.preAlertMinutes ?? 0}
+            onChange={v => updateSetting('preAlertMinutes', parseInt(v))}
+            options={[
+              { value: 0, label: s.off },
+              ...[5, 10, 15, 20, 30].map(m => ({ value: m, label: `${m} ${s.min}` })),
+            ]}
+          />
+          <SwitchRow
+            icon={Landmark}
+            label={s.jumuah}
+            sub={s.jumuahDesc}
+            on={settings.jumuahReminder ?? true}
+            onToggle={() => updateSetting('jumuahReminder', !(settings.jumuahReminder ?? true))}
+          />
+          <SwitchRow
+            icon={CalendarDays}
+            label={s.islamicDates}
+            sub={s.islamicDatesDesc}
+            on={settings.islamicDateAlerts ?? true}
+            onToggle={() => updateSetting('islamicDateAlerts', !(settings.islamicDateAlerts ?? true))}
+          />
+          <SwitchRow
+            icon={UtensilsCrossed}
+            label={t.fastingRemindersOpt}
+            sub={t.fastingRemindersDesc}
+            on={settings.fastingReminders}
+            onToggle={() => updateSetting('fastingReminders', !settings.fastingReminders)}
+          />
+          <SwitchRow
+            icon={BellOff}
+            label={s.silent}
+            sub={s.silentDesc}
+            on={settings.silentHoursEnabled ?? false}
+            onToggle={() => updateSetting('silentHoursEnabled', !(settings.silentHoursEnabled ?? false))}
+          />
+          {(settings.silentHoursEnabled ?? false) && (
+            <>
+              <SelectRow
+                inset
+                label={s.from}
+                value={settings.silentHoursStart ?? 23}
+                onChange={v => updateSetting('silentHoursStart', parseInt(v))}
+                options={hourOptions}
+              />
+              <SelectRow
+                inset
+                label={s.until}
+                value={settings.silentHoursEnd ?? 5}
+                onChange={v => updateSetting('silentHoursEnd', parseInt(v))}
+                options={hourOptions}
+              />
+            </>
+          )}
+        </Section>
 
-              {/* Haptic Strength Dropdown */}
-              {settings.tasbihHaptics && (
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-xs font-bold text-sage/60 block">
-                    {t.tasbihHapticStrengthOpt}
-                  </span>
-                  <select
-                    value={settings.tasbihHapticStrength}
-                    onChange={e => updateSetting('tasbihHapticStrength', e.target.value as any)}
-                    className="w-full bg-fg/[0.06] border border-fg/10 text-xs rounded-xl py-2 px-3 focus:outline-none focus:border-gold text-fg"
-                  >
-                    <option value="light">{t.strengthLight}</option>
-                    <option value="medium">{t.strengthMedium}</option>
-                    <option value="heavy">{t.strengthHeavy}</option>
-                  </select>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {/* Per-prayer reminders */}
+        <Section title={t.remindersToggle}>
+          {PRAYER_KEYS.map(prayer => {
+            const on = !!settings[prayer];
+            return (
+              <SwitchRow
+                key={prayer}
+                icon={PRAYER_ICONS[prayer]}
+                label={prayerName(prayer)}
+                on={on}
+                onToggle={() => updateSetting(prayer, !on)}
+              />
+            );
+          })}
+        </Section>
 
-        {/* Section 3: Time Adjust (Offsets) */}
-        {activeSection === 'time' && (
-          <div className="space-y-4">
-            <h3 className="text-base font-bold text-fg border-b border-fg/10 pb-2 flex items-center gap-2">
-              <Clock size={18} className="text-gold" />
-              {t.timeAdjust}
-            </h3>
-            
-            {/* 12h / 24h clock */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div>
-                <span className="font-bold text-fg text-sm block">{CLOCK_T[lang]?.title || CLOCK_T.en.title}</span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5">{settings.use24h ? '05:23 · 17:37' : '5:23 AM · 5:37 PM'}</span>
-              </div>
-              <div className="grid grid-cols-2 bg-fg/[0.06] p-0.5 rounded-xl border border-fg/10" role="radiogroup">
-                {[{ v: false, l: '12h' }, { v: true, l: '24h' }].map(o => (
-                  <button
-                    key={o.l}
-                    role="radio"
-                    aria-checked={settings.use24h === o.v}
-                    onClick={() => updateSetting('use24h', o.v)}
-                    className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-colors ${settings.use24h === o.v ? 'bg-accent text-white' : 'text-sage/60'}`}
-                  >
-                    {o.l}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {/* Adhan sounds */}
+        <Section title={s.sounds}>
+          <SelectRow
+            icon={Volume2}
+            label={t.fajrSound}
+            value={settings.soundFajr}
+            onChange={v => updateSetting('soundFajr', v)}
+            options={fajrSoundOptions}
+            trailing={previewButton('fajr', settings.soundFajr)}
+          />
+          <SelectRow
+            icon={Music}
+            label={t.generalSound}
+            value={settings.soundGeneral}
+            onChange={v => updateSetting('soundGeneral', v)}
+            options={generalSoundOptions}
+            trailing={previewButton('general', settings.soundGeneral)}
+          />
+        </Section>
 
-            <p className="text-[11px] text-sage opacity-80 leading-normal mb-2 bg-fg/5 p-3 rounded-xl border border-fg/5">
-              {t.adjustDesc}
-            </p>
+        {/* Adhkar reminders */}
+        <Section title={s.adhkar}>
+          <SwitchRow
+            icon={Sunrise}
+            label={s.morning}
+            sub={s.afterFajr(settings.adhkarMorningOffset ?? 30)}
+            on={settings.adhkarMorningReminder}
+            onToggle={() => updateSetting('adhkarMorningReminder', !settings.adhkarMorningReminder)}
+          />
+          <SwitchRow
+            icon={Sunset}
+            label={s.evening}
+            sub={s.afterAsr(settings.adhkarEveningOffset ?? 30)}
+            on={settings.adhkarEveningReminder}
+            onToggle={() => updateSetting('adhkarEveningReminder', !settings.adhkarEveningReminder)}
+          />
+        </Section>
 
-            {/* Offsets adjusters */}
-            <div className="space-y-3.5 max-h-[300px] overflow-y-auto pr-1">
-              {['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map(prayer => {
-                const currentOffset = settings.offsets[prayer as keyof typeof settings.offsets] || 0;
-                
-                const handleOffsetChange = (val: number) => {
-                  updateSetting('offsets', {
-                    ...settings.offsets,
-                    [prayer]: val
-                  });
-                };
+        {/* Home screen */}
+        <Section title={s.home}>
+          <SwitchRow
+            icon={ListChecks}
+            label={s.tracker}
+            sub={s.trackerDesc}
+            on={settings.showPrayerTracker}
+            onToggle={() => updateSetting('showPrayerTracker', !settings.showPrayerTracker)}
+          />
+          <SwitchRow
+            icon={ListOrdered}
+            label={t.showRakatsOpt}
+            sub={t.rakatsDesc}
+            on={settings.showRakats}
+            onToggle={() => updateSetting('showRakats', !settings.showRakats)}
+          />
+          <SwitchRow
+            icon={Sun}
+            label={t.showSunriseOpt}
+            sub={t.sunriseDesc}
+            on={settings.showSunrise}
+            onToggle={() => updateSetting('showSunrise', !settings.showSunrise)}
+          />
+          <Row icon={BookOpen} label={s.learn} sub={s.learnDesc} chevron onClick={() => setShowLearn(true)} />
+          <SwitchRow
+            icon={Eye}
+            label={s.learnOnHome}
+            on={settings.showLearnOnHome}
+            onToggle={() => updateSetting('showLearnOnHome', !settings.showLearnOnHome)}
+          />
+        </Section>
 
+        {/* Appearance */}
+        <Section title={t.appearance}>
+          <div className="srow p-4">
+            <p className="text-[15px] text-fg">{t.wallpaper}</p>
+            <p className="text-[13px] text-sage mt-0.5 mb-3">{s.wallpaperDesc}</p>
+            <div role="radiogroup" aria-label={t.wallpaper} className="grid grid-cols-3 gap-3">
+              {wallpapers.map(wp => {
+                const selected = settings.wallpaper === wp.id;
+                const sw = WALLPAPER_SWATCH[wp.id];
                 return (
-                  <div key={prayer} className="flex justify-between items-center bg-fg/5 p-3.5 rounded-2xl border border-fg/5">
-                    <span className="font-bold text-fg text-sm">{prayer}</span>
-                    
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={currentOffset}
-                        onChange={e => handleOffsetChange(parseInt(e.target.value))}
-                        className="bg-fg/[0.06] border border-fg/10 text-xs rounded-lg py-1 px-2 focus:outline-none focus:border-gold text-fg"
-                      >
-                        {Array.from({ length: 25 }, (_, i) => (i - 12) * 5).map(val => (
-                          <option key={val} value={val}>
-                            {val === 0 ? t.exactTime : `${val > 0 ? '+' : ''}${val} ${t.minutes}`}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+                  <motion.button
+                    key={wp.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => updateSetting('wallpaper', wp.id)}
+                    className="flex flex-col items-stretch gap-1.5 text-center min-w-0"
+                  >
+                    <span
+                      className={`relative block aspect-[4/3] rounded-2xl overflow-hidden ring-offset-2 ring-offset-surface transition-shadow ${
+                        selected ? 'ring-2 ring-gold' : 'ring-1 ring-line'
+                      } ${sw?.bg ?? ''}`}
+                    >
+                      {sw?.img && <img src={sw.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                      {selected && (
+                        <span className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full bg-accent text-white flex items-center justify-center shadow-md">
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                      )}
+                    </span>
+                    <span className={`text-[12px] leading-tight truncate ${selected ? 'text-gold font-semibold' : 'text-sage'}`}>
+                      {wp.label}
+                    </span>
+                  </motion.button>
                 );
               })}
             </div>
           </div>
-        )}
-
-        {/* Section 4: Appearance & Language */}
-        {activeSection === 'appearance' && (
-          <div className="space-y-5">
-            <h3 className="text-base font-bold text-fg border-b border-fg/10 pb-2 flex items-center gap-2">
-              <Palette size={18} className="text-gold" />
-              {t.appearance}
-            </h3>
-
-            {/* Language Selector */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg flex items-center gap-1">
-                <Globe size={13} className="text-gold" />
-                Language / Idioma / اللغة
-              </label>
-              
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { code: 'en', label: 'English' },
-                  { code: 'es', label: 'Español' },
-                  { code: 'ar', label: 'العربية' },
-                  { code: 'fr', label: 'Français' },
-                  { code: 'de', label: 'Deutsch' },
-                  { code: 'tr', label: 'Türkçe' },
-                  { code: 'pt', label: 'Português' },
-                  { code: 'ur', label: 'اردو' },
-                  { code: 'id', label: 'Indonesia' },
-                  { code: 'ms', label: 'Melayu' },
-                  { code: 'bn', label: 'বাংলা' },
-                  { code: 'fa', label: 'فارسی' },
-                  { code: 'ru', label: 'Русский' },
-                ].map(langOpt => (
-                  <button
-                    key={langOpt.code}
-                    onClick={() => updateSetting('language', langOpt.code as any)}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                      settings.language === langOpt.code
-                        ? 'bg-accent border-accent text-white shadow-lg shadow-accent/10'
-                        : 'bg-fg/[0.06] border-fg/5 text-sage/60 hover:text-fg'
-                    }`}
-                  >
-                    {langOpt.label}
-                  </button>
-                ))}
+          <SwitchRow
+            icon={CalendarClock}
+            label={s.autoWp}
+            sub={s.autoWpDesc}
+            on={settings.autoWallpaper}
+            onToggle={() => updateSetting('autoWallpaper', !settings.autoWallpaper)}
+          />
+          <div className="srow ps-4">
+            <div className={`py-4 pe-4 ${DIVIDER}`}>
+              <p className="text-[15px] text-fg mb-3">{t.appLogo}</p>
+              <div role="radiogroup" aria-label={t.appLogo} className="grid grid-cols-2 gap-3">
+                {logos.map(logo => {
+                  const selected = settings.appLogo === logo.id;
+                  return (
+                    <motion.button
+                      key={logo.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => updateSetting('appLogo', logo.id)}
+                      className={`flex items-center gap-3 p-2.5 rounded-2xl text-start transition-colors ${
+                        selected ? 'bg-gold/10 ring-2 ring-gold' : 'bg-fg/[0.04] ring-1 ring-line'
+                      }`}
+                    >
+                      <img src={logo.src} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
+                      <span className={`text-[13px] leading-tight min-w-0 ${selected ? 'text-gold font-semibold' : 'text-fg'}`}>
+                        {logo.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
-            </div>
-
-            {/* Wallpapers Selector */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.wallpaper}</label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: 'arafat', label: t.wpArafat },
-                  { id: 'mosque', label: t.wpMosque },
-                  { id: 'navy_gold', label: t.wpNavyGold },
-                  { id: 'charcoal', label: t.wpCharcoal },
-                  { id: 'emerald', label: t.wpEmerald },
-                  { id: 'midnight', label: t.wpMidnight },
-                  { id: 'plum', label: t.wpPlum },
-                  { id: 'rose', label: t.wpRose },
-                  { id: 'ocean', label: t.wpOcean },
-                ].map(wp => (
-                  <button
-                    key={wp.id}
-                    onClick={() => updateSetting('wallpaper', wp.id as any)}
-                    className={`py-3 px-2 rounded-xl text-xs font-bold border text-center transition-all ${
-                      settings.wallpaper === wp.id
-                        ? 'bg-accent border-accent text-white shadow'
-                        : 'bg-fg/[0.06] border-fg/5 text-sage/60 hover:text-fg'
-                    }`}
-                  >
-                    {wp.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Auto seasonal wallpaper toggle */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div className="pr-3">
-                <span className="font-bold text-fg text-sm block">
-                  {lang === 'es' ? 'Fondo automático en días sagrados' : lang === 'ar' ? 'خلفية تلقائية في الأيام المباركة' : 'Auto wallpaper on holy days'}
-                </span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5 leading-normal">
-                  {lang === 'es' ? 'Cambia solo (Arafah, Ramadán, Eid…)' : lang === 'ar' ? 'يتغيّر تلقائياً (عرفة، رمضان، العيد…)' : 'Switches itself (Arafah, Ramadan, Eid…)'}
-                </span>
-              </div>
-              <button
-                onClick={() => updateSetting('autoWallpaper', !settings.autoWallpaper)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 shrink-0 ${
-                  settings.autoWallpaper ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                  settings.autoWallpaper ? 'translate-x-6' : 'translate-x-0'
-                }`} />
-              </button>
-            </div>
-
-            {/* Prayer tracker ("did you pray?") — show/hide on Home */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div className="pr-3">
-                <span className="font-bold text-fg text-sm block">
-                  {lang === 'es' ? 'Registro de rezos en inicio' : lang === 'ar' ? 'سجل الصلوات في الرئيسية' : 'Prayer tracker on Home'}
-                </span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5 leading-normal">
-                  {lang === 'es' ? 'La tarjeta de "¿has rezado?" y los botones de la notificación' : lang === 'ar' ? 'بطاقة "هل صليت؟" وأزرار الإشعار' : 'The "did you pray?" card and notification buttons'}
-                </span>
-              </div>
-              <button
-                onClick={() => updateSetting('showPrayerTracker', !settings.showPrayerTracker)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 shrink-0 ${settings.showPrayerTracker ? 'bg-accent' : 'bg-fg/[0.06]'}`}
-              >
-                <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${settings.showPrayerTracker ? 'translate-x-6' : 'translate-x-0'}`} />
-              </button>
-            </div>
-
-            {/* Learn to Pray — open anytime + show/hide on Home */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <button
-                onClick={() => setShowLearn(true)}
-                className="w-full flex items-center gap-3 text-left"
-              >
-                <div className="p-2.5 bg-gold/15 border border-gold/30 rounded-xl text-gold shrink-0">
-                  <BookOpen size={18} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <span className="font-bold text-fg text-sm block">
-                    {lang === 'es' ? 'Aprende a rezar' : lang === 'ar' ? 'تعلّم الصلاة' : 'Learn to pray'}
-                  </span>
-                  <span className="text-xs text-sage opacity-60 block mt-0.5">
-                    {lang === 'es' ? 'Salah · Wudu · Ghusl, paso a paso' : lang === 'ar' ? 'الصلاة · الوضوء · الغسل خطوة بخطوة' : 'Salah · Wudu · Ghusl, step by step'}
-                  </span>
-                </div>
-                <ChevronRight size={18} className="text-sage/40 shrink-0" />
-              </button>
-              <div className="flex items-center justify-between pt-1 border-t border-fg/5">
-                <span className="text-[11px] text-sage/70">
-                  {lang === 'es' ? 'Mostrar en inicio' : lang === 'ar' ? 'إظهار في الرئيسية' : 'Show on Home'}
-                </span>
-                <button
-                  onClick={() => updateSetting('showLearnOnHome', !settings.showLearnOnHome)}
-                  className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 shrink-0 ${settings.showLearnOnHome ? 'bg-accent' : 'bg-fg/[0.06]'}`}
-                >
-                  <div className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${settings.showLearnOnHome ? 'translate-x-6' : 'translate-x-0'}`} />
-                </button>
-              </div>
-            </div>
-
-            {/* App Logo Selector */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.appLogo}</label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { id: 'default', label: t.logoDefault, src: '/icon-512.png' },
-                  { id: 'golden-crescent', label: t.logoCrescent, src: '/al_nour_logo.png' },
-                ].map(logo => (
-                  <button
-                    key={logo.id}
-                    onClick={() => updateSetting('appLogo', logo.id as any)}
-                    className={`flex flex-col items-center gap-2 py-3 px-3 rounded-2xl text-[11px] font-bold border text-center transition-all ${
-                      settings.appLogo === logo.id
-                        ? 'bg-accent/20 border-accent text-fg shadow-lg shadow-accent/10'
-                        : 'bg-fg/[0.06] border-fg/5 text-sage/60 hover:text-fg'
-                    }`}
-                  >
-                    <img src={logo.src} alt={logo.label} className="w-12 h-12 rounded-2xl object-cover border border-fg/10" />
-                    {logo.label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-sage/50 leading-normal">
-                {lang === 'es'
-                  ? 'Cambia el logo dentro de la app al instante. El icono de la pantalla de inicio del iPhone solo se actualiza al volver a añadir la app (limitación de iOS).'
-                  : lang === 'ar'
-                  ? 'يتغيّر شعار التطبيق فوراً داخل التطبيق. أما أيقونة الشاشة الرئيسية في الآيفون فلا تتحدّث إلا بإعادة إضافة التطبيق (قيد من iOS).'
-                  : 'Changes the in-app logo instantly. The iPhone home-screen icon only updates when you re-add the app (an iOS limitation).'}
-              </p>
-            </div>
-
-            {/* Reciter Selector */}
-            <div className="bg-fg/5 p-4 rounded-2xl border border-fg/5 space-y-3">
-              <label className="text-xs font-bold text-fg block">{t.reciterTitle}</label>
-              <div className="grid grid-cols-1 gap-2">
-                {[
-                  { id: 'ar.alafasy', label: 'Mishary Alafasy (مشاري راشد العفاسي)' },
-                  { id: 'ar.yasseraddussari', label: 'Yasser Al-Dossari (ياسر الدوسري)' },
-                  { id: 'ar.saadghamidi', label: 'Saad Al-Ghamdi (سعد الغامدي)' },
-                  { id: 'ar.abdurrahmaansudais', label: 'Abdul Rahman Al-Sudais (السديس)' },
-                  { id: 'ar.mahermuaiqly', label: 'Maher Al-Muaiqly (ماهر المعيقلي)' },
-                  { id: 'ar.husary', label: 'Mahmoud Khalil Al-Husary (الحصري)' },
-                  { id: 'ar.ahmedajamy', label: 'Ahmed Al-Ajamy (أحمد بن علي العجمي)' },
-                  { id: 'ar.shaatree', label: 'Abu Bakr Al-Shatri (أبو بكر الشاطري)' },
-                ].map(reciterOpt => (
-                  <button
-                    key={reciterOpt.id}
-                    onClick={() => updateSetting('reciter', reciterOpt.id)}
-                    className={`w-full py-2.5 px-4 rounded-xl text-left text-xs font-bold border transition-all flex items-center justify-between ${
-                      settings.reciter === reciterOpt.id
-                        ? 'bg-accent border-accent text-white shadow-lg'
-                        : 'bg-fg/[0.06] border-fg/5 text-sage/70 hover:text-fg'
-                    }`}
-                  >
-                    <span>{reciterOpt.label}</span>
-                    {settings.reciter === reciterOpt.id && (
-                      <span className="text-gold text-xs">●</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-              
-
-
-            {/* Show Rakats toggle */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div>
-                <span className="font-bold text-fg text-sm block">{t.showRakatsOpt}</span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5">{t.rakatsDesc}</span>
-              </div>
-              <button
-                onClick={() => updateSetting('showRakats', !settings.showRakats)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  settings.showRakats ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                    settings.showRakats ? 'translate-x-6' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Show Sunrise toggle */}
-            <div className="flex items-center justify-between bg-fg/5 p-4 rounded-2xl border border-fg/5">
-              <div>
-                <span className="font-bold text-fg text-sm block">{t.showSunriseOpt}</span>
-                <span className="text-xs text-sage opacity-60 block mt-0.5">{t.sunriseDesc}</span>
-              </div>
-              <button
-                onClick={() => updateSetting('showSunrise', !settings.showSunrise)}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors duration-300 ${
-                  settings.showSunrise ? 'bg-accent' : 'bg-fg/[0.06]'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 rounded-full bg-white transition-transform duration-300 ${
-                    settings.showSunrise ? 'translate-x-6' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              <p className="text-[12px] text-sage leading-relaxed mt-3">{s.logoNote}</p>
             </div>
           </div>
+        </Section>
+
+        {/* Quran */}
+        <Section title={s.quran}>
+          <Row icon={Headphones} label={t.reciterTitle} value={reciter?.name} chevron onClick={() => setPage('reciter')} />
+        </Section>
+
+        {/* Tasbih */}
+        <Section title={s.tasbih}>
+          <SwitchRow
+            icon={Volume2}
+            label={t.tasbihSoundsOpt}
+            on={settings.tasbihSounds}
+            onToggle={() => updateSetting('tasbihSounds', !settings.tasbihSounds)}
+          />
+          <SwitchRow
+            icon={Vibrate}
+            label={t.tasbihHapticsOpt}
+            on={settings.tasbihHaptics}
+            onToggle={() => updateSetting('tasbihHaptics', !settings.tasbihHaptics)}
+          />
+          {settings.tasbihHaptics && (
+            <SelectRow
+              icon={Activity}
+              label={t.tasbihHapticStrengthOpt}
+              value={settings.tasbihHapticStrength}
+              onChange={v => updateSetting('tasbihHapticStrength', v as ReminderSettings['tasbihHapticStrength'])}
+              options={[
+                { value: 'light', label: t.strengthLight },
+                { value: 'medium', label: t.strengthMedium },
+                { value: 'heavy', label: t.strengthHeavy },
+              ]}
+            />
+          )}
+        </Section>
+
+        {/* Reset */}
+        <Section>
+          {!confirmReset ? (
+            <Row icon={RotateCcw} danger label={t.reset} onClick={() => setConfirmReset(true)} />
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="p-4"
+              role="alertdialog"
+              aria-label={s.resetQ}
+            >
+              <p className="text-[15px] text-fg mb-3">{s.resetQ}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setConfirmReset(false)}
+                  className="h-11 rounded-xl bg-fg/[0.06] text-fg text-[15px] font-semibold"
+                >
+                  {s.cancel}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={handleReset}
+                  className="h-11 rounded-xl bg-red-500/10 text-red-600 text-[15px] font-semibold"
+                >
+                  {t.reset}
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </Section>
+      </motion.div>
+
+      {/* Drill-in pages */}
+      <AnimatePresence>
+        {page === 'language' && (
+          <SubPage key="language" title={s.language} onBack={() => setPage(null)}>
+            <Section>
+              <div role="radiogroup" aria-label={s.language}>
+                {LANGUAGES.map(l => (
+                  <CheckRow
+                    key={l.code}
+                    label={l.label}
+                    selected={settings.language === l.code}
+                    onClick={() => updateSetting('language', l.code)}
+                  />
+                ))}
+              </div>
+            </Section>
+          </SubPage>
         )}
 
-      </div>
+        {page === 'method' && (
+          <SubPage key="method" title={t.calculationMethod} onBack={() => setPage(null)}>
+            <Section footer={t.determiningTimes}>
+              <div role="radiogroup" aria-label={t.calculationMethod}>
+                {SUNNI_METHODS.map(m => (
+                  <CheckRow
+                    key={m.id}
+                    label={m.name}
+                    sub={m.region}
+                    selected={settings.calculationMethod === m.id}
+                    onClick={() => updateSetting('calculationMethod', m.id)}
+                  />
+                ))}
+              </div>
+            </Section>
+          </SubPage>
+        )}
 
-      {/* Global Reset Button in Bottom Right */}
-      <div className="mt-6 flex justify-end">
-        <button
-          onClick={handleReset}
-          className="flex items-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-500/30 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all"
-        >
-          <RotateCcw size={14} />
-          {t.reset}
-        </button>
-      </div>
+        {page === 'reciter' && (
+          <SubPage key="reciter" title={t.reciterTitle} onBack={() => setPage(null)}>
+            <Section>
+              <div role="radiogroup" aria-label={t.reciterTitle}>
+                {RECITERS.map(r => (
+                  <CheckRow
+                    key={r.id}
+                    label={r.name}
+                    sub={r.ar}
+                    selected={settings.reciter === r.id}
+                    onClick={() => updateSetting('reciter', r.id)}
+                  />
+                ))}
+              </div>
+            </Section>
+          </SubPage>
+        )}
 
+        {page === 'offsets' && (
+          <SubPage key="offsets" title={t.timeAdjust} onBack={() => setPage(null)}>
+            <p className="px-4 mb-3 text-[13px] leading-relaxed text-sage">{t.adjustDesc}</p>
+            <Section>
+              {PRAYER_KEYS.map(prayer => {
+                const currentOffset = settings.offsets[prayer] || 0;
+                return (
+                  <SelectRow
+                    key={prayer}
+                    icon={PRAYER_ICONS[prayer]}
+                    label={prayerName(prayer)}
+                    value={currentOffset}
+                    onChange={v => updateSetting('offsets', { ...settings.offsets, [prayer]: parseInt(v) })}
+                    options={Array.from({ length: 25 }, (_, i) => (i - 12) * 5).map(val => ({
+                      value: val,
+                      label: val === 0 ? t.exactTime : `${val > 0 ? '+' : ''}${val} ${t.minutes}`,
+                    }))}
+                  />
+                );
+              })}
+            </Section>
+          </SubPage>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showLearn && <LearnPrayerScreen onClose={() => setShowLearn(false)} />}

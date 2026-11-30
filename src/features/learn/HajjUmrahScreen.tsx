@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, Play, Pause, BookOpen, Compass, Award, Heart, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Circle, Compass, Footprints, Info, RotateCcw, Square, Tent, Volume2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSettings } from '../settings/useSettings';
+import { useScrollLock } from '../../shared/useScrollLock';
+import { ScreenHeader, ui } from '../../shared/ScreenHeader';
+import { isSpeechSupported, speakArabic, stopSpeaking } from '../../shared/speak';
 
 interface Dua {
   arabic: string;
@@ -273,7 +276,7 @@ const UMRAH_STEPS: RitualStep[] = [
           ar: 'يُقال عند محاذاة الحجر الأسود في بداية كل شوط.',
           fr: 'Au nom d’Allah, et Allah est le plus Grand (prononcé en pointant la Pierre Noire).',
           de: 'Im Namen Allahs, und Allah ist der Größte (gesprochen beim Zeigen auf den Schwarzen Stein).',
-          tr: 'Allah\'ın adıyla, Allah en büyüktür (Hacerü\'l-Esved\'i selamlerken söylenir).',
+          tr: 'Allah\'ın adıyla, Allah en büyüktür (Hacerü\'l-Esved\'i selamlarken söylenir).',
           pt: 'Em nome de Allah, e Allah é o Maior (recitado ao apontar para a Pedra Negra).'
         }
       },
@@ -370,7 +373,7 @@ const UMRAH_STEPS: RitualStep[] = [
     },
     duas: [
       {
-        arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا وَسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ',
+        arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا وَاسِعًا وَشِفَاءً مِنْ كُلِّ دَاءٍ',
         transliteration: 'Allahumma inni as\'aluka \'ilman nafi\'an wa rizqan wasi\'an wa shifa\'an min kulli da\'.',
         translation: {
           en: 'O Allah, I ask You for beneficial knowledge, abundant provision, and healing from every illness.',
@@ -503,7 +506,7 @@ const HAJJ_STEPS: RitualStep[] = [
     instruction: {
       en: 'Perform ghusl, put on Ihram clothes, and say the Niyyah. Begin reciting the Talbiyah out loud (for men).',
       es: 'Realiza el gusl, ponte la ropa de Ihram y di la Niyyah. Comienza a recitar la Talbiyah en voz alta (para hombres).',
-      ar: 'الاغتسال والتطيب ولبس ملابس الإحram وعقد النية والبدء في التلبية كشعار للحج.',
+      ar: 'الاغتسال والتطيب ولبس ملابس الإحرام وعقد النية والبدء في التلبية كشعار للحج.',
       fr: 'Faire le ghusl, revêtir les habits d’Ihram, formuler la Niyyah et réciter à haute voix la Talbiyah (hommes).',
       de: 'Vollziehen Sie Ghusl, legen Sie die Ihram-Kleidung an und sprechen Sie die Niyyah. Rezitieren Sie laut die Talbiyah.',
       tr: 'Gusül abdesti alın, ihram elbiselerini giyin, niyet edin ve yüksek sesle Telbiye okumaya başlayın.',
@@ -606,7 +609,7 @@ const HAJJ_STEPS: RitualStep[] = [
         transliteration: 'La ilaha illa-Llahu wahdahu la sharika lahu, lahul-mulku wa lahul-hamdu, wa Huwa \'ala kulli shay\'in Qadeer.',
         translation: {
           en: 'There is no deity except Allah alone, without partner. To Him belongs dominion, and to Him belongs praise, and He is over all things competent. (The best supplication on the day of Arafah).',
-          es: 'No hay más divinidad que Allah, Único, sin asociados. Suyo es el reino y Tuya es la alabanza, y Él es sobre todas las cosas Omnipotente. (La mejor súplica del día de Arafah).',
+          es: 'No hay más divinidad que Allah, Único, sin asociados. Suyo es el reino y Suya es la alabanza, y Él es sobre todas las cosas Omnipotente. (La mejor súplica del día de Arafah).',
           ar: 'خير الدعاء دعاء يوم عرفة كما ورد عن النبي صلى الله عليه وسلم.',
           fr: 'Il n’y a pas de divinité en dehors d’Allah, l’Unique sans associé. À Lui la royauté et à Lui la louange, et Il est Puissant sur toute chose. (La meilleure supplication du jour d’Arafat).',
           de: 'Es gibt keinen Gott außer Allah allein, ohne Partner. Sein ist die Herrschaft, und Sein ist das Lob, und Er hat Macht über alle Dinge. (Das beste Bittgebet am Tage von Arafat).',
@@ -620,13 +623,13 @@ const HAJJ_STEPS: RitualStep[] = [
     id: 'h_muzdalifah',
     number: 4,
     title: {
-      en: 'Muzdalifah (Night of the 9th)',
-      es: 'Muzdalifah (Noche del día 9)',
+      en: 'Muzdalifah (Night of the 9th to 10th)',
+      es: 'Muzdalifah (Noche del 9 al 10)',
       ar: 'المبيت في مزدلفة',
-      fr: 'Muzdalifah (Nuit du 9)',
-      de: 'Muzdalifah (Nacht des 9.)',
+      fr: 'Muzdalifah (Nuit du 9 au 10)',
+      de: 'Muzdalifah (Nacht vom 9. auf den 10.)',
       tr: 'Müzdelife\'ye Geçiş ve Vakfe',
-      pt: 'Muzdalifah (Noite do dia 9)'
+      pt: 'Muzdalifah (Noite do dia 9 para o 10)'
     },
     description: {
       en: 'Move to Muzdalifah after sunset without praying Maghrib at Arafat.',
@@ -653,7 +656,7 @@ const HAJJ_STEPS: RitualStep[] = [
     number: 5,
     title: {
       en: 'Jamarat Stoning (10th - Eid Day)',
-      es: 'Apedrejamiento de Jamarat (Día 10)',
+      es: 'Lapidación de los Jamarat (Día 10 - Eid)',
       ar: 'رمي جمرة العقبة الكبرى',
       fr: 'Lapidation des Stèles (Jour 10)',
       de: 'Steinigung der Jamarat (10. Tag)',
@@ -781,7 +784,7 @@ const HAJJ_STEPS: RitualStep[] = [
     },
     instruction: {
       en: 'Stone the Small, Medium, and Large Jamarat in order with 7 pebbles each, after Dhuhr. You may leave on the 12th after stoning if departing before sunset (haste).',
-      es: 'Apedrea la Jamarat Pequeña, Mediana y Grande en orden con 7 piedras cada una, después de Dhuhr. Puedes irte el día 12 después del apedrejamento si te retiras antes del atardecer (prisa).',
+      es: 'Apedrea la Jamarat Pequeña, Mediana y Grande en orden con 7 piedras cada una, después de Dhuhr. Puedes irte el día 12 después de la lapidación si te retiras antes del atardecer (prisa).',
       ar: 'رمي الجمرة الصغرى ثم الوسطى ثم الكبرى بسبع حصيات لكل منها بعد زوال الشمس. يجوز التعجل والمغادرة في اليوم الثاني عشر قبل الغروب.',
       fr: 'Lapider la Petite, la Moyenne puis la Grande stèle dans l’ordre avec 7 cailloux chacune, après le zénith. Départ possible le 12 avant le coucher du soleil.',
       de: 'Bewerfen Sie die kleine, mittlere und große Jamarah nacheinander nach dem Dhuhr-Gebet mit je 7 Kieseln. Abreise am 12. vor Sonnenuntergang ist erlaubt (Eile).',
@@ -824,302 +827,275 @@ const HAJJ_STEPS: RitualStep[] = [
   }
 ];
 
+// Labels added with the redesign (kept apart from UI_TRANSLATIONS so it stays intact).
+const EXTRA: Record<string, { prev: string; next: string; startOver: string; allSteps: string; about: string; howTo: string; dua: string; of: string; done: string }> = {
+  en: { prev: 'Back', next: 'Next', startOver: 'Start over', allSteps: 'All steps', about: 'What it is', howTo: 'How to do it', dua: 'Dua', of: 'of', done: 'completed' },
+  es: { prev: 'Atrás', next: 'Siguiente', startOver: 'Empezar de nuevo', allSteps: 'Todos los pasos', about: 'Qué es', howTo: 'Cómo hacerlo', dua: 'Súplica', of: 'de', done: 'completados' },
+  ar: { prev: 'السابق', next: 'التالي', startOver: 'البدء من جديد', allSteps: 'كل الخطوات', about: 'ما هي', howTo: 'كيفية الأداء', dua: 'دعاء', of: 'من', done: 'مكتملة' },
+  fr: { prev: 'Retour', next: 'Suivant', startOver: 'Recommencer', allSteps: 'Toutes les étapes', about: 'De quoi s’agit-il', howTo: 'Comment faire', dua: 'Doua', of: 'sur', done: 'terminées' },
+  de: { prev: 'Zurück', next: 'Weiter', startOver: 'Neu starten', allSteps: 'Alle Schritte', about: 'Worum es geht', howTo: 'So geht es', dua: 'Dua', of: 'von', done: 'erledigt' },
+  tr: { prev: 'Geri', next: 'İleri', startOver: 'Yeniden başla', allSteps: 'Tüm adımlar', about: 'Nedir', howTo: 'Nasıl yapılır', dua: 'Dua', of: '/', done: 'tamamlandı' },
+  pt: { prev: 'Voltar', next: 'Próximo', startOver: 'Recomeçar', allSteps: 'Todos os passos', about: 'O que é', howTo: 'Como fazer', dua: 'Dua', of: 'de', done: 'concluídos' },
+};
+
+const STORAGE_KEY = 'app_pilgrimage_completed';
+
+function loadCompleted(): Record<string, boolean> {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+}
+
 interface HajjUmrahScreenProps {
   onClose: () => void;
 }
 
 export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
+  // Locks page scroll and hides the bottom nav while this overlay is open.
+  useScrollLock();
   const { settings } = useSettings();
   const lang = settings.language || 'es';
-  const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.es;
+  const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
+  const x = EXTRA[lang] || EXTRA.en;
+  const tr = (r: Record<string, string>) => r[lang] || r.en;
+  const isRTL = lang === 'ar';
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [activeTab, setActiveTab] = useState<'umrah' | 'hajj'>('umrah');
-  const [selectedStepId, setSelectedStepId] = useState<string>('');
-  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem('app_pilgrimage_completed');
-    return saved ? JSON.parse(saved) : {};
-  });
-
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>(loadCompleted);
   const [playingDuaText, setPlayingDuaText] = useState<string | null>(null);
 
   const steps = activeTab === 'umrah' ? UMRAH_STEPS : HAJJ_STEPS;
+  const selectedStep = steps[index] || steps[0];
+  const isLast = index === steps.length - 1;
+  const doneCount = steps.filter((s) => completedSteps[s.id]).length;
+  const canSpeak = isSpeechSupported();
 
-  // Sync completion state to local storage
-  const toggleStepCompleted = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const updated = { ...completedSteps, [id]: !completedSteps[id] };
-    setCompletedSteps(updated);
-    localStorage.setItem('app_pilgrimage_completed', JSON.stringify(updated));
-  };
-
-  // Reset selected step when tab changes
-  useEffect(() => {
-    setSelectedStepId(activeTab === 'umrah' ? 'u_ihram' : 'h_ihram');
-  }, [activeTab]);
-
-  // Audio recitation via HTML5 Web Speech Synthesis API
-  const handlePlayDua = (duaText: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    if (playingDuaText === duaText) {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
-      setPlayingDuaText(null);
-      return;
-    }
-
-    if (!window.speechSynthesis) {
-      alert("TTS not supported on this browser.");
-      return;
-    }
-
-    window.speechSynthesis.cancel(); // Stop any active speech
-
-    setPlayingDuaText(duaText);
-    const utterance = new SpeechSynthesisUtterance(duaText);
-    utterance.lang = 'ar-SA';
-    
-    // Attempt to pick a premium Arabic voice
-    const voices = window.speechSynthesis.getVoices();
-    const arabicVoice = voices.find(v => v.lang.startsWith('ar'));
-    if (arabicVoice) {
-      utterance.voice = arabicVoice;
-    }
-
-    utterance.onend = () => {
-      setPlayingDuaText(null);
-    };
-    utterance.onerror = () => {
-      setPlayingDuaText(null);
-    };
-
-    window.speechSynthesis.speak(utterance);
+  const stopDua = () => {
+    stopSpeaking();
+    setPlayingDuaText(null);
   };
 
   // Cancel speech on unmount
-  useEffect(() => {
-    return () => {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
+  useEffect(() => () => stopSpeaking(), []);
 
-  const selectedStep = steps.find(s => s.id === selectedStepId) || steps[0];
+  const toggleStepCompleted = (id: string) => {
+    setCompletedSteps((prev) => {
+      const updated = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        /* storage unavailable: keep in memory */
+      }
+      return updated;
+    });
+  };
+
+  const goTo = (next: number) => {
+    if (next < 0 || next >= steps.length || next === index) return;
+    stopDua();
+    setDir(next > index ? 1 : -1);
+    setIndex(next);
+    rootRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Switching guide starts again at its first step (Ihram).
+  const switchTab = (tab: 'umrah' | 'hajj') => {
+    if (tab === activeTab) return;
+    stopDua();
+    setActiveTab(tab);
+    setIndex(0);
+    setDir(1);
+  };
+
+  // Arabic recitation via the device's speech synthesis
+  const handlePlayDua = (duaText: string) => {
+    if (playingDuaText === duaText) {
+      stopDua();
+      return;
+    }
+    setPlayingDuaText(duaText);
+    void speakArabic(duaText, () => setPlayingDuaText((cur) => (cur === duaText ? null : cur)));
+  };
+
+  const slide = (d: number) => (isRTL ? -d : d) * 40;
+  const stepSlide = {
+    enter: (d: number) => ({ opacity: 0, x: slide(d) }),
+    center: { opacity: 1, x: 0 },
+    exit: (d: number) => ({ opacity: 0, x: slide(-d) }),
+  };
+
+  const tabs = [
+    { id: 'umrah' as const, label: t.tabUmrah, icon: <Compass size={16} /> },
+    { id: 'hajj' as const, label: t.tabHajj, icon: <Tent size={16} /> },
+  ];
+
+  const isDone = !!completedSteps[selectedStep.id];
 
   return (
-    <div className="fixed inset-0 z-40 bg-ink text-fg overflow-y-auto px-5 pt-12 pb-12 flex flex-col justify-start">
-      {/* Background gradients */}
-      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-ink to-canvas -z-10" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-accent/10 rounded-full blur-[100px] -z-10" />
+    <motion.div
+      ref={rootRef}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.25 }}
+      dir={isRTL ? 'rtl' : 'ltr'}
+      className={`${ui.overlay} overscroll-contain flex flex-col`}
+    >
+      <ScreenHeader title={t.title} onBack={onClose} />
 
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
-        <button
-          onClick={onClose}
-          className="p-2.5 bg-fg/5 border border-fg/10 rounded-full hover:bg-fg/10 transition-colors"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-fg tracking-tight">
-            {t.title}
-          </h1>
-          <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">
-            {t.subtitle}
-          </p>
-        </div>
-      </div>
-
-      {/* Mode Tabs */}
-      <div className="flex bg-fg/[0.06] p-1 rounded-2xl border border-fg/5 mb-6 max-w-md w-full mx-auto">
-        <button
-          onClick={() => setActiveTab('umrah')}
-          className={`flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'umrah'
-              ? 'bg-accent text-white shadow-md'
-              : 'text-sage/60 hover:text-fg'
-          }`}
-        >
-          <Compass size={14} />
-          {t.tabUmrah}
-        </button>
-        <button
-          onClick={() => setActiveTab('hajj')}
-          className={`flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'hajj'
-              ? 'bg-accent text-white shadow-md'
-              : 'text-sage/60 hover:text-fg'
-          }`}
-        >
-          <Award size={14} />
-          {t.tabHajj}
-        </button>
-      </div>
-
-      {/* Overview Intro Banner */}
-      <div className="bg-fg/[0.03] border border-fg/10 p-4 rounded-3xl mb-6 text-left flex gap-3.5 items-start max-w-xl mx-auto shadow-sm">
-        <div className="p-2.5 bg-accent/10 border border-accent/20 text-gold rounded-2xl shrink-0 mt-0.5">
-          <BookOpen size={16} />
-        </div>
-        <div>
-          <h4 className="text-xs font-bold text-gold mb-1">{t.introTitle}</h4>
-          <p className="text-[11px] text-sage/80 leading-relaxed font-light">
-            {t.introDesc}
-          </p>
-        </div>
-      </div>
-
-      {/* Interactive Bento Step Guide Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl w-full mx-auto pb-12 items-start">
-        {/* Left Side: Step progress list (Bento cards list) - col 5 */}
-        <div className="lg:col-span-5 space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-          {steps.map((step) => {
-            const isSelected = selectedStepId === step.id;
-            const isCompleted = completedSteps[step.id];
-
+      <div className="flex-1 w-full max-w-md mx-auto px-4">
+        {/* Guide switch */}
+        <div role="tablist" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-surface border border-line">
+          {tabs.map((tb) => {
+            const active = activeTab === tb.id;
             return (
-              <motion.div
-                key={step.id}
-                onClick={() => setSelectedStepId(step.id)}
-                className={`p-4 rounded-3xl border text-left cursor-pointer transition-all flex items-center gap-4 relative overflow-hidden ${
-                  isSelected
-                    ? 'bg-accent border-accent-bright shadow-lg shadow-accent/15'
-                    : 'bg-fg/[0.02] border-fg/10 hover:bg-fg/[0.04]'
+              <button
+                key={tb.id}
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchTab(tb.id)}
+                className={`relative min-h-[44px] rounded-xl text-[14px] font-semibold transition-colors ${
+                  active ? 'text-white' : 'text-sage hover:text-fg'
                 }`}
               >
-                <div
-                  onClick={(e) => toggleStepCompleted(step.id, e)}
-                  className={`w-9 h-9 rounded-2xl flex items-center justify-center border transition-all ${
-                    isCompleted
-                      ? 'bg-gold text-ink border-gold'
-                      : isSelected
-                      ? 'bg-fg/15 text-sage border-fg/20'
-                      : 'bg-fg/[0.06] text-sage/60 border-fg/5 hover:border-fg/10'
-                  }`}
-                >
-                  {isCompleted ? <CheckCircle2 size={16} /> : <span className="text-xs font-bold tabular-nums">#{step.number}</span>}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <span className={`text-[11px] font-semibold block mb-0.5 ${
-                    isSelected ? 'text-fg/70' : 'text-sage/50'
-                  }`}>
-                    {t.step} {step.number}
-                  </span>
-                  <h3 className={`font-bold text-xs truncate leading-snug ${
-                    isSelected ? 'text-fg' : 'text-fg/90'
-                  }`}>
-                    {step.title[lang] || step.title.en}
-                  </h3>
-                </div>
-              </motion.div>
+                {active && (
+                  <motion.span
+                    layoutId="hajj-tab-pill"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep shadow-[0_6px_14px_-8px_rgba(127,37,132,0.7)]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className="relative flex items-center justify-center gap-2">
+                  {tb.icon}
+                  {tb.label}
+                </span>
+              </button>
             );
           })}
         </div>
 
-        {/* Right Side: Step Details & Supplications Card - col 7 */}
-        <div className="lg:col-span-7">
-          <AnimatePresence mode="wait">
+        {/* Progress hero */}
+        <motion.section
+          key={activeTab}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className={`${ui.hero} p-5 mt-4`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] text-white/75">{t.introTitle}</p>
+              <h2 className="text-[20px] font-semibold leading-tight mt-0.5">
+                {activeTab === 'umrah' ? t.tabUmrah : t.tabHajj}
+              </h2>
+            </div>
+            <span className="shrink-0 w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              {activeTab === 'umrah' ? <Compass size={22} /> : <Tent size={22} />}
+            </span>
+          </div>
+          <div className="mt-4 flex items-center justify-between text-[13px] text-white/85 tabular-nums">
+            <span>
+              {t.step} {index + 1} {x.of} {steps.length}
+            </span>
+            <span>
+              {doneCount}/{steps.length} {x.done}
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 rounded-full bg-white/20 overflow-hidden">
             <motion.div
-              key={selectedStep.id}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.2 }}
-              className="bg-fg/[0.03] border border-fg/10 rounded-3xl p-6 text-left space-y-5 shadow-lg relative overflow-hidden"
-            >
-              {/* Top Banner with Quick Actions */}
-              <div className="flex justify-between items-center pb-4 border-b border-fg/5">
-                <div>
-                  <span className="text-[11px] font-bold text-gold">
-                    {t.step} {selectedStep.number} / {steps.length}
-                  </span>
-                  <h2 className="text-lg font-bold text-fg leading-tight mt-0.5">
-                    {selectedStep.title[lang] || selectedStep.title.en}
-                  </h2>
-                </div>
+              className="h-full rounded-full bg-white"
+              initial={false}
+              animate={{ width: `${((index + 1) / steps.length) * 100}%` }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+        </motion.section>
 
-                <button
-                  onClick={(e) => toggleStepCompleted(selectedStep.id, e)}
-                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                    completedSteps[selectedStep.id]
-                      ? 'bg-gold text-ink border-gold'
-                      : 'bg-fg/5 text-sage border-fg/10 hover:bg-fg/10'
-                  }`}
-                >
-                  <CheckCircle2 size={12} />
-                  {completedSteps[selectedStep.id] ? t.completedSuccess : t.completed}
-                </button>
+        {/* Intro note */}
+        <div className="mt-3 flex gap-3 items-start rounded-2xl bg-gold/[0.06] p-4">
+          <Info size={18} className="text-gold shrink-0 mt-0.5" />
+          <p className="text-[13px] text-fg/80 leading-relaxed">{t.introDesc}</p>
+        </div>
+
+        {/* Step card */}
+        <div className="relative mt-4">
+          <AnimatePresence mode="wait" initial={false} custom={dir}>
+            <motion.article
+              key={selectedStep.id}
+              custom={dir}
+              variants={stepSlide}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className={`${ui.card} p-5`}
+            >
+              <div className="flex items-center gap-3">
+                <span className="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-white text-[17px] font-semibold flex items-center justify-center tabular-nums">
+                  {selectedStep.number}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] text-sage tabular-nums">
+                    {t.step} {selectedStep.number} {x.of} {steps.length}
+                  </p>
+                  <h2 className="text-[20px] font-semibold text-fg leading-tight">{tr(selectedStep.title)}</h2>
+                </div>
               </div>
 
               {/* Description */}
-              <div className="space-y-1.5">
-                <h4 className="text-[11px] font-bold text-sage">
-                  {lang === 'es' ? 'Descripción del Ritual' : 'Ritual Description'}
-                </h4>
-                <p className="text-xs text-sage leading-relaxed font-light">
-                  {selectedStep.description[lang] || selectedStep.description.en}
-                </p>
+              <div className="mt-5">
+                <h3 className="text-[13px] font-semibold text-gold">{x.about}</h3>
+                <p className="text-[16px] text-fg/85 leading-relaxed mt-1">{tr(selectedStep.description)}</p>
               </div>
 
               {/* Instructions */}
-              <div className="bg-emerald-950/20 p-4.5 border border-accent/30 rounded-3xl space-y-1.5">
-                <h4 className="text-[11px] font-bold text-gold flex items-center gap-1">
-                  <Compass size={11} className="text-gold" />
-                  {lang === 'es' ? 'Instrucciones Prácticas' : 'Practical Instructions'}
-                </h4>
-                <p className="text-xs text-fg/90 leading-relaxed font-light">
-                  {selectedStep.instruction[lang] || selectedStep.instruction.en}
-                </p>
+              <div className="mt-4 rounded-2xl bg-canvas p-4">
+                <h3 className="text-[13px] font-semibold text-gold flex items-center gap-1.5">
+                  <Footprints size={15} /> {x.howTo}
+                </h3>
+                <p className="text-[15px] text-fg/85 leading-relaxed mt-1.5">{tr(selectedStep.instruction)}</p>
               </div>
 
-              {/* Duas / Recitation Section */}
-              {selectedStep.duas && selectedStep.duas.length > 0 && (
-                <div className="space-y-3.5 pt-2">
-                  <h4 className="text-[11px] font-bold text-sage/60">
-                    {t.duasHeader}
-                  </h4>
-
-                  <div className="space-y-3">
-                    {selectedStep.duas.map((dua, index) => {
+              {/* Duas */}
+              {selectedStep.duas.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-[17px] font-semibold text-fg">{t.duasHeader}</h3>
+                  <div className="mt-3 space-y-3">
+                    {selectedStep.duas.map((dua, idx) => {
                       const isPlaying = playingDuaText === dua.arabic;
-
                       return (
-                        <div key={index} className="bg-fg/[0.06] p-4.5 rounded-3xl border border-fg/5 space-y-3 shadow-inner">
-                          {/* Audio TTS Controls */}
-                          <div className="flex justify-between items-center gap-3">
-                            <span className="text-[11px] font-bold text-sage/50">
-                              {lang === 'es' ? `Súplica #${index + 1}` : `Dua #${index + 1}`}
+                        <div key={idx} className="rounded-2xl border border-line p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`${ui.chip} h-7 px-2.5 inline-flex items-center text-[12px] font-semibold`}>
+                              {x.dua} {idx + 1}
                             </span>
-
-                            <button
-                              onClick={(e) => handlePlayDua(dua.arabic, e)}
-                              className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 transition-all ${
-                                isPlaying
-                                  ? 'bg-gold text-ink border-gold'
-                                  : 'bg-accent/20 text-sage border-accent/30 hover:bg-accent/30'
-                              }`}
-                            >
-                              {isPlaying ? <Pause size={10} /> : <Play size={10} />}
-                              {isPlaying ? t.stopDua : t.playDua}
-                            </button>
+                            {canSpeak && (
+                              <motion.button
+                                whileTap={{ scale: 0.96 }}
+                                onClick={() => handlePlayDua(dua.arabic)}
+                                className={`min-h-[36px] px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5 transition-colors ${
+                                  isPlaying ? 'bg-accent text-white' : 'bg-gold/10 text-gold'
+                                }`}
+                              >
+                                {isPlaying ? <Square size={13} fill="currentColor" /> : <Volume2 size={15} />}
+                                {isPlaying ? t.stopDua : t.playDua}
+                              </motion.button>
+                            )}
                           </div>
-
-                          {/* Arabic Text */}
-                          <p className="text-lg font-arabic text-fg leading-loose text-right drop-shadow-sm select-all" dir="rtl">
+                          <p dir="rtl" className="font-arabic text-[22px] leading-[2] text-fg text-right mt-3 select-text">
                             {dua.arabic}
                           </p>
-
-                          {/* Transliteration */}
-                          <p className="text-xs text-sage/80 italic leading-relaxed pt-1 select-all">
+                          <p dir="ltr" className="text-[14px] text-sage italic leading-relaxed mt-2 select-text">
                             {dua.transliteration}
                           </p>
-
-                          {/* Translation */}
-                          <p className="text-xs text-fg opacity-90 leading-relaxed border-t border-fg/5 pt-2 select-all">
-                            {dua.translation[lang] || dua.translation.en}
+                          <p className="text-[15px] text-fg/85 leading-relaxed mt-3 pt-3 border-t border-line select-text">
+                            {tr(dua.translation)}
                           </p>
                         </div>
                       );
@@ -1127,20 +1103,118 @@ export function HajjUmrahScreen({ onClose }: HajjUmrahScreenProps) {
                   </div>
                 </div>
               )}
-            </motion.div>
+
+              {/* Completion toggle */}
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                onClick={() => toggleStepCompleted(selectedStep.id)}
+                aria-pressed={isDone}
+                className={`mt-6 w-full h-12 rounded-2xl text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors ${
+                  isDone ? 'bg-accent text-white' : 'bg-gold/10 text-gold'
+                }`}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isDone ? 'done' : 'todo'}
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="flex"
+                  >
+                    {isDone ? <CheckCircle2 size={19} /> : <Circle size={19} />}
+                  </motion.span>
+                </AnimatePresence>
+                {isDone ? t.completedSuccess : t.completed}
+              </motion.button>
+            </motion.article>
           </AnimatePresence>
         </div>
+
+        {/* Step list */}
+        <h3 className="text-[17px] font-semibold text-fg mt-7 mb-2 px-1">{x.allSteps}</h3>
+        <ol className={`${ui.card} overflow-hidden divide-y divide-line`}>
+          {steps.map((step, idx) => {
+            const active = idx === index;
+            const done = !!completedSteps[step.id];
+            return (
+              <li key={step.id} className={`flex items-center transition-colors ${active ? 'bg-gold/[0.07]' : ''}`}>
+                <button
+                  onClick={() => toggleStepCompleted(step.id)}
+                  aria-pressed={done}
+                  aria-label={`${done ? t.completedSuccess : t.completed}: ${tr(step.title)}`}
+                  className="shrink-0 w-14 min-h-[56px] flex items-center justify-center"
+                >
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-semibold tabular-nums transition-colors ${
+                      done ? 'bg-accent text-white' : active ? 'bg-gold/15 text-gold' : 'bg-canvas text-sage'
+                    }`}
+                  >
+                    {done ? <Check size={15} strokeWidth={2.5} /> : step.number}
+                  </span>
+                </button>
+                <button
+                  onClick={() => goTo(idx)}
+                  aria-current={active ? 'step' : undefined}
+                  className="flex-1 min-w-0 min-h-[56px] pe-4 py-2 flex items-center gap-2 text-start"
+                >
+                  <span className={`flex-1 min-w-0 text-[15px] leading-snug ${active ? 'text-fg font-semibold' : 'text-fg/85'}`}>
+                    {tr(step.title)}
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-sage/60 rtl:rotate-180" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="h-6" />
       </div>
-      
-      {/* TTS Processing Overlay */}
-      {playingDuaText && (
-        <div className="fixed bottom-6 left-6 z-50 bg-black/85 backdrop-blur border border-fg/10 px-4 py-2.5 rounded-2xl flex items-center gap-2.5 shadow-xl animate-fade-in">
-          <div className="w-2 h-2 rounded-full bg-gold animate-ping" />
-          <span className="text-xs font-bold text-fg">
-            {t.ttsActive}
-          </span>
+
+      {/* Sticky bottom nav */}
+      <div className="sticky bottom-0 z-10 bg-gradient-to-t from-canvas via-canvas/95 to-canvas/0 pt-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {/* TTS indicator */}
+        <AnimatePresence>
+          {playingDuaText && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2 }}
+              className="max-w-md mx-auto mb-3 flex justify-center"
+            >
+              <span className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-accent text-white text-[13px] font-medium shadow-[0_8px_20px_-10px_rgba(127,37,132,0.7)]">
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                {t.ttsActive}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="flex items-center gap-3 max-w-md mx-auto">
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={() => goTo(index - 1)}
+            disabled={index === 0}
+            className="flex-1 h-12 rounded-2xl bg-surface border border-line text-[15px] font-semibold text-fg flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <ChevronLeft size={18} className="rtl:rotate-180" /> {x.prev}
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={() => goTo(isLast ? 0 : index + 1)}
+            className="flex-1 h-12 rounded-2xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-[15px] font-semibold text-white flex items-center justify-center gap-1.5 shadow-[0_10px_22px_-12px_rgba(127,37,132,0.6)]"
+          >
+            {isLast ? (
+              <>
+                <RotateCcw size={17} /> {x.startOver}
+              </>
+            ) : (
+              <>
+                {x.next} <ChevronRight size={18} className="rtl:rotate-180" />
+              </>
+            )}
+          </motion.button>
         </div>
-      )}
-    </div>
+      </div>
+    </motion.div>
   );
 }

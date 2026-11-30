@@ -1,246 +1,479 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useDeferredValue } from 'react';
+import { motion, AnimatePresence, useDragControls } from 'motion/react';
+import { BookOpen, ChevronLeft, ChevronRight, Heart, Lightbulb, Pause, Play, Quote, Search, X } from 'lucide-react';
 import { namesOfAllah, NameOfAllah } from './namesOfAllah';
-import { ChevronLeft, Play, Pause, Search, Info, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import type { NameI18n, NameI18nLang } from './namesI18n/types';
+
+// One file per language, fetched only for the language in use.
+type NameMap = Record<number, NameI18n>;
+const I18N_LOADERS: Record<NameI18nLang, () => Promise<{ default: NameMap }>> = {
+  es: () => import('./namesI18n/es'),
+  fr: () => import('./namesI18n/fr'),
+  de: () => import('./namesI18n/de'),
+  tr: () => import('./namesI18n/tr'),
+  pt: () => import('./namesI18n/pt'),
+};
 import { useSettings } from '../settings/useSettings';
 import { useScrollLock } from '../../shared/useScrollLock';
+import { ScreenHeader, ui } from '../../shared/ScreenHeader';
 
 interface NamesOfAllahScreenProps {
   onClose: () => void;
+}
+
+type Copy = {
+  title: string; heroLine: string; search: string; results: string; none: string;
+  listen: string; pause: string; meaning: string; about: string; prev: string; next: string; close: string;
+  quran: string; hadith: string; reflection: string; benefit: string;
+};
+
+const COPY: Record<string, Copy> = {
+  en: {
+    title: '99 Names of Allah', heroLine: 'The Most Beautiful Names. Tap a name to learn its meaning.',
+    search: 'Search names or meanings', results: 'names', none: 'No names match your search',
+    listen: 'Listen to pronunciation', pause: 'Pause', meaning: 'Meaning', about: 'About this name',
+    prev: 'Previous name', next: 'Next name', close: 'Close',
+    quran: 'In the Quran', hadith: 'Hadith', reflection: 'Reflection', benefit: 'Benefit',
+  },
+  es: {
+    title: '99 Nombres de Allah', heroLine: 'Los Nombres más Bellos. Toca un nombre para conocer su significado.',
+    search: 'Buscar nombre o significado', results: 'nombres', none: 'Ningún nombre coincide con tu búsqueda',
+    listen: 'Escuchar pronunciación', pause: 'Pausar', meaning: 'Significado', about: 'Sobre este nombre',
+    prev: 'Nombre anterior', next: 'Nombre siguiente', close: 'Cerrar',
+    quran: 'En el Corán', hadith: 'Hadiz', reflection: 'Reflexión', benefit: 'Beneficio',
+  },
+  ar: {
+    title: 'أسماء الله الحسنى', heroLine: 'اضغط على اسم لتتعرّف على معناه.',
+    search: 'ابحث بالاسم أو المعنى أو الرقم', results: 'اسمًا', none: 'لا توجد نتائج مطابقة',
+    listen: 'استمع إلى النطق', pause: 'إيقاف', meaning: 'المعنى', about: 'عن هذا الاسم',
+    prev: 'الاسم السابق', next: 'الاسم التالي', close: 'إغلاق',
+    quran: 'في القرآن', hadith: 'الحديث', reflection: 'تأمّل', benefit: 'الفائدة',
+  },
+  fr: {
+    title: 'Les 99 Noms d’Allah', heroLine: 'Les plus beaux Noms. Touchez un nom pour découvrir son sens.',
+    search: 'Rechercher un nom ou un sens', results: 'noms', none: 'Aucun nom ne correspond',
+    listen: 'Écouter la prononciation', pause: 'Pause', meaning: 'Signification', about: 'À propos de ce nom',
+    prev: 'Nom précédent', next: 'Nom suivant', close: 'Fermer',
+    quran: 'Dans le Coran', hadith: 'Hadith', reflection: 'Méditation', benefit: 'Bienfait',
+  },
+  de: {
+    title: '99 Namen Allahs', heroLine: 'Die schönsten Namen. Tippe auf einen Namen, um seine Bedeutung zu sehen.',
+    search: 'Name oder Bedeutung suchen', results: 'Namen', none: 'Keine passenden Namen',
+    listen: 'Aussprache anhören', pause: 'Pause', meaning: 'Bedeutung', about: 'Über diesen Namen',
+    prev: 'Vorheriger Name', next: 'Nächster Name', close: 'Schließen',
+    quran: 'Im Koran', hadith: 'Hadith', reflection: 'Besinnung', benefit: 'Nutzen',
+  },
+  tr: {
+    title: 'Allah’ın 99 İsmi', heroLine: 'Esmâ-ül Hüsnâ. Anlamını öğrenmek için bir isme dokunun.',
+    search: 'İsim veya anlam ara', results: 'isim', none: 'Eşleşen isim bulunamadı',
+    listen: 'Telaffuzu dinle', pause: 'Duraklat', meaning: 'Anlamı', about: 'Bu isim hakkında',
+    prev: 'Önceki isim', next: 'Sonraki isim', close: 'Kapat',
+    quran: 'Kur’an’da', hadith: 'Hadis', reflection: 'Tefekkür', benefit: 'Faydası',
+  },
+  pt: {
+    title: '99 Nomes de Allah', heroLine: 'Os Nomes mais Belos. Toque num nome para conhecer o seu significado.',
+    search: 'Pesquisar nome ou significado', results: 'nomes', none: 'Nenhum nome corresponde à pesquisa',
+    listen: 'Ouvir pronúncia', pause: 'Pausar', meaning: 'Significado', about: 'Sobre este nome',
+    prev: 'Nome anterior', next: 'Próximo nome', close: 'Fechar',
+    quran: 'No Alcorão', hadith: 'Hadith', reflection: 'Reflexão', benefit: 'Benefício',
+  },
+};
+
+// Loose transliteration match: drop the article ("Ar-", "Al "), punctuation and
+// spaces, unify long vowels and doubled letters, so "rahim", "Al Raheem" and
+// "ar-rahiim" all find "Ar-Raheem".
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/^(a[lnrstdz]h?)[\s-]+/, '')
+    .replace(/[^a-z]/g, '')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/(.)\1+/g, '$1');
+// Strip Arabic diacritics (harakat, tatweel) so plain Arabic input matches vocalised names.
+const stripHarakat = (s: string) => s.replace(/[ً-ٰٟـ]/g, '');
+
+// Lowercase and drop Latin accents so "compasivo" finds "Compasivo" and "omnisciente" finds "Omnisciente".
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// The name's translated/meaning/details in the app language, falling back to English.
+function localize(name: NameOfAllah, map: NameMap | null) {
+  const t = map?.[name.number];
+  return {
+    translated: t?.translated ?? name.translated,
+    meaning: t?.meaning ?? name.meaning,
+    details: t?.details ?? name.details,
+  };
+}
+
+type Section = { kind: 'text' | 'quran' | 'hadith' | 'reflection' | 'benefit'; body: string };
+
+// Details come as paragraphs, some starting with "**Label:**". Turn them into sections.
+function parseDetails(details: string): Section[] {
+  return details
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const m = p.match(/^\*\*(.+?):\*\*\s*([\s\S]*)$/);
+      if (!m) return { kind: 'text' as const, body: p.replace(/\*\*/g, '') };
+      const label = m[1].toLowerCase();
+      // English labels, plus the Spanish ones used in namesOfAllahI18n.
+      const kind: Section['kind'] = label.startsWith('quran') || label.startsWith('referencias cor')
+        ? 'quran'
+        : label.startsWith('hadith') || label.startsWith('hadiz')
+        ? 'hadith'
+        : label.startsWith('benefit') || label.startsWith('beneficio')
+        ? 'benefit'
+        : 'reflection';
+      return { kind, body: m[2].replace(/\*\*/g, '') };
+    });
 }
 
 export function NamesOfAllahScreen({ onClose }: NamesOfAllahScreenProps) {
   useScrollLock();
   const { settings } = useSettings();
   const lang = settings.language || 'es';
+  const c = COPY[lang] || COPY.en;
+  const [i18n, setI18n] = useState<NameMap | null>(null);
+  useEffect(() => {
+    const load = I18N_LOADERS[lang as NameI18nLang];
+    if (!load) { setI18n(null); return; }
+    let alive = true;
+    load().then(m => { if (alive) setI18n(m.default); });
+    return () => { alive = false; };
+  }, [lang]);
 
+  const sheetDrag = useDragControls();
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredQuery = useDeferredValue(searchQuery);
   const [selectedName, setSelectedName] = useState<NameOfAllah | null>(null);
-  
+
   // Audio playback state
   const [playingNameNum, setPlayingNameNum] = useState<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Play audio for a specific name
   const handlePlayAudio = (name: NameOfAllah, e: React.MouseEvent) => {
-    e.stopPropagation(); // Avoid triggering card click when clicking play icon in grid
+    e.stopPropagation(); // don't open the card when tapping its play button
 
     if (playingNameNum === name.number) {
-      if (audioRef.current) audioRef.current.pause();
+      audioRef.current?.pause();
       setPlayingNameNum(null);
       return;
     }
 
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-
-    // Set up and play
+    audioRef.current?.pause();
     setPlayingNameNum(name.number);
     const audio = new Audio(name.audioUrl);
     audioRef.current = audio;
-
-    audio.onended = () => {
-      setPlayingNameNum(null);
-    };
-
+    audio.onended = () => setPlayingNameNum(null);
     audio.play().catch((err) => {
-      console.warn("Failed to play Name of Allah audio:", err);
+      console.warn('Failed to play Name of Allah audio:', err);
       setPlayingNameNum(null);
     });
   };
 
-  // Cleanup audio on unmount
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-    };
-  }, []);
+  // Stop audio on unmount
+  useEffect(() => () => audioRef.current?.pause(), []);
 
-  // Filter names based on search query
-  const filteredNames = namesOfAllah.filter((item) => {
-    const query = searchQuery.toLowerCase().trim();
-    if (!query) return true;
-    
-    return (
-      item.number.toString() === query ||
-      item.transliteration.toLowerCase().includes(query) ||
-      item.translated.toLowerCase().includes(query) ||
-      item.meaning.toLowerCase().includes(query)
-    );
-  });
+  // Escape closes the detail sheet first, then the screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (selectedName) setSelectedName(null);
+      else onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedName, onClose]);
+
+  const filteredNames = useMemo(() => {
+    const raw = deferredQuery.trim();
+    if (!raw) return namesOfAllah;
+    const q = fold(raw);
+    const qAr = stripHarakat(raw);
+    const qPlain = plain(raw);
+    return namesOfAllah.filter((item) => {
+      const t = localize(item, i18n);
+      return (
+        item.number.toString() === raw ||
+        (q !== '' && fold(item.transliteration).includes(q)) ||
+        plain(item.translated).includes(qPlain) ||
+        plain(item.meaning).includes(qPlain) ||
+        plain(t.translated).includes(qPlain) ||
+        plain(t.meaning).includes(qPlain) ||
+        stripHarakat(item.arabic).includes(qAr)
+      );
+    });
+  }, [deferredQuery, i18n]);
+
+  const step = (dir: 1 | -1) => {
+    if (!selectedName) return;
+    const idx = selectedName.number - 1 + dir;
+    if (idx >= 0 && idx < namesOfAllah.length) setSelectedName(namesOfAllah[idx]);
+  };
 
   return (
-    <div className="fixed inset-0 z-40 bg-canvas/95 backdrop-blur-xl text-fg overflow-y-auto app-scroll px-5 pt-safe pb-12 flex flex-col justify-start">
-      {/* Single fixed glow accent (no scrolling seam) */}
-      <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[350px] h-[350px] bg-accent/10 rounded-full blur-[100px] pointer-events-none -z-10" />
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.25 }}
+      className={`${ui.overlay} overscroll-contain`}
+    >
+      <ScreenHeader title={c.title} subtitle="Al-Asma ul-Husna" onBack={onClose} />
 
-      {/* Header */}
-      <div className="flex items-center gap-4 mb-6">
-        <button
-          onClick={onClose}
-          className="p-2.5 bg-fg/5 border border-fg/10 rounded-full hover:bg-fg/10 transition-colors"
+      <div className="px-4 pb-16 max-w-3xl mx-auto">
+        {/* Hero */}
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className={`${ui.hero} px-5 py-6 mt-1 text-center`}
         >
-          <ChevronLeft size={20} />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-fg tracking-tight">
-            {lang === 'es' ? '99 Nombres de Allah' : lang === 'ar' ? 'أسماء الله الحسنى' : '99 Names of Allah'}
-          </h1>
-          <p className="text-xs text-sage font-semibold opacity-75 mt-0.5">
-            Al-Asma-ul-Husna
-          </p>
-        </div>
-      </div>
+          <p dir="rtl" className="font-arabic text-[34px] leading-[1.5]">أسماء الله الحسنى</p>
+          <p className="text-[14px] text-white/80 mt-1 leading-snug max-w-xs mx-auto">{c.heroLine}</p>
+        </motion.section>
 
-      {/* Search Input */}
-      <div className="relative mb-6">
-        <input
-          type="text"
-          placeholder={lang === 'es' ? 'Buscar por transliteración o significado...' : 'Search by name, meaning or number...'}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-fg/[0.04] border border-fg/10 rounded-2xl py-3.5 pl-11 pr-4 text-sm text-fg placeholder-fg/35 focus:outline-none focus:border-gold transition-colors"
-        />
-        <Search size={16} className="absolute left-4 top-[17px] text-fg/40" />
-      </div>
-
-      {/* Bento Grid */}
-      <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 pb-12">
-        {filteredNames.map((item) => {
-          const isPlaying = playingNameNum === item.number;
-          return (
-            <motion.div
-              layout
-              key={item.number}
-              onClick={() => setSelectedName(item)}
-              className="bg-fg/[0.03] hover:bg-fg/[0.06] border border-fg/10 p-4.5 rounded-3xl cursor-pointer hover:border-accent/40 transition-all shadow-sm flex flex-col justify-between items-stretch min-h-[140px] relative overflow-hidden"
+        {/* Search */}
+        <div className="relative mt-4">
+          <Search size={18} className="absolute start-4 top-1/2 -translate-y-1/2 text-sage pointer-events-none" />
+          <input
+            type="search"
+            inputMode="search"
+            placeholder={c.search}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={c.search}
+            className="w-full h-12 rounded-2xl bg-surface border border-line ps-11 pe-12 text-[15px] text-fg placeholder:text-sage/70 focus:outline-none focus:border-gold focus:ring-4 focus:ring-gold/10 transition [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              aria-label={c.close}
+              className="absolute end-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-full text-sage hover:text-fg"
             >
-              {/* Number Badge */}
-              <div className="flex justify-between items-center mb-1.5">
-                <span className="text-xs tabular-nums text-sage/65">
-                  #{String(item.number).padStart(3, '0')}
-                </span>
-                
-                {/* Micro Audio Play Button */}
-                <button
-                  onClick={(e) => handlePlayAudio(item, e)}
-                  className={`p-2 rounded-full border transition-all ${
-                    isPlaying 
-                      ? 'bg-gold text-ink border-gold' 
-                      : 'bg-fg/[0.06] text-sage border-fg/5 hover:text-fg'
-                  }`}
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <p className="text-[13px] text-sage mt-3 mb-3 px-1 tabular-nums">
+          {filteredNames.length} {c.results}
+        </p>
+
+        {/* Grid */}
+        {filteredNames.length === 0 ? (
+          <div className={`${ui.card} py-12 px-6 text-center`}>
+            <div className={`${ui.chip} w-12 h-12 mx-auto flex items-center justify-center`}>
+              <Search size={20} />
+            </div>
+            <p className="text-[15px] text-fg font-medium mt-3">{c.none}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {filteredNames.map((item, i) => {
+              const isPlaying = playingNameNum === item.number;
+              return (
+                <motion.div
+                  key={item.number}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: Math.min(i, 12) * 0.025 }}
+                  whileTap={{ scale: 0.96 }}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedName(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedName(item);
+                    }
+                  }}
+                  className={`${ui.card} relative p-3.5 pt-3 flex flex-col min-h-[172px] cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-gold`}
                 >
-                  {isPlaying ? <Pause size={10} /> : <Play size={10} />}
-                </button>
-              </div>
+                  <div className="flex items-center justify-between">
+                    <span className={`${ui.chip} min-w-[30px] h-[26px] px-2 text-[12px] font-semibold tabular-nums flex items-center justify-center`}>
+                      {item.number}
+                    </span>
+                    <button
+                      onClick={(e) => handlePlayAudio(item, e)}
+                      aria-label={isPlaying ? c.pause : c.listen}
+                      className="-me-2 -mt-1 w-11 h-11 flex items-center justify-center"
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                          isPlaying ? 'bg-accent text-white' : 'bg-gold/10 text-gold'
+                        }`}
+                      >
+                        {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="translate-x-[1px]" />}
+                      </span>
+                    </button>
+                  </div>
 
-              {/* Calligraphy / Name Display */}
-              <div className="text-right mt-1">
-                <span className="text-2xl font-arabic text-fg font-medium block leading-none">
-                  {item.arabic}
-                </span>
-              </div>
+                  <p dir="rtl" className="font-arabic text-[30px] leading-[1.6] text-fg text-center mt-1 flex-1 flex items-center justify-center">
+                    {item.arabic}
+                  </p>
 
-              {/* Transliteration & Translation */}
-              <div className="mt-3.5 border-t border-fg/5 pt-2">
-                <h3 className="font-bold text-fg text-xs truncate leading-snug">
-                  {item.transliteration}
-                </h3>
-                <p className="text-[11px] text-sage/60 truncate leading-none mt-0.5">
-                  {item.translated}
-                </p>
-              </div>
-            </motion.div>
-          );
-        })}
+                  <div className="text-center mt-1">
+                    <h3 className="text-[15px] font-semibold text-fg leading-tight truncate">{item.transliteration}</h3>
+                    <p className="text-[12px] text-sage leading-snug mt-0.5 line-clamp-2">{localize(item, i18n).translated}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Name Details Overlay Modal */}
+      {/* Detail sheet */}
       <AnimatePresence>
         {selectedName && (
-          <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm">
-            {/* Backdrop click close */}
-            <div className="absolute inset-0" onClick={() => setSelectedName(null)} />
+          <motion.div
+            key="sheet-root"
+            className="fixed inset-0 z-50 flex flex-col justify-end"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="absolute inset-0 bg-fg/40 backdrop-blur-[2px]" onClick={() => setSelectedName(null)} />
 
-            {/* Content Sheet */}
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedName.transliteration}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-ink border-t border-fg/10 rounded-t-[2.5rem] px-6 pt-5 pb-10 space-y-5 max-h-[85%] overflow-y-auto shadow-lg relative text-left"
+              transition={{ type: 'spring', damping: 30, stiffness: 280 }}
+              drag="y"
+              dragControls={sheetDrag}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 120 || info.velocity.y > 600) setSelectedName(null);
+              }}
+              className="relative bg-surface rounded-t-[28px] max-h-[90vh] flex flex-col shadow-[0_-12px_40px_-12px_rgba(35,21,42,0.25)]"
             >
-              {/* Drag Handle Indicator */}
-              <div className="w-12 h-1 bg-fg/20 rounded-full mx-auto mb-2" />
-
-              {/* Close Button */}
-              <button
-                onClick={() => setSelectedName(null)}
-                className="absolute top-4 right-4 p-2 bg-fg/5 border border-fg/10 text-fg rounded-full hover:bg-fg/10 transition-colors"
-              >
-                <X size={16} />
-              </button>
-
-              {/* Header Title */}
-              <div className="text-center pt-2 flex flex-col items-center">
-                <div className="w-10 h-10 rounded-full bg-accent/10 border border-accent/20 flex items-center justify-center text-gold font-bold text-xs mb-3">
-                  #{selectedName.number}
+              {/* Handle + toolbar */}
+              <div className="shrink-0 pt-2.5 px-3 touch-none" onPointerDown={(e) => sheetDrag.start(e)}>
+                <div className="w-10 h-1.5 rounded-full bg-line mx-auto" />
+                <div className="flex items-center justify-between mt-1">
+                  <div className="flex items-center">
+                    <button
+                      onClick={() => step(-1)}
+                      disabled={selectedName.number === 1}
+                      aria-label={c.prev}
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-fg hover:bg-fg/5 disabled:opacity-30"
+                    >
+                      <ChevronLeft size={22} className="rtl:rotate-180" />
+                    </button>
+                    <span className="text-[13px] text-sage tabular-nums px-1">
+                      {selectedName.number} / {namesOfAllah.length}
+                    </span>
+                    <button
+                      onClick={() => step(1)}
+                      disabled={selectedName.number === namesOfAllah.length}
+                      aria-label={c.next}
+                      className="w-11 h-11 rounded-full flex items-center justify-center text-fg hover:bg-fg/5 disabled:opacity-30"
+                    >
+                      <ChevronRight size={22} className="rtl:rotate-180" />
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setSelectedName(null)}
+                    aria-label={c.close}
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-sage hover:text-fg hover:bg-fg/5"
+                  >
+                    <X size={20} />
+                  </button>
                 </div>
-                <h2 className="text-5xl font-arabic text-gold mb-3 leading-normal">
-                  {selectedName.arabic}
-                </h2>
-                <h3 className="text-xl font-bold text-fg">
-                  {selectedName.transliteration}
-                </h3>
-                <p className="text-xs text-sage/70 font-semibold mt-1">
-                  {selectedName.translated}
-                </p>
               </div>
 
-              {/* Audio Playback Controls in Sheet */}
-              <div className="bg-fg/5 p-4 rounded-3xl border border-fg/10 flex items-center gap-4 justify-between max-w-sm mx-auto shadow-inner">
-                <span className="text-xs text-sage font-bold">
-                  {lang === 'es' ? 'Recitación del Nombre' : 'Recitation Playback'}
-                </span>
-                <button
-                  onClick={(e) => handlePlayAudio(selectedName, e)}
-                  className={`w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
-                    playingNameNum === selectedName.number
-                      ? 'bg-gold text-ink'
-                      : 'bg-accent text-white'
-                  }`}
-                >
-                  {playingNameNum === selectedName.number ? <Pause size={18} /> : <Play size={18} className="translate-x-0.5" />}
-                </button>
-              </div>
+              <div className="overflow-y-auto overscroll-contain px-5 pb-12">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={selectedName.number}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {/* Name */}
+                    <div className="text-center pt-2">
+                      <p dir="rtl" className="font-arabic text-[52px] leading-[1.8] text-gold">
+                        {selectedName.arabic}
+                      </p>
+                      <h2 className="text-[22px] font-semibold text-fg leading-tight">{selectedName.transliteration}</h2>
+                      <p className="text-[15px] text-sage mt-1">{localize(selectedName, i18n).translated}</p>
+                    </div>
 
-              {/* Literal Meaning Card */}
-              <div className="bg-fg/5 p-5 rounded-3xl border border-fg/5 space-y-1.5 shadow-md">
-                <h4 className="text-xs font-bold text-gold">
-                  {lang === 'es' ? 'Significado Literal' : 'Literal Meaning'}
-                </h4>
-                <p className="text-xs text-fg leading-relaxed opacity-95">
-                  {selectedName.meaning}
-                </p>
-              </div>
+                    {/* Audio */}
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      onClick={(e) => handlePlayAudio(selectedName, e)}
+                      className="mt-5 w-full h-12 rounded-2xl bg-gradient-to-br from-accent-bright via-accent to-accent-deep text-white text-[15px] font-semibold flex items-center justify-center gap-2 shadow-[0_10px_22px_-12px_rgba(127,37,132,0.6)]"
+                    >
+                      {playingNameNum === selectedName.number ? (
+                        <>
+                          <Pause size={18} fill="currentColor" /> {c.pause}
+                        </>
+                      ) : (
+                        <>
+                          <Play size={18} fill="currentColor" /> {c.listen}
+                        </>
+                      )}
+                    </motion.button>
 
-              {/* Spiritual Benefits & details */}
-              <div className="bg-emerald-950/40 p-5 rounded-3xl border border-accent/30 space-y-3 shadow-md">
-                <h4 className="text-xs font-bold text-sage flex items-center gap-1.5">
-                  <Info size={12} className="text-gold" />
-                  {lang === 'es' ? 'Beneficios Espirituales e Historia' : 'Spiritual Benefits & History'}
-                </h4>
-                <div className="text-xs text-sage/90 leading-relaxed space-y-3 whitespace-pre-line font-light">
-                  {selectedName.details.replace(/\n\n/g, '\n')}
-                </div>
+                    {/* Meaning */}
+                    <div className="mt-4 rounded-2xl bg-gold/[0.06] p-4">
+                      <h4 className="text-[13px] font-semibold text-gold">{c.meaning}</h4>
+                      <p className="text-[15px] text-fg leading-relaxed mt-1">{localize(selectedName, i18n).meaning}</p>
+                    </div>
+
+                    {/* Details */}
+                    <h4 className="text-[17px] font-semibold text-fg mt-6 mb-2">{c.about}</h4>
+                    <div className="space-y-3">
+                      {parseDetails(localize(selectedName, i18n).details).map((sec, idx) =>
+                        sec.kind === 'text' ? (
+                          <p key={idx} className="text-[15px] text-fg/85 leading-relaxed">
+                            {sec.body}
+                          </p>
+                        ) : (
+                          <React.Fragment key={idx}>
+                            <DetailBlock section={sec} c={c} />
+                          </React.Fragment>
+                        ),
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function DetailBlock({ section, c }: { section: Section; c: Copy }) {
+  const meta = {
+    quran: { icon: <BookOpen size={16} />, label: c.quran },
+    hadith: { icon: <Quote size={16} />, label: c.hadith },
+    reflection: { icon: <Lightbulb size={16} />, label: c.reflection },
+    benefit: { icon: <Heart size={16} />, label: c.benefit },
+    text: { icon: null, label: '' },
+  }[section.kind];
+  return (
+    <div className="rounded-2xl border border-line p-4">
+      <div className="flex items-center gap-2 text-gold">
+        <span className={`${ui.chip} w-8 h-8 flex items-center justify-center`}>{meta.icon}</span>
+        <h5 className="text-[14px] font-semibold">{meta.label}</h5>
+      </div>
+      <p className="text-[14px] text-fg/85 leading-relaxed mt-2">{section.body}</p>
     </div>
   );
 }

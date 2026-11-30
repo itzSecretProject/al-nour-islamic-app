@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { usePrayerData } from '../prayer/PrayerContext';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
-import { MapPin, Loader2, X, Calendar, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, Moon, MoonStar, type LucideIcon } from 'lucide-react';
+import { CalendarDays, MapPin, Navigation, Loader2, X, Calendar, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, Moon, MoonStar, type LucideIcon } from 'lucide-react';
 import { cleanTime, formatPrayerTime, hijriMonthName, toMinutes } from '../prayer/prayerTime';
 import type { PrayerData, PrayerTimes } from '../../shared/types';
 import { motion, AnimatePresence } from 'motion/react';
 import { getIslamicDayInfo, getSeasonalWallpaper } from '../prayer/islamicDays';
 import { dailyDuas } from '../dhikr/duas';
 import { MosqueSilhouette } from '../../shared/MosqueSilhouette';
+import { useNearbyMosques, directionsUrl } from '../prayer/nearbyMosques';
 import { localizeDua } from '../dhikr/localize';
 import { useSalahTracker, OBLIGATORY_PRAYERS } from '../prayer/SalahTrackerContext';
 
@@ -121,6 +122,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
   // Prayer tracker
   const { today: trackerToday, todayKey, setStatus, streak } = useSalahTracker();
+  const { mosques, loading: mosquesLoading } = useNearbyMosques(prayerData?.meta?.latitude ?? null, prayerData?.meta?.longitude ?? null, settings.language || 'es');
   const accountable = isAccountable(settings.age);
 
   // Tomorrow Fasting Banner State
@@ -340,11 +342,11 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   // Islamic dates countdown based on current hijri
   const islamicCountdowns = useMemo(() => {
     if (!prayerData) return [];
-    const events: { label: string; labelAr: string; labelEs: string; emoji: string; month: number; day: number }[] = [
-      { label: 'Ramadan', labelAr: 'رمضان', labelEs: 'Ramadán', emoji: '🌙', month: 9, day: 1 },
-      { label: 'Eid al-Fitr', labelAr: 'عيد الفطر', labelEs: 'Eid al-Fitr', emoji: '🎉', month: 10, day: 1 },
-      { label: 'Eid al-Adha', labelAr: 'عيد الأضحى', labelEs: 'Eid al-Adha', emoji: '🐑', month: 12, day: 10 },
-      { label: 'Laylatul Qadr', labelAr: 'ليلة القدر', labelEs: 'Laylatul Qadr', emoji: '⭐', month: 9, day: 27 },
+    const events: { label: string; labelAr: string; labelEs: string; month: number; day: number }[] = [
+      { label: 'Ramadan', labelAr: 'رمضان', labelEs: 'Ramadán', month: 9, day: 1 },
+      { label: 'Eid al-Fitr', labelAr: 'عيد الفطر', labelEs: 'Eid al-Fitr', month: 10, day: 1 },
+      { label: 'Eid al-Adha', labelAr: 'عيد الأضحى', labelEs: 'Eid al-Adha', month: 12, day: 10 },
+      { label: 'Laylatul Qadr', labelAr: 'ليلة القدر', labelEs: 'Laylatul Qadr', month: 9, day: 27 },
     ];
     const curM = hijriMonthNum;
     const curD = parseInt(prayerData.date.hijri.day);
@@ -512,7 +514,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                         <X size={15} />
                       </button>
                       <div className="flex items-start gap-3">
-                        <span className="text-3xl filter drop-shadow">{activeDayEvent.emoji}</span>
+                        <span className="w-11 h-11 shrink-0 rounded-2xl bg-gold/10 text-gold flex items-center justify-center"><CalendarDays size={20} /></span>
                         <div className="flex-1 pr-4">
                           <div className="flex items-center gap-2 flex-wrap mb-1.5">
                             <span className="text-[11px] font-semibold text-ink bg-gold px-2.5 py-0.5 rounded-full">
@@ -548,11 +550,11 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                 {ramadanCountdown && (
                   <div className={`rounded-3xl p-5 shadow-lg relative overflow-hidden border ${
                     ramadanCountdown.mode === 'iftar'
-                      ? 'bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent border-amber-500/30'
-                      : 'bg-gradient-to-br from-indigo-500/15 via-violet-500/10 to-transparent border-indigo-400/30'}`}>
+                      ? 'bg-surface border-line'
+                      : 'bg-surface border-line'}`}>
                     <div className="flex items-center justify-between relative">
                       <div className="flex items-center gap-3">
-                        <span className="text-3xl">{ramadanCountdown.mode === 'iftar' ? '🌅' : '🌙'}</span>
+                        <span className="w-11 h-11 rounded-2xl bg-gold/10 text-gold flex items-center justify-center">{ramadanCountdown.mode === 'iftar' ? <Sunset size={20} /> : <Sunrise size={20} />}</span>
                         <div>
                           <p className="text-xs font-semibold text-gold">
                             {ramadanCountdown.mode === 'iftar'
@@ -644,6 +646,39 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                   {lang === 'es' ? 'Horario del mes' : lang === 'ar' ? 'جدول الشهر' : 'Monthly timetable'}
                 </button>
               </section>
+              {/* Nearest mosques (OpenStreetMap) */}
+              {(mosquesLoading || (mosques && mosques.length > 0)) && (
+                <section className="rounded-3xl bg-surface p-5 shadow-[0_8px_24px_-12px_rgba(35,21,42,0.15)]">
+                  <h2 className="text-[19px] font-semibold text-fg mb-2">{MOSQUES_T[lang] || MOSQUES_T.en}</h2>
+                  {mosquesLoading && !mosques ? (
+                    <div className="py-6 flex justify-center"><Loader2 className="animate-spin text-gold" size={20} /></div>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {mosques!.map(m => (
+                        <li key={`${m.lat},${m.lng}`}>
+                          <a
+                            href={directionsUrl(m)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center gap-3 min-h-[56px] group"
+                          >
+                            <span className="w-10 h-10 shrink-0 rounded-2xl bg-gold/10 text-gold flex items-center justify-center">
+                              <MapPin size={18} />
+                            </span>
+                            <span className="flex-1 min-w-0">
+                              <span className="block text-[15px] font-medium text-fg truncate">{m.name || (MOSQUE_T[lang] || MOSQUE_T.en)}</span>
+                              <span className="block text-[12px] text-sage tabular-nums">
+                                {m.distanceKm < 1 ? `${Math.round(m.distanceKm * 1000)} m` : `${m.distanceKm.toFixed(1)} km`}
+                              </span>
+                            </span>
+                            <Navigation size={18} className="text-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
             </div>
 
             <div className="space-y-5">
@@ -688,8 +723,8 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                 {islamicCountdowns.length > 0 && (
                   <div className="grid grid-cols-2 gap-3">
                     {islamicCountdowns.map(ev => (
-                      <div key={ev.label} className="bg-ink/70 backdrop-blur-xl border border-fg/10 rounded-2xl p-4 text-center">
-                        <div className="text-2xl mb-1">{ev.emoji}</div>
+                      <div key={ev.label} className="rounded-3xl bg-surface p-4 text-center shadow-[0_8px_24px_-12px_rgba(35,21,42,0.15)]">
+                        <CalendarDays size={20} className="mx-auto mb-1.5 text-gold" />
                         <div className="text-xs font-bold text-gold">
                           {lang === 'ar' ? ev.labelAr : lang === 'es' ? ev.labelEs : ev.label}
                         </div>
@@ -742,6 +777,13 @@ const HERO_IMAGES: Record<string, string> = {
 };
 
 // Gradient wallpapers tint the greeting card; 'plum' is the default purple.
+const MOSQUES_T: Record<string, string> = {
+  en: 'Nearby mosques', es: 'Mezquitas cercanas', ar: 'المساجد القريبة', fr: 'Mosquées proches', de: 'Moscheen in der Nähe', tr: 'Yakındaki camiler', pt: 'Mesquitas próximas',
+};
+const MOSQUE_T: Record<string, string> = {
+  en: 'Mosque', es: 'Mezquita', ar: 'مسجد', fr: 'Mosquée', de: 'Moschee', tr: 'Cami', pt: 'Mesquita',
+};
+
 const HERO_GRADIENTS: Record<string, string> = {
   emerald: 'linear-gradient(135deg, #2a9a75, #0e4f3d)',
   charcoal: 'linear-gradient(135deg, #4a4a55, #17171c)',

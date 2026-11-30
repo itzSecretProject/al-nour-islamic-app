@@ -282,26 +282,13 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
     // Custom Kaaba Marker
     const kaabaIcon = L.divIcon({
       className: 'bg-transparent border-none',
-      html: `
-        <div style="
-          width: 32px; 
-          height: 32px; 
-          background-color: #000000; 
-          border: 2px solid #FCD34D;
-          border-radius: 6px;
-          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
-          position: relative;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        ">
-          <!-- Gold band representing Kiswah belt -->
-          <div style="width: 100%; height: 5px; background-color: #FCD34D; position: absolute; top: 8px;"></div>
-          <span style="font-size: 14px; position: relative; z-index: 2; transform: translateY(3px);">🕋</span>
-        </div>
-      `,
-      iconSize: [32, 32],
-      iconAnchor: [16, 16]
+      html: `<svg viewBox="0 0 32 32" width="34" height="34" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,.45))">
+        <path d="M16 3 29 9v14l-13 6L3 23V9z" fill="#1b1b1f"/>
+        <path d="M16 3 29 9 16 15 3 9z" fill="#33333a"/>
+        <path d="M3 13.5 16 19.5 29 13.5v2.6L16 22 3 16.1z" fill="#d9b25a"/>
+      </svg>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
     });
 
     L.marker(meccaPos, { icon: kaabaIcon }).addTo(map);
@@ -604,27 +591,51 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
         </div>
       )}
 
-      {/* Permission Overlay — shown when permission is denied or pending (null/false) */}
+      {/* Permission screen — compass sensors need a tap to enable (iOS) */}
       {(permissionGranted === false || permissionGranted === null) && (
-        <div className="absolute inset-0 z-[1200] bg-canvas flex flex-col items-center justify-center p-6 text-center">
-          <div className="bg-fg/[0.03] backdrop-blur-xl p-8 rounded-3xl border border-fg/10 text-center w-full max-w-sm shadow-lg space-y-6">
-            <div className="w-16 h-16 rounded-3xl bg-gold/10 border border-gold/20 flex items-center justify-center mx-auto shadow-inner">
-              <Compass size={32} className="text-gold" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-bold text-fg text-lg">{t.allowCompassTitle}</h3>
-              <p className="text-xs text-sage opacity-80 leading-relaxed">
-                {t.allowCompassDesc}
-              </p>
-            </div>
-            <button
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 z-[1200] flex flex-col bg-gradient-to-b from-accent to-accent-deep text-white overflow-hidden"
+        >
+          <div className="pt-safe px-4 flex items-center">
+            <button onClick={onBack} aria-label="Back" className="w-11 h-11 -ml-1 rounded-full flex items-center justify-center hover:bg-white/10">
+              <ChevronLeft size={24} className="rtl:rotate-180" />
+            </button>
+            <h1 className="flex-1 text-center text-[19px] font-semibold pr-10">{t.qiblaTitle}</h1>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center px-8 pb-40 text-center">
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="relative w-40 h-40 rounded-full bg-[#3a0d43] shadow-[inset_0_6px_24px_rgba(0,0,0,0.45),0_0_0_10px_rgba(255,255,255,0.07)] flex items-center justify-center"
+            >
+              <motion.div
+                className="absolute inset-0"
+                animate={{ rotate: [0, 25, -15, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <span className="absolute left-1/2 top-3 -translate-x-1/2"><KaabaIcon className="w-8 h-8" /></span>
+                <span className="absolute left-1/2 bottom-3 -translate-x-1/2 text-lg font-semibold italic text-white/40">N</span>
+              </motion.div>
+              <span className="w-10 h-10 rounded-full bg-white/20" />
+            </motion.div>
+
+            <h2 className="mt-8 text-[22px] font-semibold">{t.allowCompassTitle}</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-white/75 max-w-xs">{t.allowCompassDesc}</p>
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={requestPermission}
-              className="bg-gold text-ink w-full py-4 rounded-2xl font-bold text-xs shadow-lg shadow-gold/10 active:scale-95 transition-all cursor-pointer"
+              className="mt-7 w-full max-w-xs h-12 rounded-2xl bg-white text-accent text-[15px] font-semibold shadow-lg"
             >
               {t.enableCompassBtn}
-            </button>
+            </motion.button>
           </div>
-        </div>
+
+          <MosqueSilhouette className="absolute bottom-0 inset-x-0 w-full text-[#3a0d43] pointer-events-none" />
+        </motion.div>
       )}
 
       {/* Sensor timeout toast — permission granted but events not firing (iOS session expired) */}
