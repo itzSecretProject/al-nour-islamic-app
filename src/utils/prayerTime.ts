@@ -73,3 +73,18 @@ export const SUNNI_METHODS: { id: number; name: string; region: string }[] = [
   { id: 14, name: 'Spiritual Admin. of Muslims', region: 'Russia' },
   { id: 22, name: 'Comunidade Islâmica de Lisboa', region: 'Portugal' },
 ];
+
+const HIJRI_MONTHS: Record<string, string[]> = {
+  en: ['Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani", 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'dah", 'Dhu al-Hijjah'],
+  es: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Zani', 'Yumada al-Ula', 'Yumada al-Ajira', 'Rayab', 'Shaabán', 'Ramadán', 'Shawwal', 'Dhul-Qada', 'Dhul-Hiyya'],
+  fr: ['Mouharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Joumada al-Oula', 'Joumada al-Akhira', 'Rajab', 'Chaabane', 'Ramadan', 'Chawwal', 'Dhou al-Qi’da', 'Dhou al-Hijja'],
+  de: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Dschumada al-Ula', 'Dschumada al-Achira', 'Radschab', 'Schaban', 'Ramadan', 'Schawwal', 'Dhu l-Qaʿda', 'Dhu l-Hiddscha'],
+  tr: ['Muharrem', 'Safer', 'Rebiülevvel', 'Rebiülahir', 'Cemaziyelevvel', 'Cemaziyelahir', 'Recep', 'Şaban', 'Ramazan', 'Şevval', 'Zilkade', 'Zilhicce'],
+  pt: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaaban', 'Ramadã', 'Shawwal', 'Dhul-Qada', 'Dhul-Hijja'],
+  ar: ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَوَّل', 'رَبِيعٌ الثَّانِي', 'جُمَادَى الأُولَى', 'جُمَادَى الآخِرَة', 'رَجَب', 'شَعْبَان', 'رَمَضَان', 'شَوَّال', 'ذُو القَعْدَة', 'ذُو الحِجَّة'],
+};
+
+/** Hijri month name (1–12) in the app language, falling back to English. */
+export function hijriMonthName(month: number, lang: string): string {
+  return (HIJRI_MONTHS[lang] || HIJRI_MONTHS.en)[month - 1] ?? '';
+}

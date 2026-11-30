@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Star, Check, Brain, Eye, RotateCcw, Sparkles, GraduationCap, Trophy } from 'lucide-react';
 import { dailyDuas, RECOMMENDED_DUA_IDS, duaDifficulty } from '../data/duas';
+import { localizeDua } from '../data/localize';
 import { Dua } from '../types';
 import { useMemorization } from '../context/MemorizationContext';
 import { useSettings } from '../hooks/useSettings';
@@ -69,14 +70,14 @@ export function MemorizeScreen({ onClose }: Props) {
       return i === -1 ? 999 : i;
     };
     const diffRank = { short: 0, medium: 1, long: 2 } as const;
-    return [...dailyDuas].sort((a, b) => {
+    return dailyDuas.map(d => localizeDua(d, lang)).sort((a, b) => {
       if (tone !== 'adult') {
         const d = diffRank[duaDifficulty(a.arabic)] - diffRank[duaDifficulty(b.arabic)];
         if (d !== 0) return d;
       }
       return recIndex(a.id) - recIndex(b.id);
     });
-  }, [tone]);
+  }, [tone, lang]);
 
   const visible = ordered.filter((d) => {
     if (filter === 'recommended') return RECOMMENDED_DUA_IDS.includes(d.id);

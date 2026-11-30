@@ -25,3 +25,12 @@ export function getQiblaDirection(lat1: number, lon1: number): number {
   const θ = Math.atan2(Δλ, Δψ) * (180 / Math.PI);
   return (θ + 360) % 360;
 }
+
+/** Great-circle distance to the Kaaba in kilometres. */
+export function distanceToKaabaKm(lat: number, lon: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dφ = toRad(21.422487 - lat);
+  const dλ = toRad(39.826206 - lon);
+  const a = Math.sin(dφ / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(21.422487)) * Math.sin(dλ / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}

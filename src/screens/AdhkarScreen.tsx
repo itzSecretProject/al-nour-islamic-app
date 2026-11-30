@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Sun, Moon, RotateCcw, Check, CheckCircle2, Volume2, VolumeX } from 'lucide-react';
 import { adhkar, Dhikr } from '../data/adhkar';
+import { localizeDhikr } from '../data/localize';
 import { useSettings } from '../hooks/useSettings';
 import { localDateKey } from '../context/SalahTrackerContext';
 import { useScrollLock } from '../utils/useScrollLock';
@@ -62,8 +63,8 @@ export function AdhkarScreen({ onClose }: Props) {
   }, [progress]);
 
   const list = useMemo<Dhikr[]>(
-    () => adhkar.filter((d) => d.time === 'both' || d.time === session),
-    [session]
+    () => adhkar.filter((d) => d.time === 'both' || d.time === session).map(d => localizeDhikr(d, lang)),
+    [session, lang]
   );
 
   const counts = progress[session];

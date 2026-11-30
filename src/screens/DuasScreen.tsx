@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { dailyDuas, DUA_CATEGORIES } from '../data/duas';
+import { localizeDua } from '../data/localize';
 import { Search, Volume2, VolumeX, ChevronDown, ChevronUp, Share2, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSettings } from '../hooks/useSettings';
@@ -28,6 +29,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'Protección',
     'Family & Gratitude': 'Familia y Gratitud',
     'Hardship & Trust': 'Dificultad y Confianza',
+    'Travel': 'Viaje',
+    'Knowledge & Exams': 'Estudio y Exámenes',
+    'Provision & Work': 'Sustento y Trabajo',
+    'Marriage': 'Matrimonio',
+    'For the Elderly': 'Para los Mayores',
   },
   ar: {
     'All': 'الكل',
@@ -38,6 +44,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'الحماية والتحصين',
     'Family & Gratitude': 'العائلة والامتنان',
     'Hardship & Trust': 'الشدة والتوكل',
+    'Travel': 'السفر',
+    'Knowledge & Exams': 'العلم والامتحانات',
+    'Provision & Work': 'الرزق والعمل',
+    'Marriage': 'الزواج',
+    'For the Elderly': 'لكبار السن',
   },
   fr: {
     'All': 'Tous',
@@ -48,6 +59,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'Protection',
     'Family & Gratitude': 'Famille & Gratitude',
     'Hardship & Trust': 'Épreuves & Confiance',
+    'Travel': 'Voyage',
+    'Knowledge & Exams': 'Savoir & Examens',
+    'Provision & Work': 'Subsistance & Travail',
+    'Marriage': 'Mariage',
+    'For the Elderly': 'Pour les Aînés',
   },
   de: {
     'All': 'Alle',
@@ -58,6 +74,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'Schutz',
     'Family & Gratitude': 'Familie & Dankbarkeit',
     'Hardship & Trust': 'Prüfung & Vertrauen',
+    'Travel': 'Reise',
+    'Knowledge & Exams': 'Wissen & Prüfungen',
+    'Provision & Work': 'Versorgung & Arbeit',
+    'Marriage': 'Ehe',
+    'For the Elderly': 'Für Ältere',
   },
   tr: {
     'All': 'Tümü',
@@ -68,6 +89,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'Korunma',
     'Family & Gratitude': 'Aile & Şükür',
     'Hardship & Trust': 'Sıkıntı & Tevekkül',
+    'Travel': 'Yolculuk',
+    'Knowledge & Exams': 'İlim & Sınavlar',
+    'Provision & Work': 'Rızık & İş',
+    'Marriage': 'Evlilik',
+    'For the Elderly': 'Yaşlılar İçin',
   },
   pt: {
     'All': 'Todos',
@@ -78,6 +104,11 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     'Protection': 'Proteção',
     'Family & Gratitude': 'Família & Gratidão',
     'Hardship & Trust': 'Provação & Confiança',
+    'Travel': 'Viagem',
+    'Knowledge & Exams': 'Conhecimento & Provas',
+    'Provision & Work': 'Sustento & Trabalho',
+    'Marriage': 'Casamento',
+    'For the Elderly': 'Para os Idosos',
   },
 };
 
@@ -101,63 +132,30 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
     <motion.div
       layout
       onClick={() => setExpanded(v => !v)}
-      className={`bg-white/[0.03] backdrop-blur-md rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden ${
+      className={`bg-[#022C22]/65 backdrop-blur-md rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden ${
         expanded ? 'border-[#059669] shadow-lg shadow-[#059669]/5 bg-white/[0.05]' : 'border-white/10 hover:border-white/20'
       }`}
     >
-      {/* Card Header - always visible */}
-      <div className="w-full flex items-center justify-between p-5 text-left select-none">
-        <div className="flex-1 pr-3">
-          <h3 className="font-bold text-[#FCD34D] text-base leading-tight">{dua.title}</h3>
+      <div className="w-full flex items-center gap-3 p-5 text-left select-none">
+        <div className="flex-1 min-w-0">
+          <h3 className="font-bold text-[#FCD34D] text-base leading-snug">{dua.title}</h3>
           {!expanded && (
-            <p className="text-[#A7F3D0] text-xs mt-1.5 opacity-70 line-clamp-1 italic">
+            <p className="text-[#A7F3D0] text-xs mt-1 opacity-70 line-clamp-1 italic">
               {dua.transliteration}
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={(e) => { e.stopPropagation(); setShareToFriend(true); }}
-            className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-emerald-400 transition-colors"
-            title="Send to friend"
-          >
-            <Send size={15} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              shareAyahCard(
-                { title: dua.title, arabic: dua.arabic, transliteration: dua.transliteration, translation: dua.translation, reference: dua.reference },
-                lang
-              );
-            }}
-            className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors"
-            title="Share"
-          >
-            <Share2 size={15} />
-          </button>
-          {shareToFriend && (
-            <FriendPickerModal
-              item={{ kind: 'dua', payload: { arabic: dua.arabic, transliteration: dua.transliteration, translation: dua.translation, reference: dua.reference }, note: dua.title }}
-              onClose={() => setShareToFriend(false)}
-              lang={lang}
-            />
-          )}
-          <button
-            onClick={handleSpeak}
-            className={`p-2.5 rounded-full transition-colors ${
-              speaking
-                ? 'bg-[#FCD34D] text-[#022C22]'
-                : 'bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D]'
-            }`}
-          >
-            {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          </button>
-          <div className="text-[#A7F3D0] opacity-50">
-            {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </div>
+        <div className="text-[#A7F3D0] opacity-50 shrink-0">
+          {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </div>
       </div>
+      {shareToFriend && (
+        <FriendPickerModal
+          item={{ kind: 'dua', payload: { arabic: dua.arabic, transliteration: dua.transliteration, translation: dua.translation, reference: dua.reference }, note: dua.title }}
+          onClose={() => setShareToFriend(false)}
+          lang={lang}
+        />
+      )}
 
       {/* Expandable content */}
       <AnimatePresence>
@@ -190,10 +188,42 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
                 </p>
               </div>
 
-              {/* Reference */}
-              <p className="text-[9px] font-bold text-[#A7F3D0] opacity-50 uppercase tracking-widest">
-                {dua.reference}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[10px] font-bold text-[#A7F3D0] opacity-60 uppercase tracking-widest">
+                  {dua.reference}
+                </p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={handleSpeak}
+                    aria-label="Listen"
+                    className={`p-2.5 rounded-full transition-colors ${
+                      speaking ? 'bg-[#FCD34D] text-[#022C22]' : 'bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D]'
+                    }`}
+                  >
+                    {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      shareAyahCard(
+                        { title: dua.title, arabic: dua.arabic, transliteration: dua.transliteration, translation: dua.translation, reference: dua.reference },
+                        lang
+                      );
+                    }}
+                    aria-label="Share"
+                    className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-[#FCD34D] transition-colors"
+                  >
+                    <Share2 size={15} />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShareToFriend(true); }}
+                    aria-label="Send to friend"
+                    className="p-2.5 rounded-full bg-white/5 text-[#A7F3D0] hover:text-emerald-400 transition-colors"
+                  >
+                    <Send size={15} />
+                  </button>
+                </div>
+              </div>
             </div>
           </motion.div>
         )}
@@ -210,7 +240,8 @@ export function DuasScreen() {
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
 
-  const filtered = dailyDuas.filter(dua => {
+  const duas = useMemo(() => dailyDuas.map(d => localizeDua(d, lang)), [lang]);
+  const filtered = duas.filter(dua => {
     const matchesSearch =
       !search ||
       dua.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -232,12 +263,12 @@ export function DuasScreen() {
 
       {/* Search */}
       <div className="relative mb-5">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+        <div className="absolute z-10 inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
           <Search size={16} className="text-[#A7F3D0] opacity-60" />
         </div>
         <input
           type="text"
-          className="block w-full pl-11 pr-4 py-3.5 border border-white/10 rounded-2xl bg-white/[0.02] backdrop-blur text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#FCD34D] focus:border-[#FCD34D] text-sm transition-all"
+          className="block w-full pl-11 pr-4 py-3.5 border border-white/10 rounded-2xl bg-[#022C22]/70 backdrop-blur text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#FCD34D] focus:border-[#FCD34D] text-sm transition-all"
           placeholder={t.duasSearch}
           value={search}
           onChange={e => setSearch(e.target.value)}

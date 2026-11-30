@@ -37,14 +37,21 @@ const writeJSON = (key: string, v: unknown) => { try { localStorage.setItem(key,
 // "Al-Baqara" / "al baqarah" / "Baqara" all match.
 const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ]/g, '');
 
-const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string }> = {
-  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to' },
-  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a' },
-  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى' },
-  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à' },
-  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu' },
-  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git' },
-  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para' },
+// Where each of the 30 ajza' begins (surah, ayah).
+const JUZ_STARTS: [number, number][] = [
+  [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41],
+  [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56],
+  [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
+];
+
+const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string; surahs: string; juz: string; sajda: string }> = {
+  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to', surahs: 'Surahs', juz: 'Juz', sajda: 'Sajda' },
+  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a', surahs: 'Suras', juz: 'Juz', sajda: 'Postración' },
+  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى', surahs: 'السور', juz: 'الأجزاء', sajda: 'سجدة' },
+  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à', surahs: 'Sourates', juz: 'Juz', sajda: 'Prosternation' },
+  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu', surahs: 'Suren', juz: 'Juz', sajda: 'Niederwerfung' },
+  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git', surahs: 'Sureler', juz: 'Cüz', sajda: 'Secde' },
+  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para', surahs: 'Suratas', juz: 'Juz', sajda: 'Prostração' },
 };
 
 export function QuranScreen() {
@@ -59,6 +66,7 @@ export function QuranScreen() {
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
   const q = QT[lang] || QT.en;
   const [query, setQuery] = useState('');
+  const [listMode, setListMode] = useState<'surah' | 'juz'>('surah');
   const [lastRead, setLastRead] = useState<AyahRef | null>(() => readJSON<AyahRef | null>(LAST_READ_KEY, null));
   const [bookmarks, setBookmarks] = useState<AyahRef[]>(() => readJSON<AyahRef[]>(BOOKMARKS_KEY, []));
   const pendingAyahRef = useRef<number | null>(null);
@@ -787,6 +795,18 @@ export function QuranScreen() {
                      </div>
                    </div>
                    
+                   {(i === 0 || arabic.ayahs[i - 1].juz !== ayah.juz || ayah.sajda) && (
+                     <div className="flex flex-wrap gap-1.5 mb-3">
+                       {(i === 0 || arabic.ayahs[i - 1].juz !== ayah.juz) && (
+                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#FCD34D] bg-[#FCD34D]/10 border border-[#FCD34D]/25 px-2 py-0.5 rounded-full">
+                           {q.juz} {ayah.juz} · p. {ayah.page}
+                         </span>
+                       )}
+                       {!!ayah.sajda && (
+                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200 bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 rounded-full">۩ {q.sajda}</span>
+                       )}
+                     </div>
+                   )}
                    <p className="font-arabic text-white text-right leading-loose mb-6 font-medium selection:bg-[#FCD34D]/30" style={{ fontSize: `${1.5 * fontScale}rem` }} dir="rtl">
                      {ayah.text}
                    </p>
@@ -932,7 +952,43 @@ export function QuranScreen() {
         </div>
       )}
 
-      {loadingList ? (
+      {!query && (
+        <div className="grid grid-cols-2 bg-[#022C22]/70 backdrop-blur-xl border border-white/10 p-1 rounded-2xl mb-4" role="tablist">
+          {(['surah', 'juz'] as const).map(m => (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={listMode === m}
+              onClick={() => setListMode(m)}
+              className={`py-2.5 rounded-xl text-xs font-bold transition-colors ${listMode === m ? 'bg-[#059669] text-white' : 'text-[#A7F3D0]/70 hover:text-white'}`}
+            >
+              {m === 'surah' ? q.surahs : q.juz}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!query && listMode === 'juz' && surahs.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pb-8">
+          {JUZ_STARTS.map(([sn, an], i) => {
+            const meta = surahs.find(x => x.number === sn);
+            return (
+              <button
+                key={i}
+                onClick={() => openSurah(sn, an)}
+                className="w-full bg-[#022C22]/65 backdrop-blur-xl hover:bg-[#022C22]/85 border border-white/10 p-4 rounded-3xl flex items-center gap-4 text-left hover:border-[#059669]/50 transition-colors"
+              >
+                <span className="w-10 h-10 shrink-0 rounded-full bg-[#022C22] border border-[#065F46] flex items-center justify-center text-[#FCD34D] font-bold text-xs">{i + 1}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-white text-sm">{q.juz} {i + 1}</span>
+                  <span className="block text-[11px] text-[#A7F3D0]/75 mt-0.5 truncate">{meta?.englishName} · {sn}:{an}</span>
+                </span>
+                <span className="font-arabic text-[#FCD34D] text-base">{meta?.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : loadingList ? (
         <div className="flex-1 flex flex-col items-center justify-center py-40">
           <Loader2 className="animate-spin text-[#FCD34D] mb-4" size={32} />
         </div>

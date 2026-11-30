@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLocation } from '../hooks/useLocation';
 import { useSettings } from '../hooks/useSettings';
 import { translations } from '../utils/translations';
-import { getQiblaDirection } from '../utils/qibla';
+import { getQiblaDirection, distanceToKaabaKm } from '../utils/qibla';
 import geomagnetism from 'geomagnetism';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -118,6 +118,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
   const loading = settings.locationMode === 'auto' ? browserLocation.loading : false;
 
   const qiblaAngle = latitude != null && longitude != null ? getQiblaDirection(latitude, longitude) : 135;
+  const kaabaKm = latitude != null && longitude != null ? distanceToKaabaKm(latitude, longitude) : null;
 
   // Magnetic declination (WMM) at the user's location. Phone compasses report
   // MAGNETIC heading; the Qibla bearing is geographic (true north). Convert the
@@ -134,7 +135,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
   const trueHeadingNorm = ((trueHeading % 360) + 360) % 360;
   const diff = ((qiblaAngle - trueHeadingNorm) % 360 + 360) % 360;
   // Tighter ±4° window so "aligned" only shows when genuinely on the Qibla line.
-  const isFacingQibla = diff < 4 || diff > 356;
+  const isFacingQibla = isSensorActive && (diff < 4 || diff > 356);
 
   // Track whether we've received an absolute event so we can ignore relative ones
   const hasAbsoluteRef = useRef(false);
@@ -439,7 +440,7 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
         >
           <ChevronLeft size={20} />
         </button>
-        <span className="text-sm font-black text-slate-900 drop-shadow-[0_2px_4px_rgba(255,255,255,0.8)] uppercase tracking-wide">
+        <span className="px-4 py-2 rounded-full bg-white/95 text-slate-900 text-xs font-black uppercase tracking-wide shadow-lg border border-black/10">
           {t.qiblaTitle}
         </span>
       </div>
@@ -484,6 +485,17 @@ export function QiblaScreen({ onBack }: QiblaScreenProps) {
 
       {/* Map Container */}
       <div ref={mapContainerRef} className="w-full h-full z-0 bg-[#022c22]" />
+
+      {/* Bearing & distance to the Kaaba */}
+      {kaabaKm != null && kaabaKm >= 1 && (
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 bg-black/75 backdrop-blur-md px-4 py-2 rounded-full border border-white/10 shadow-2xl text-white whitespace-nowrap">
+          <span className="text-sm font-bold tabular-nums text-[#FCD34D]">{Math.round(qiblaAngle)}°</span>
+          <span className="w-px h-4 bg-white/20" />
+          <span className="text-xs font-semibold tabular-nums text-white/85">
+            {Math.round(kaabaKm).toLocaleString(lang === 'ar' ? 'ar-SA' : lang)} km
+          </span>
+        </div>
+      )}
 
       {/* Bottom Road/Satellite Segmented Toggle */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-[1000] flex bg-black/75 backdrop-blur-md p-1 rounded-full border border-white/10 shadow-2xl">

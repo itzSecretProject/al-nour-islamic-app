@@ -3,25 +3,38 @@ import { usePrayerData } from '../context/PrayerContext';
 import { useSettings } from '../hooks/useSettings';
 import { translations } from '../utils/translations';
 import { MapPin, Loader2, X, Sparkles, Calendar, Compass, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Brain, Sun, Moon, Users, Quote, Settings as SettingsIcon, GraduationCap } from 'lucide-react';
-import { cleanTime, formatPrayerTime, toMinutes } from '../utils/prayerTime';
+import { cleanTime, formatPrayerTime, hijriMonthName, toMinutes } from '../utils/prayerTime';
 import type { PrayerData, PrayerTimes } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { getIslamicDayInfo } from '../utils/islamicDays';
 import { dailyDuas } from '../data/duas';
-import { NamesOfAllahScreen } from './NamesOfAllahScreen';
-import { HijriCalendarScreen } from './HijriCalendarScreen';
-import { HajjUmrahScreen } from './HajjUmrahScreen';
-import { PrayerTrackerScreen } from './PrayerTrackerScreen';
-import { MemorizeScreen } from './MemorizeScreen';
-import { AdhkarScreen } from './AdhkarScreen';
-import { MonthlyTimetableScreen } from './MonthlyTimetableScreen';
+import { localizeDua } from '../data/localize';
 import { useSalahTracker, OBLIGATORY_PRAYERS } from '../context/SalahTrackerContext';
 
-// Lazy-loaded overlays — keep the social stack (Supabase) and the prayer guide
-// out of the initial Home bundle.
-const LearnPrayerScreen = lazy(() => import('./LearnPrayerScreen').then(m => ({ default: m.LearnPrayerScreen })));
-const CommunityScreen = lazy(() => import('./CommunityScreen').then(m => ({ default: m.CommunityScreen })));
-const KhatmahScreen = lazy(() => import('./KhatmahScreen').then(m => ({ default: m.KhatmahScreen })));
+// Overlays stay out of the initial bundle; they are fetched in idle time after
+// the first paint so they open instantly and are cached for offline use.
+const overlayImports = {
+  names: () => import('./NamesOfAllahScreen').then(m => ({ default: m.NamesOfAllahScreen })),
+  calendar: () => import('./HijriCalendarScreen').then(m => ({ default: m.HijriCalendarScreen })),
+  hajj: () => import('./HajjUmrahScreen').then(m => ({ default: m.HajjUmrahScreen })),
+  tracker: () => import('./PrayerTrackerScreen').then(m => ({ default: m.PrayerTrackerScreen })),
+  memorize: () => import('./MemorizeScreen').then(m => ({ default: m.MemorizeScreen })),
+  adhkar: () => import('./AdhkarScreen').then(m => ({ default: m.AdhkarScreen })),
+  monthly: () => import('./MonthlyTimetableScreen').then(m => ({ default: m.MonthlyTimetableScreen })),
+  learn: () => import('./LearnPrayerScreen').then(m => ({ default: m.LearnPrayerScreen })),
+  community: () => import('./CommunityScreen').then(m => ({ default: m.CommunityScreen })),
+  khatmah: () => import('./KhatmahScreen').then(m => ({ default: m.KhatmahScreen })),
+};
+const NamesOfAllahScreen = lazy(overlayImports.names);
+const HijriCalendarScreen = lazy(overlayImports.calendar);
+const HajjUmrahScreen = lazy(overlayImports.hajj);
+const PrayerTrackerScreen = lazy(overlayImports.tracker);
+const MemorizeScreen = lazy(overlayImports.memorize);
+const AdhkarScreen = lazy(overlayImports.adhkar);
+const MonthlyTimetableScreen = lazy(overlayImports.monthly);
+const LearnPrayerScreen = lazy(overlayImports.learn);
+const CommunityScreen = lazy(overlayImports.community);
+const KhatmahScreen = lazy(overlayImports.khatmah);
 import { isAccountable } from '../context/SettingsContext';
 import { BookMarked } from 'lucide-react';
 
@@ -35,12 +48,6 @@ const ARABIC_PRAYER_NAMES: Record<string, string> = {
   Maghrib: 'المغرب',
   Isha: 'العشاء',
 };
-
-const ARABIC_MONTHS = [
-  '', 'مُحَرَّم', 'صَفَر', 'رَبِيعٌ الأَوَّل', 'رَبِيعٌ الثَّانِي',
-  'جُمَادَى الأُولَى', 'جُمَادَى الآخِرَة', 'رَجَب', 'شَعْبَان',
-  'رَمَضَان', 'شَوَّال', 'ذُو القَعْدَة', 'ذُو الحِجَّة',
-];
 
 const PRAYER_NAMES: Record<string, Record<string, string>> = {
   en: { Imsak: 'Imsak', Fajr: 'Fajr', Sunrise: 'Sunrise', Dhuhr: 'Dhuhr', Asr: 'Asr', Sunset: 'Sunset', Maghrib: 'Maghrib', Isha: 'Isha' },
@@ -190,6 +197,12 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const t = translations[lang] || translations.es;
 
   useEffect(() => {
+    const warm = () => Object.values(overlayImports).forEach(load => load());
+    if ('requestIdleCallback' in window) window.requestIdleCallback(warm);
+    else setTimeout(warm, 1500);
+  }, []);
+
+  useEffect(() => {
     const intervalId = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(intervalId);
   }, []);
@@ -198,8 +211,6 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const hijriDay = prayerData ? parseInt(prayerData.date.hijri.day) : 0;
   const hijriMonthNum = prayerData?.date.hijri.month.number ?? 0;
   const hijriYear = prayerData?.date.hijri.year ?? '';
-  const hijriMonthAr = ARABIC_MONTHS[hijriMonthNum] || prayerData?.date.hijri.month.ar || '';
-  const hijriMonthEn = prayerData?.date.hijri.month.en || '';
 
   // Tomorrow Fasting Calculations
   const checkTomorrowFasting = () => {
@@ -418,9 +429,9 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const todayDateStr = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
   const dailyDua = useMemo(() => {
     const dayOfYear = Math.floor((Date.now() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
-    return dailyDuas[dayOfYear % dailyDuas.length];
+    return localizeDua(dailyDuas[dayOfYear % dailyDuas.length], lang);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayDateStr]);
+  }, [todayDateStr, lang]);
 
   // Islamic dates countdown based on current hijri
   const islamicCountdowns = useMemo(() => {
@@ -444,7 +455,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
   const logoSrc = settings.appLogo === 'golden-crescent' ? '/al_nour_logo.png' : '/icon-512.png';
   const gregorianLine = now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
-  const hijriLine = prayerData ? `${hijriDay} ${lang === 'ar' ? hijriMonthAr : hijriMonthEn} ${hijriYear}` : '';
+  const hijriLine = prayerData ? `${hijriDay} ${hijriMonthName(hijriMonthNum, lang)} ${hijriYear}` : '';
   const nextFmt = nextPrayer ? fmt(nextPrayer.time) : null;
   const hh = Math.floor(countdownSeconds / 3600);
   const mm = Math.floor((countdownSeconds % 3600) / 60);
@@ -730,7 +741,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                       <span className="text-sm font-bold text-white">{dayLabel}</span>
                       {viewData && (
                         <span className="text-[10px] text-[#A7F3D0]/60 font-semibold">
-                          {viewData.date.hijri.day} {lang === 'ar' ? ARABIC_MONTHS[viewData.date.hijri.month.number] : viewData.date.hijri.month.en}
+                          {viewData.date.hijri.day} {hijriMonthName(viewData.date.hijri.month.number, lang)}
                         </span>
                       )}
                     </button>
@@ -960,44 +971,20 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
       </div>
 
       {/* Overlays / Modal Screens */}
-      <AnimatePresence>
-        {showNamesOfAllah && (
-          <NamesOfAllahScreen onClose={() => setShowNamesOfAllah(false)} />
-        )}
-        {showHijriCalendar && (
-          <HijriCalendarScreen onClose={() => setShowHijriCalendar(false)} />
-        )}
-        {showHajjUmrah && (
-          <HajjUmrahScreen onClose={() => setShowHajjUmrah(false)} />
-        )}
-        {showTracker && (
-          <PrayerTrackerScreen onClose={() => setShowTracker(false)} />
-        )}
-        {showAdhkar && (
-          <AdhkarScreen onClose={() => setShowAdhkar(false)} />
-        )}
-        {showMemorize && (
-          <MemorizeScreen onClose={() => setShowMemorize(false)} />
-        )}
-        {showKhatmah && (
-          <Suspense fallback={null}>
-            <KhatmahScreen onClose={() => setShowKhatmah(false)} />
-          </Suspense>
-        )}
-        {showMonthly && (
-          <MonthlyTimetableScreen onClose={() => setShowMonthly(false)} />
-        )}
-        {showLearn && (
-          <Suspense fallback={null}>
-            <LearnPrayerScreen onClose={() => setShowLearn(false)} />
-          </Suspense>
-        )}
-        {showCommunity && (
-          <Suspense fallback={null}>
-            <CommunityScreen onClose={() => setShowCommunity(false)} />
-          </Suspense>
-        )}
-      </AnimatePresence>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {showNamesOfAllah && <NamesOfAllahScreen key="names" onClose={() => setShowNamesOfAllah(false)} />}
+          {showHijriCalendar && <HijriCalendarScreen key="calendar" onClose={() => setShowHijriCalendar(false)} />}
+          {showHajjUmrah && <HajjUmrahScreen key="hajj" onClose={() => setShowHajjUmrah(false)} />}
+          {showTracker && <PrayerTrackerScreen key="tracker" onClose={() => setShowTracker(false)} />}
+          {showAdhkar && <AdhkarScreen key="adhkar" onClose={() => setShowAdhkar(false)} />}
+          {showMemorize && <MemorizeScreen key="memorize" onClose={() => setShowMemorize(false)} />}
+          {showKhatmah && <KhatmahScreen key="khatmah" onClose={() => setShowKhatmah(false)} />}
+          {showMonthly && <MonthlyTimetableScreen key="monthly" onClose={() => setShowMonthly(false)} />}
+          {showLearn && <LearnPrayerScreen key="learn" onClose={() => setShowLearn(false)} />}
+          {showCommunity && <CommunityScreen key="community" onClose={() => setShowCommunity(false)} />}
+        </AnimatePresence>
+      </Suspense>
     </div>
   );
 }

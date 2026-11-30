@@ -16,12 +16,14 @@ Progressive Web App for daily Islamic practice. Prayer times calculated locally 
 
 **Quran reader**
 - All 114 surahs with translation, transliteration and recitation audio
+- Browse by surah or by juz (all 30 ajza'), with juz/page and sajda markers while reading
 - Search by name, number, or jump straight to a verse (e.g. `2:255`)
 - Continue reading from where you left off, plus verse bookmarks
 - Adjustable Arabic text size, word-by-word mode, offline surah downloads
 
 **More**
-- Qibla compass and map, tasbih counter, duas, morning/evening adhkar
+- Qibla compass and map with bearing and distance to the Kaaba
+- Tasbih counter, 61 duas and morning/evening adhkar, translated into Spanish, French, German, Turkish and Portuguese
 - Prayer tracker with streaks, Khatmah plan, 99 Names, Hijri calendar, Hajj & Umrah guide
 
 **PWA**
