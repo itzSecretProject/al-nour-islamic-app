@@ -865,7 +865,7 @@ export function QuranScreen() {
           }}
           placeholder={q.search}
           aria-label={q.search}
-          className="w-full bg-ink/70 backdrop-blur-xl border border-white/10 rounded-2xl py-3.5 pl-11 pr-10 text-sm text-white placeholder:text-sage/40 focus:outline-none focus:border-gold/50 [&::-webkit-search-cancel-button]:hidden"
+          className="w-full bg-white/[0.05] rounded-2xl py-3.5 pl-11 pr-10 text-sm text-white placeholder:text-sage/40 focus:outline-none focus:border-gold/50 [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button onClick={() => setQuery('')} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-sage/60 hover:text-white">
@@ -974,7 +974,7 @@ export function QuranScreen() {
               <button
                 key={i}
                 onClick={() => openSurah(sn, an)}
-                className="w-full bg-ink/65 backdrop-blur-xl hover:bg-ink/85 border border-white/10 p-4 rounded-3xl flex items-center gap-4 text-left hover:border-accent/50 transition-colors"
+                className="w-full bg-white/[0.04] hover:bg-white/[0.07] p-4 rounded-2xl flex items-center gap-4 text-left hover:border-accent/50 transition-colors"
               >
                 <span className="w-10 h-10 shrink-0 rounded-full bg-ink border border-line flex items-center justify-center text-gold font-bold text-xs">{i + 1}</span>
                 <span className="flex-1 min-w-0">
@@ -1002,7 +1002,7 @@ export function QuranScreen() {
               transition={{ delay: Math.min(0.2, idx * 0.005) }}
               key={surah.number}
               onClick={() => openSurah(surah.number)}
-              className="w-full bg-ink/65 backdrop-blur-xl hover:bg-ink/85 border border-white/10 p-4 rounded-3xl shadow-sm flex items-center justify-between text-left hover:border-accent/50 transition-all duration-300"
+              className="w-full bg-white/[0.04] hover:bg-white/[0.07] p-4 rounded-2xl shadow-sm flex items-center justify-between text-left hover:border-accent/50 transition-all duration-300"
             >
                <div className="flex items-center gap-4">
                  <div className="w-10 h-10 rounded-full bg-ink border border-line flex items-center justify-center">

@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { usePrayerData } from '../context/PrayerContext';
 import { useSettings } from '../hooks/useSettings';
 import { translations } from '../utils/translations';
-import { MapPin, Loader2, X, Sparkles, Calendar, Compass, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Brain, Sun, Moon, Users, Quote, Settings as SettingsIcon, GraduationCap } from 'lucide-react';
+import { MapPin, Loader2, X, Sparkles, Calendar, Compass, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Brain, Sun, Moon, Users, Settings as SettingsIcon, GraduationCap } from 'lucide-react';
 import { cleanTime, formatPrayerTime, hijriMonthName, toMinutes } from '../utils/prayerTime';
+import { SunPath } from '../components/SunPath';
 import type { PrayerData, PrayerTimes } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { getIslamicDayInfo } from '../utils/islamicDays';
@@ -168,7 +169,7 @@ const FASTING_ALERT_TRANSLATIONS: Record<string, Record<string, string>> = {
 };
 export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } = {}) {
   const { prayerData, loading, error, resolvedCityName, loadDay } = usePrayerData();
-  const { settings, currentUser, updateSetting, notificationPermission, requestNotificationPermission } = useSettings();
+  const { settings, updateSetting, notificationPermission, requestNotificationPermission } = useSettings();
   const [now, setNow] = useState(new Date());
   const [dismissedDay, setDismissedDay] = useState<string | null>(null);
 
@@ -345,32 +346,12 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const nextPrayer = upcomingToday ?? (tomorrowFajr ? { name: 'Fajr', time: tomorrowFajr } : null);
   const nextIsTomorrow = !upcomingToday && !!nextPrayer;
 
-  const prevPrayer = (() => {
-    if (!nextPrayer) return null;
-    if (nextIsTomorrow) return mainPrayers[mainPrayers.length - 1] ?? null;
-    const idx = mainPrayers.findIndex(p => p.name === nextPrayer.name);
-    return idx > 0 ? mainPrayers[idx - 1] : mainPrayers[mainPrayers.length - 1] ?? null;
-  })();
-
   const countdownSeconds = nextPrayer
     ? (() => {
         const diff = (toMinutes(nextPrayer.time) - nowMinutes) * 60 - now.getSeconds();
         return diff < 0 ? diff + 24 * 3600 : diff;
       })()
     : 0;
-
-  const progressPercent = (() => {
-    if (!nextPrayer || !prevPrayer) return 0;
-    const from = toMinutes(prevPrayer.time);
-    let to = toMinutes(nextPrayer.time);
-    let curr = nowMinutes;
-    if (to <= from) {
-      to += 24 * 60;
-      if (curr < from) curr += 24 * 60;
-    }
-    if (to <= from) return 0;
-    return Math.min(Math.max(((curr - from) / (to - from)) * 100, 0), 100);
-  })();
 
   const fmt = (hhmm: string) => formatPrayerTime(hhmm, settings.use24h);
   const locale = lang === 'ar' ? 'ar-SA' : lang;
@@ -453,7 +434,6 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const activeDayEvent = islamicDayInfo.today || islamicDayInfo.upcoming;
   const showBanner = settings.fastingReminders && activeDayEvent && dismissedDay !== `${hijriDay}-${hijriMonthNum}`;
 
-  const logoSrc = settings.appLogo === 'golden-crescent' ? '/al_nour_logo.png' : '/icon-512.png';
   const gregorianLine = now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const hijriLine = prayerData ? `${hijriDay} ${hijriMonthName(hijriMonthNum, lang)} ${hijriYear}` : '';
   const nextFmt = nextPrayer ? fmt(nextPrayer.time) : null;
@@ -461,6 +441,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const mm = Math.floor((countdownSeconds % 3600) / 60);
   const ss = countdownSeconds % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
+  const countdownText = hh > 0 ? `${hh} h ${pad(mm)} min` : mm >= 10 ? `${mm} min` : `${mm}:${pad(ss)}`;
 
   const exploreItems = [
     { id: 'adhkar', label: lang === 'ar' ? 'الأذكار' : 'Adhkar', icon: <Sun size={20} />, onClick: () => setShowAdhkar(true) },
@@ -477,29 +458,21 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   return (
     <div className="flex flex-col min-h-full font-sans text-fg pb-24">
       {/* Header: greeting, place and dates — settings one tap away */}
-      <header className="pt-safe px-5 pb-5 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <img src={logoSrc} alt="" className="w-11 h-11 shrink-0 object-contain rounded-full bg-white/5 p-1 border border-white/10" />
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold text-gold leading-tight truncate">
-              {t.greeting}{currentUser && `, ${currentUser.name.split(' ')[0]}`}
-            </h1>
-            <button
-              onClick={onOpenSettings}
-              className="flex items-center gap-1 text-sage/85 text-xs mt-0.5 max-w-full hover:text-white transition-colors"
-            >
-              <MapPin size={11} className="text-gold shrink-0" />
-              <span className="truncate">{resolvedCityName || (loading ? t.locating : t.defaultLocation)}</span>
-            </button>
-          </div>
-        </div>
+      <header className="pt-safe px-5 pb-2 flex items-center justify-between gap-3">
+        <button
+          onClick={onOpenSettings}
+          className="min-w-0 flex items-center gap-1.5 text-sage text-[13px] hover:text-fg transition-colors"
+        >
+          <MapPin size={13} className="shrink-0" />
+          <span className="truncate">{resolvedCityName || (loading ? t.locating : t.defaultLocation)}</span>
+        </button>
         {onOpenSettings && (
           <button
             onClick={onOpenSettings}
             aria-label={t.tabSettings}
-            className="lg:hidden w-10 h-10 shrink-0 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-sage hover:text-white active:scale-95 transition"
+            className="lg:hidden w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sage hover:text-fg hover:bg-white/5 active:scale-95 transition"
           >
-            <SettingsIcon size={18} />
+            <SettingsIcon size={19} />
           </button>
         )}
       </header>
@@ -521,51 +494,40 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
         ) : null}
 
         {!loading && prayerData && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-              <div className="space-y-4">
-                {/* Next prayer — the countdown is the hero */}
-                <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-line/80 via-[#064E3B]/70 to-ink/85 backdrop-blur-xl p-6 shadow-lg">
-                  <div className="relative flex items-center justify-between gap-3 text-[11px] font-semibold text-sage/80">
-                    <span className="capitalize whitespace-nowrap">{gregorianLine}</span>
-                    <span className="truncate text-right">{hijriLine} {lang === 'ar' ? 'هـ' : 'AH'}</span>
-                  </div>
-
-                  <div className="relative mt-6 flex items-end justify-between gap-3">
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+              <div className="space-y-8">
+                {/* Next prayer */}
+                <section className="pt-2">
+                  <p className="text-[13px] text-sage">
+                    {gregorianLine.charAt(0).toUpperCase() + gregorianLine.slice(1)} · {hijriLine}
+                  </p>
+                  <div className="mt-5 flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-[11px] font-bold text-gold/90">{t.nextPrayer}</p>
-                      <h2 className="mt-1 text-[34px] leading-none font-bold text-white">
+                      <p className="text-[13px] text-sage">{t.nextPrayer}</p>
+                      <h2 className="text-[44px] leading-[1.05] font-semibold tracking-tight text-fg">
                         {PRAYER_NAMES[lang]?.[nextPrayer?.name ?? ''] || nextPrayer?.name}
                       </h2>
-                      <p className="font-arabic text-sage text-lg mt-1">{ARABIC_PRAYER_NAMES[nextPrayer?.name ?? ''] ?? ''}</p>
                     </div>
-                    {nextFmt && (
-                      <p className="text-right text-white/90 font-semibold tabular-nums">
-                        <span className="text-2xl">{nextFmt.time}</span>
-                        {nextFmt.suffix && <span className="text-xs ml-1 text-white/60">{nextFmt.suffix}</span>}
-                      </p>
+                    {lang !== 'ar' && (
+                      <p className="font-arabic text-3xl text-gold pb-1">{ARABIC_PRAYER_NAMES[nextPrayer?.name ?? ''] ?? ''}</p>
                     )}
                   </div>
-
-                  <div className="relative mt-5 flex items-baseline gap-1 tabular-nums tabular-nums text-gold" aria-live="off">
-                    <span className="mr-1 text-sm font-sans font-semibold text-sage/75">{t.inTime}</span>
-                    <span className="text-5xl font-bold tracking-tight">{hh > 0 ? `${hh}:${pad(mm)}` : pad(mm)}</span>
-                    <span className="text-2xl font-bold opacity-70">:{pad(ss)}</span>
-                  </div>
-
-                  <div className="relative mt-5">
-                    <div className="h-1.5 bg-black/30 rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full bg-gradient-to-r from-accent-bright to-gold rounded-full"
-                        initial={false}
-                        animate={{ width: `${progressPercent}%` }}
-                        transition={{ duration: 0.8 }}
-                      />
-                    </div>
-                    <div className="flex justify-between mt-2 text-xs font-bold text-sage/55">
-                      <span>{PRAYER_NAMES[lang]?.[prevPrayer?.name || ''] || prevPrayer?.name}</span>
-                      <span>{PRAYER_NAMES[lang]?.[nextPrayer?.name || ''] || nextPrayer?.name}</span>
-                    </div>
+                  <p className="mt-2 text-[17px] text-fg/75 tabular-nums">
+                    {t.inTime} <span className="text-fg font-medium">{countdownText}</span>
+                    {nextFmt && <> · {nextFmt.time}{nextFmt.suffix && ` ${nextFmt.suffix}`}</>}
+                  </p>
+                  <div className="mt-4 -mx-1 max-w-[440px]">
+                    <SunPath
+                      fajr={toMinutes(prayerData.timings.Fajr)}
+                      sunrise={toMinutes(prayerData.timings.Sunrise)}
+                      maghrib={toMinutes(prayerData.timings.Maghrib)}
+                      isha={toMinutes(prayerData.timings.Isha)}
+                      markers={mainPrayers.map(p => ({ name: p.name, minutes: toMinutes(p.time) }))}
+                      nowMinutes={nowMinutes + now.getSeconds() / 60}
+                      nextName={nextPrayer?.name ?? null}
+                      nextLabel={PRAYER_NAMES[lang]?.[nextPrayer?.name ?? ''] || nextPrayer?.name || ''}
+                    />
                   </div>
                 </section>
 
@@ -721,43 +683,45 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                 )}
 
 
-                {/* Schedule — right under the hero, with day navigation and per-prayer alerts */}
-                <section className="bg-ink/75 backdrop-blur-xl border border-white/10 rounded-3xl p-4 shadow-xl">
-                  <div className="flex items-center justify-between mb-3 px-1">
-                    <button
-                      onClick={() => setDayOffset(o => o - 1)}
-                      aria-label="Previous day"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-sage/70 hover:text-white hover:bg-white/5 transition"
-                    >
-                      <ChevronLeft size={18} className="rtl:rotate-180" />
-                    </button>
+                {/* Schedule */}
+                <section>
+                  <div className="flex items-center justify-between mb-2">
                     <button
                       onClick={() => setDayOffset(0)}
-                      className="flex flex-col items-center"
+                      className="text-left"
                       title={t.todaysSchedule}
                     >
-                      <span className="text-sm font-bold text-white">{dayLabel}</span>
+                      <span className="text-[15px] font-semibold text-fg">{dayLabel}</span>
                       {viewData && (
-                        <span className="text-xs text-sage/60 font-semibold">
+                        <span className="ml-2 text-[13px] text-sage">
                           {viewData.date.hijri.day} {hijriMonthName(viewData.date.hijri.month.number, lang)}
                         </span>
                       )}
                     </button>
-                    <button
-                      onClick={() => setDayOffset(o => o + 1)}
-                      aria-label="Next day"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-sage/70 hover:text-white hover:bg-white/5 transition"
-                    >
-                      <ChevronRight size={18} className="rtl:rotate-180" />
-                    </button>
+                    <div className="flex items-center">
+                      <button
+                        onClick={() => setDayOffset(o => o - 1)}
+                        aria-label="Previous day"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-sage hover:text-fg hover:bg-white/5 transition"
+                      >
+                        <ChevronLeft size={18} className="rtl:rotate-180" />
+                      </button>
+                      <button
+                        onClick={() => setDayOffset(o => o + 1)}
+                        aria-label="Next day"
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-sage hover:text-fg hover:bg-white/5 transition"
+                      >
+                        <ChevronRight size={18} className="rtl:rotate-180" />
+                      </button>
+                    </div>
                   </div>
 
                   {!viewData ? (
-                    <div className="py-10 flex justify-center text-xs text-sage/60">
+                    <div className="py-10 flex justify-center text-xs text-sage/60 rounded-2xl bg-white/[0.04]">
                       {dayLoading ? <Loader2 className="animate-spin text-gold" size={22} /> : error || '—'}
                     </div>
                   ) : (
-                    <ul className="space-y-1">
+                    <ul className="rounded-2xl bg-white/[0.04] divide-y divide-white/[0.06] overflow-hidden">
                       {viewPrayers.map(prayer => {
                         const isToday = dayOffset === 0;
                         const isNext = isToday && !nextIsTomorrow && nextPrayer?.name === prayer.name;
@@ -765,43 +729,36 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                         const astro = !isMain(prayer.name);
                         const notifOn = !astro && !!settings[prayer.name as 'Fajr'];
                         const f = fmt(prayer.time);
+                        const tone = isNext ? 'text-gold' : astro ? 'text-sage' : passed ? 'text-fg/45' : 'text-fg';
                         return (
-                          <li
-                            key={prayer.name}
-                            className={`flex items-center gap-2 pl-4 pr-1.5 py-2 rounded-2xl transition-colors ${
-                              isNext
-                                ? 'bg-accent shadow-lg shadow-accent/25'
-                                : passed && !astro ? 'opacity-55' : ''
-                            } ${astro ? 'opacity-60' : ''}`}
-                          >
-                            <div className="flex-1 min-w-0 flex items-center gap-2">
-                              <span className={`text-[15px] font-semibold ${isNext ? 'text-white' : 'text-fg'}`}>
+                          <li key={prayer.name} className={`flex items-center gap-3 pl-4 pr-1 min-h-[52px] ${isNext ? 'bg-gold/[0.07]' : ''}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isNext ? 'bg-gold' : 'bg-transparent'}`} />
+                            <div className="flex-1 min-w-0 flex items-baseline gap-2">
+                              <span className={`text-[16px] ${isNext ? 'font-semibold' : 'font-medium'} ${tone}`}>
                                 {PRAYER_NAMES[lang]?.[prayer.name] || prayer.name}
                               </span>
-                              {lang !== 'ar' && (
-                                <span className={`font-arabic text-xs ${isNext ? 'text-white/70' : 'text-sage/50'}`}>{ARABIC_PRAYER_NAMES[prayer.name]}</span>
+                              {lang !== 'ar' && !astro && (
+                                <span className="font-arabic text-[13px] text-sage/60">{ARABIC_PRAYER_NAMES[prayer.name]}</span>
                               )}
                               {settings.showRakats && RAKAT_MAP[prayer.name] && (
-                                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${isNext ? 'bg-white/20 text-white' : 'bg-white/5 text-gold/80'}`}>
-                                  {RAKAT_MAP[prayer.name]}
-                                </span>
+                                <span className="text-[12px] text-sage/60 tabular-nums">· {RAKAT_MAP[prayer.name]} {lang === 'es' ? 'rak.' : lang === 'ar' ? 'ركعات' : 'rak.'}</span>
                               )}
                             </div>
-                            <span className={`tabular-nums font-semibold text-[15px] ${isNext ? 'text-white' : 'text-fg/90'}`}>
-                              {f.time}{f.suffix && <span className="text-xs ml-0.5 opacity-60">{f.suffix}</span>}
+                            <span className={`tabular-nums text-[16px] ${isNext ? 'font-semibold' : ''} ${tone}`}>
+                              {f.time}{f.suffix && <span className="text-xs ml-1 opacity-70">{f.suffix}</span>}
                             </span>
                             {astro ? (
-                              <span className="w-9 h-9 flex items-center justify-center">
-                                {prayer.name === 'Sunrise' ? <Sun size={14} className="text-gold/60" /> : <Moon size={14} className="text-gold/60" />}
+                              <span className="w-11 h-11 flex items-center justify-center">
+                                {prayer.name === 'Sunrise' ? <Sun size={15} className="text-sage/50" /> : <Moon size={15} className="text-sage/50" />}
                               </span>
                             ) : (
                               <button
                                 onClick={() => toggleNotif(prayer.name)}
                                 aria-pressed={notifOn}
                                 aria-label={`${PRAYER_NAMES[lang]?.[prayer.name] || prayer.name}: ${notifOn ? 'notifications on' : 'notifications off'}`}
-                                className={`w-9 h-9 rounded-full flex items-center justify-center transition active:scale-90 ${
-                                  notifOn ? (isNext ? 'text-white' : 'text-gold') : (isNext ? 'text-white/50' : 'text-white/25')
-                                } hover:bg-white/10`}
+                                className={`w-11 h-11 rounded-full flex items-center justify-center transition active:scale-90 hover:bg-white/5 ${
+                                  notifOn ? (isNext ? 'text-gold' : 'text-sage') : 'text-white/20'
+                                }`}
                               >
                                 {notifOn ? <Bell size={16} /> : <BellOff size={16} />}
                               </button>
@@ -810,18 +767,19 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                         );
                       })}
                       {viewData.timings?.Lastthird && (
-                        <li className="flex items-center gap-2 pl-4 pr-1.5 py-2 rounded-2xl opacity-60">
-                          <div className="flex-1 flex items-center gap-2">
-                            <span className="text-[15px] font-semibold text-fg">Tahajjud</span>
-                            <span className="text-[11px] text-sage/60">
+                        <li className="flex items-center gap-3 pl-4 pr-1 min-h-[52px]">
+                          <span className="w-1.5 h-1.5 shrink-0" />
+                          <div className="flex-1 flex items-baseline gap-2">
+                            <span className="text-[16px] font-medium text-sage/70">Tahajjud</span>
+                            <span className="text-[12px] text-sage/60">
                               {lang === 'es' ? 'último tercio' : lang === 'ar' ? 'الثلث الأخير' : 'last third'}
                             </span>
                           </div>
-                          <span className="tabular-nums font-semibold text-[15px] text-fg/90">
+                          <span className="tabular-nums text-[16px] text-sage/70">
                             {fmt(viewData.timings.Lastthird).time}
-                            {fmt(viewData.timings.Lastthird).suffix && <span className="text-xs ml-0.5 opacity-60">{fmt(viewData.timings.Lastthird).suffix}</span>}
+                            {fmt(viewData.timings.Lastthird).suffix && <span className="text-xs ml-1 opacity-70">{fmt(viewData.timings.Lastthird).suffix}</span>}
                           </span>
-                          <span className="w-9 h-9 flex items-center justify-center"><Moon size={14} className="text-gold/60" /></span>
+                          <span className="w-11 h-11 flex items-center justify-center"><Moon size={15} className="text-sage/50" /></span>
                         </li>
                       )}
                     </ul>
@@ -829,37 +787,33 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
                   <button
                     onClick={() => setShowMonthly(true)}
-                    className="mt-2 w-full flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-[11px] font-bold text-gold hover:bg-white/5 transition-colors"
+                    className="mt-1 w-full flex items-center justify-between px-4 min-h-[48px] text-[15px] text-gold hover:text-fg transition-colors"
                   >
-                    <Calendar size={13} />
-                    {lang === 'es' ? 'Horario del mes' : lang === 'ar' ? 'جدول الشهر' : 'Monthly timetable'}
+                    <span className="flex items-center gap-2">
+                      <Calendar size={15} />
+                      {lang === 'es' ? 'Horario del mes' : lang === 'ar' ? 'جدول الشهر' : 'Monthly timetable'}
+                    </span>
+                    <ChevronRight size={16} className="text-sage/50 rtl:rotate-180" />
                   </button>
                 </section>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-8">
                 {/* Prayer Tracker widget — hideable from Settings */}
                 {settings.showPrayerTracker && (
-                <div className="bg-ink/70 backdrop-blur-xl border border-white/10 rounded-3xl p-5 shadow-xl">
+                <section>
                   <button
                     onClick={() => setShowTracker(true)}
-                    className="w-full flex items-center justify-between mb-4 group"
+                    className="w-full flex items-center justify-between mb-2 group"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-gold/10 border border-gold/25 flex items-center justify-center">
-                        {accountable ? <Flame size={16} className="text-gold" /> : <Star size={16} className="text-gold fill-gold/30" />}
-                      </div>
-                      <div className="text-left">
-                        <p className="text-xs font-bold text-white">
-                          {TRACKER_T[lang]?.title || TRACKER_T.en.title}
-                        </p>
-                        <p className="text-xs text-sage/60">
-                          {streak} {accountable ? (TRACKER_T[lang]?.streak || TRACKER_T.en.streak) : (TRACKER_T[lang]?.kidStreak || TRACKER_T.en.kidStreak)}
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight size={18} className="text-sage/40 group-hover:text-gold transition-colors" />
+                    <span className="text-[15px] font-semibold text-fg">{TRACKER_T[lang]?.title || TRACKER_T.en.title}</span>
+                    <span className="flex items-center gap-1 text-[13px] text-sage group-hover:text-fg transition-colors">
+                      {accountable ? <Flame size={14} className="text-gold" /> : <Star size={14} className="text-gold" />}
+                      {streak} {accountable ? (TRACKER_T[lang]?.streak || TRACKER_T.en.streak) : (TRACKER_T[lang]?.kidStreak || TRACKER_T.en.kidStreak)}
+                      <ChevronRight size={15} className="text-sage/50 rtl:rotate-180" />
+                    </span>
                   </button>
+                  <div className="rounded-2xl bg-white/[0.04] px-3 py-4">
                   <div className="grid grid-cols-5 gap-2">
                     {OBLIGATORY_PRAYERS.map(p => {
                       const st = trackerToday[p];
@@ -876,27 +830,28 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                           }}
                           className="flex flex-col items-center gap-1.5 group"
                         >
-                          <div className={`w-full aspect-square rounded-xl border flex items-center justify-center transition-all active:scale-90 ${
+                          <div className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all active:scale-90 ${
                             st === 'prayed'
-                              ? 'bg-accent border-accent-bright shadow-md shadow-accent/20'
+                              ? 'bg-gold border-gold'
                               : st === 'missed'
-                              ? 'bg-red-500/15 border-red-500/40'
-                              : 'bg-white/[0.02] border-white/10 group-hover:border-white/25'
+                              ? 'border-red-400/50'
+                              : 'border-white/15 group-hover:border-white/30'
                           }`}>
                             {st === 'prayed'
-                              ? <Check size={15} className="text-white" strokeWidth={3} />
+                              ? <Check size={18} className="text-ink" strokeWidth={2.5} />
                               : st === 'missed'
-                              ? <X size={13} className="text-red-300" strokeWidth={3} />
-                              : <div className="w-1.5 h-1.5 rounded-full bg-white/20" />}
+                              ? <X size={16} className="text-red-300" strokeWidth={2.5} />
+                              : null}
                           </div>
-                          <span className={`text-[11px] font-bold ${st === 'prayed' ? 'text-gold' : 'text-sage/60'}`}>
+                          <span className={`text-[12px] ${st === 'prayed' ? 'text-fg' : 'text-sage/70'}`}>
                             {PRAYER_NAMES[lang]?.[p] || p}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                  </div>
+                </section>
                 )}
 
                 {/* Islamic Dates Countdown */}
@@ -919,15 +874,13 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
                 {/* Dua of the Day */}
                 {dailyDua && (
-                  <div className="bg-ink/70 backdrop-blur-xl border border-white/10 rounded-3xl p-5 shadow-xl">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Quote size={14} className="text-gold" />
-                      <span className="text-xs font-semibold text-gold">
-                        {lang === 'ar' ? 'دعاء اليوم' : lang === 'es' ? 'Dua del Día' : 'Dua of the Day'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-sage/80 font-semibold mb-3 truncate">{dailyDua.title}</p>
-                    <p className="font-arabic text-base text-white leading-loose text-right" dir="rtl">
+                  <section>
+                    <p className="text-[15px] font-semibold text-fg mb-2">
+                      {lang === 'ar' ? 'دعاء اليوم' : lang === 'es' ? 'Dua del día' : 'Dua of the day'}
+                    </p>
+                    <div className="rounded-2xl bg-white/[0.04] p-5">
+                    <p className="text-[13px] text-gold mb-3">{dailyDua.title}</p>
+                    <p className="font-arabic text-xl text-fg leading-loose text-right" dir="rtl">
                       {dailyDua.arabic}
                     </p>
                     {dailyDua.transliteration && (
@@ -935,13 +888,14 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                         {dailyDua.transliteration}
                       </p>
                     )}
-                    <p className="text-xs text-sage/90 mt-2 leading-relaxed border-t border-white/5 pt-2">
+                    <p className="text-[15px] text-fg/85 mt-3 leading-relaxed">
                       {dailyDua.translation}
                     </p>
                     {dailyDua.reference && (
-                      <p className="text-[11px] text-sage/40 mt-1.5 font-semibold">{dailyDua.reference}</p>
+                      <p className="text-[12px] text-sage/60 mt-2">{dailyDua.reference}</p>
                     )}
-                  </div>
+                    </div>
+                  </section>
                 )}
 
               </div>
@@ -949,17 +903,17 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
             {/* Explore — compact icon grid, like a home screen */}
             <section>
-              <h3 className="text-[11px] font-bold text-white/60 mb-3 px-1">{t.exploreTitle}</h3>
+              <h3 className="text-[15px] font-semibold text-fg mb-3">{t.exploreTitle}</h3>
               <div className="grid grid-cols-4 gap-x-2 gap-y-4">
                 {exploreItems.map(item => (
                   <button key={item.id} onClick={item.onClick} className="group flex flex-col items-center gap-2 text-center">
-                    <span className="relative w-[60px] h-[60px] rounded-[20px] bg-ink/80 border border-white/10 text-gold flex items-center justify-center group-active:scale-90 group-hover:border-gold/40 transition">
+                    <span className="relative w-[58px] h-[58px] rounded-[18px] bg-white/[0.05] text-gold flex items-center justify-center group-active:scale-90 group-hover:bg-white/[0.08] transition">
                       {item.icon}
                       {item.badge && (
                         <span className="absolute -top-1.5 -right-1.5 text-[11px] font-bold tabular-nums bg-gold text-ink px-1.5 py-0.5 rounded-full">{item.badge}</span>
                       )}
                     </span>
-                    <span className="text-[11px] leading-tight font-semibold text-white/85 line-clamp-2 px-0.5">{item.label}</span>
+                    <span className="text-[12px] leading-tight text-fg/80 line-clamp-2 px-0.5">{item.label}</span>
                   </button>
                 ))}
               </div>

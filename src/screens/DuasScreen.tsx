@@ -132,9 +132,7 @@ const DuaCard: React.FC<{ dua: (typeof dailyDuas)[0]; lang: string }> = ({ dua, 
     <motion.div
       layout
       onClick={() => setExpanded(v => !v)}
-      className={`bg-ink/65 backdrop-blur-md rounded-3xl border transition-all duration-300 cursor-pointer overflow-hidden ${
-        expanded ? 'border-accent shadow-lg shadow-accent/5 bg-white/[0.05]' : 'border-white/10 hover:border-white/20'
-      }`}
+      className={`rounded-2xl transition-colors cursor-pointer overflow-hidden ${expanded ? 'bg-white/[0.07]' : 'bg-white/[0.04] hover:bg-white/[0.06]'}`}
     >
       <div className="w-full flex items-center gap-3 p-5 text-left select-none">
         <div className="flex-1 min-w-0">

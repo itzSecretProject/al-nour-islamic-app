@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { motion } from 'motion/react';
 import { Home, Compass, CircleDot, BookOpen, BookText, Settings } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { usePrayerData } from '../context/PrayerContext';
@@ -141,7 +140,7 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-gold/12 border border-gold/25 text-gold'
+                      ? 'bg-white/[0.06] border border-transparent text-gold'
                       : 'text-white/55 hover:text-white hover:bg-white/5 border border-transparent'
                   }`}
                 >
@@ -162,53 +161,38 @@ export function AppLayout({ children, activeTab, setActiveTab }: AppLayoutProps)
         </div>
       </main>
 
-      {/* Bottom Navigation — liquid-glass, hold & slide to switch (mobile/tablet) */}
+      {/* Bottom tab bar — docked like a native tab bar (mobile/tablet) */}
       {!hideNav && (
-        <div className="lg:hidden absolute flex justify-center bottom-6 mb-safe w-full px-4 pointer-events-none z-30">
-          <nav
-            ref={navRef}
-            onPointerDown={(e) => {
-              pressing.current = true;
-              lastTab.current = activeTab;
-              (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-              selectFromPointer(e.clientX);
-            }}
-            onPointerMove={(e) => { if (pressing.current) selectFromPointer(e.clientX); }}
-            onPointerUp={() => { pressing.current = false; }}
-            onPointerCancel={() => { pressing.current = false; }}
-            className="nav-glass relative w-full max-w-md px-6 py-3.5 flex justify-between items-center rounded-3xl pointer-events-auto touch-none overflow-hidden"
-          >
-            {/* Top sheen highlight for the waterglass look */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent rounded-t-3xl" />
-            {tabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex flex-col items-center gap-1 transition-colors duration-300 relative z-10 ${
-                    isActive ? 'text-gold' : 'text-white opacity-40 hover:opacity-100'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="navActivePill"
-                      className="absolute -inset-x-2.5 -inset-y-2 rounded-2xl -z-10 bg-gold/12 border border-gold/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-sm"
-                      transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-                    />
-                  )}
-                  <motion.div
-                    animate={{ scale: isActive ? 1.12 : 1, y: isActive ? -1 : 0 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-                  >
-                    {tab.icon}
-                  </motion.div>
-                  <span className="text-xs font-semibold tracking-tight">{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        <nav
+          ref={navRef}
+          onPointerDown={(e) => {
+            pressing.current = true;
+            lastTab.current = activeTab;
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            selectFromPointer(e.clientX);
+          }}
+          onPointerMove={(e) => { if (pressing.current) selectFromPointer(e.clientX); }}
+          onPointerUp={() => { pressing.current = false; }}
+          onPointerCancel={() => { pressing.current = false; }}
+          className="lg:hidden absolute bottom-0 inset-x-0 z-30 grid grid-cols-5 bg-canvas/85 backdrop-blur-xl border-t border-white/[0.06] safe-bottom touch-none"
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-1 pt-2 pb-1.5 min-h-[52px] transition-colors ${
+                  isActive ? 'text-gold' : 'text-sage/60 hover:text-sage'
+                }`}
+              >
+                {tab.icon}
+                <span className="text-[11px] font-medium">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       )}
       </div>
     </div>
