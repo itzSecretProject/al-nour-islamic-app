@@ -1,5 +1,4 @@
 import webpush from 'web-push';
-import { createHash, timingSafeEqual } from 'crypto';
 
 interface ScheduleEntry { prayer: string; ts: number; title: string; body: string; }
 interface PushRecord {
@@ -346,140 +345,6 @@ async function readAllDevices(): Promise<Record<string, PushRecord>> {
   return out;
 }
 
-// ── Auth ──────────────────────────────────────────────────────────────────────
-// The full fan-out (every device) plus `?test=1` / `?debug=1` are reserved for
-// trusted callers that send `Authorization: Bearer $CRON_SECRET`: the Vercel
-// cron (Vercel adds this header automatically when CRON_SECRET is set) and the
-// GitHub Actions trigger. Clients only get the per-device path below.
-
-function isTrustedCaller(req: any): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const header = String(req.headers?.authorization || '');
-  const expected = `Bearer ${secret}`;
-  const a = Buffer.from(header);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-// Same key derivation as subscribe.ts: sub_<first 32 hex chars of sha256(endpoint)>.
-function deviceKeyFor(endpoint: string): string {
-  return `sub_${createHash('sha256').update(endpoint).digest('hex').slice(0, 32)}`;
-}
-
-async function ecReadItem(key: string): Promise<any | null> {
-  try {
-    const res = await fetch(`https://edge-config.vercel.com/${EC_ID}/item/${key}?token=${EC_READ_TOKEN}`);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch { return null; }
-}
-
-async function readOneDevice(key: string): Promise<PushRecord | null> {
-  const rec = (await sbGet(`${STATE_PREFIX}${key}.json`)) || (await ecReadItem(key));
-  return rec?.subscription ? rec : null;
-}
-
-// ── Per-device processing ─────────────────────────────────────────────────────
-
-interface RunState {
-  now: number;
-  debug: boolean;
-  sent: number;
-  errors: number;
-  diag: any[];
-  // Collected Supabase Storage writes (unlimited, unlike Edge Config's 250/mo cap).
-  toWrite: { key: string; value: PushRecord }[];
-  toDelete: string[];
-}
-
-async function processDevice(key: string, record: PushRecord, st: RunState): Promise<void> {
-  if (!record?.subscription || !Array.isArray(record.schedule)) return;
-  const { now } = st;
-
-  const fired = new Set<number>(Array.isArray(record.fired) ? record.fired : []);
-
-  if (st.debug) {
-    const future = record.schedule.filter(e => e.ts > now).sort((a, b) => a.ts - b.ts);
-    const daysLeft = future.length
-      ? Math.round((future[future.length - 1].ts - now) / 86_400_000)
-      : 0;
-    st.diag.push({
-      device: key.slice(0, 12),
-      total: record.schedule.length,
-      future: future.length,
-      daysLeft,
-      next: future[0] ? new Date(future[0].ts).toISOString() : null,
-      nextPrayer: future[0]?.prayer ?? null,
-      hasCoords: record.lat != null && record.lng != null,
-      method: record.method ?? null,
-      // Next few entries so stored times can be checked against the app/masjid.
-      upcoming: future.slice(0, 8).map(e => `${e.prayer}@${new Date(e.ts).toISOString().slice(11, 16)}Z`),
-    });
-  }
-
-  const due = record.schedule.filter(
-    e => e.ts <= now && e.ts > now - GRACE_MS && !fired.has(e.ts),
-  );
-
-  let changed = false;
-  let dead = false;
-  for (const entry of due) {
-    const tsMin = Math.round(entry.ts / 60_000) * 60_000;
-    const claimed = await claimPrayerSend(`${key}_${tsMin}`);
-    if (!claimed) continue;
-    try {
-      const isPreAlert = entry.prayer.endsWith('_pre') || entry.prayer === 'jumuah'
-        || entry.prayer === 'adhkar_morning' || entry.prayer === 'adhkar_evening' || entry.prayer === 'khatmah';
-      // `topic` (URL-safe, ≤32 chars) tells the push service to REPLACE any earlier
-      // still-undelivered push for the same prayer instead of queuing both — so an
-      // offline device that reconnects gets at most one push per prayer.
-      const topic = `pr-${entry.prayer}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
-      await webpush.sendNotification(
-        record.subscription,
-        JSON.stringify({ title: entry.title, body: entry.body, prayer: entry.prayer, lang: record.language || 'en', isPreAlert, ts: entry.ts }),
-        // TTL caps how long the push service queues this if the device is offline.
-        // A prayer reminder that can't be delivered within ~20 min is pointless, so
-        // we let it EXPIRE instead of being dumped on the user hours later when they
-        // reconnect (the main source of stale/duplicate-feeling notifications).
-        { TTL: 1200, urgency: 'high', topic },
-      );
-      st.sent++;
-      fired.add(entry.ts);
-      changed = true;
-    } catch (e: any) {
-      if (e?.statusCode === 410 || e?.statusCode === 404) dead = true;
-      else st.errors++;
-    }
-  }
-
-  if (dead) { st.toDelete.push(key); return; }
-
-  // ── Auto-rebuild: when fewer than REBUILD_TRIGGER_DAYS of future entries
-  // remain, fetch fresh prayer times from Aladhan and replenish the schedule.
-  // Keeps notifications running indefinitely without the app being opened.
-  const futureEntries = record.schedule.filter(e => e.ts > now);
-  const lastFutureTs = futureEntries.length
-    ? futureEntries.reduce((mx, e) => Math.max(mx, e.ts), 0)
-    : 0;
-  const daysRemaining = (lastFutureTs - now) / 86_400_000;
-
-  if (daysRemaining < REBUILD_TRIGGER_DAYS) {
-    const rebuilt = await fetchAndRebuildSchedule(record, now);
-    if (rebuilt && rebuilt.length > 0) {
-      const prunedFired = [...fired].filter(ts => ts > now - FIRED_TTL_MS);
-      st.toWrite.push({ key, value: { ...record, schedule: rebuilt, fired: prunedFired } });
-      return;
-    }
-  }
-
-  if (changed) {
-    const prunedFired = [...fired].filter(ts => ts > now - FIRED_TTL_MS);
-    const prunedSchedule = record.schedule.filter(e => e.ts > now - GRACE_MS);
-    st.toWrite.push({ key, value: { ...record, fired: prunedFired, schedule: prunedSchedule } });
-  }
-}
-
 // ── Handler ───────────────────────────────────────────────────────────────────
 
 export default async function handler(req: any, res: any) {
@@ -491,43 +356,8 @@ export default async function handler(req: any, res: any) {
     res.status(503).json({ error: 'Missing env vars' }); return;
   }
 
-  const trusted = isTrustedCaller(req);
-  // Client heartbeat: POST { endpoint } processes ONLY that device. Knowing the
-  // push endpoint (an unguessable capability URL) is the proof of ownership.
-  const endpoint = req.method === 'POST' && typeof req.body?.endpoint === 'string' ? req.body.endpoint : '';
-
-  if (!trusted && !endpoint) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return;
-  }
-
   webpush.setVapidDetails('mailto:adamelouinissi@gmail.com', vapidPublic, vapidPrivate);
 
-  const now = Date.now();
-  const st: RunState = {
-    now, debug: false, sent: 0, errors: 0, diag: [], toWrite: [], toDelete: [],
-  };
-
-  if (endpoint) {
-    if (endpoint.length > 2048 || !/^https:\/\//.test(endpoint)) {
-      res.status(400).json({ error: 'invalid endpoint' }); return;
-    }
-    const key = deviceKeyFor(endpoint);
-    const record = await readOneDevice(key);
-    // Must match the stored subscription exactly (guards against hash collisions
-    // and against probing keys with made-up endpoints).
-    if (record && record.subscription.endpoint === endpoint) {
-      await processDevice(key, record, st);
-      await Promise.all([
-        ...st.toWrite.map(u => sbPut(`${STATE_PREFIX}${u.key}.json`, u.value)),
-        ...st.toDelete.map(k => sbDelete(`${STATE_PREFIX}${k}.json`)),
-      ]);
-    }
-    res.status(200).json({ ok: true, sent: st.sent });
-    return;
-  }
-
-  // ── Trusted callers only below this line ──
   const [devices, hb] = await Promise.all([readAllDevices(), sbGet(`${STATE_PREFIX}_heartbeat.json`)]);
   const subKeys = Object.keys(devices);
 
@@ -548,25 +378,117 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  st.debug = req.query?.debug === '1';
+  const now = Date.now();
+  let sent = 0, errors = 0;
+  const debug = req.query?.debug === '1';
+  const diag: any[] = [];
 
-  await Promise.all(subKeys.map((key) => processDevice(key, devices[key], st)));
+  // Collected Supabase Storage writes (unlimited, unlike Edge Config's 250/mo cap).
+  const toWrite: { key: string; value: PushRecord }[] = [];
+  const toDelete: string[] = [];
+
+  await Promise.all(subKeys.map(async (key) => {
+    const record = devices[key];
+    if (!record?.subscription || !Array.isArray(record.schedule)) return;
+
+    const fired = new Set<number>(Array.isArray(record.fired) ? record.fired : []);
+
+    if (debug) {
+      const future = record.schedule.filter(e => e.ts > now).sort((a, b) => a.ts - b.ts);
+      const daysLeft = future.length
+        ? Math.round((future[future.length - 1].ts - now) / 86_400_000)
+        : 0;
+      diag.push({
+        device: key.slice(0, 12),
+        total: record.schedule.length,
+        future: future.length,
+        daysLeft,
+        next: future[0] ? new Date(future[0].ts).toISOString() : null,
+        nextPrayer: future[0]?.prayer ?? null,
+        hasCoords: record.lat != null && record.lng != null,
+        method: record.method ?? null,
+        // Next few entries so stored times can be checked against the app/masjid.
+        upcoming: future.slice(0, 8).map(e => `${e.prayer}@${new Date(e.ts).toISOString().slice(11, 16)}Z`),
+      });
+    }
+
+    const due = record.schedule.filter(
+      e => e.ts <= now && e.ts > now - GRACE_MS && !fired.has(e.ts),
+    );
+
+    let changed = false;
+    let dead = false;
+    for (const entry of due) {
+      const tsMin = Math.round(entry.ts / 60_000) * 60_000;
+      const claimed = await claimPrayerSend(`${key}_${tsMin}`);
+      if (!claimed) continue;
+      try {
+        const isPreAlert = entry.prayer.endsWith('_pre') || entry.prayer === 'jumuah'
+          || entry.prayer === 'adhkar_morning' || entry.prayer === 'adhkar_evening' || entry.prayer === 'khatmah';
+        // `topic` (URL-safe, ≤32 chars) tells the push service to REPLACE any earlier
+        // still-undelivered push for the same prayer instead of queuing both — so an
+        // offline device that reconnects gets at most one push per prayer.
+        const topic = `pr-${entry.prayer}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+        await webpush.sendNotification(
+          record.subscription,
+          JSON.stringify({ title: entry.title, body: entry.body, prayer: entry.prayer, lang: record.language || 'en', isPreAlert, ts: entry.ts }),
+          // TTL caps how long the push service queues this if the device is offline.
+          // A prayer reminder that can't be delivered within ~20 min is pointless, so
+          // we let it EXPIRE instead of being dumped on the user hours later when they
+          // reconnect (the main source of stale/duplicate-feeling notifications).
+          { TTL: 1200, urgency: 'high', topic },
+        );
+        sent++;
+        fired.add(entry.ts);
+        changed = true;
+      } catch (e: any) {
+        if (e?.statusCode === 410 || e?.statusCode === 404) dead = true;
+        else errors++;
+      }
+    }
+
+    if (dead) { toDelete.push(key); return; }
+
+    // ── Auto-rebuild: when fewer than REBUILD_TRIGGER_DAYS of future entries
+    // remain, fetch fresh prayer times from Aladhan and replenish the schedule.
+    // Keeps notifications running indefinitely without the app being opened.
+    const futureEntries = record.schedule.filter(e => e.ts > now);
+    const lastFutureTs = futureEntries.length
+      ? futureEntries.reduce((mx, e) => Math.max(mx, e.ts), 0)
+      : 0;
+    const daysRemaining = (lastFutureTs - now) / 86_400_000;
+
+    if (daysRemaining < REBUILD_TRIGGER_DAYS) {
+      const rebuilt = await fetchAndRebuildSchedule(record, now);
+      if (rebuilt && rebuilt.length > 0) {
+        const prunedFired = [...fired].filter(ts => ts > now - FIRED_TTL_MS);
+        toWrite.push({ key, value: { ...record, schedule: rebuilt, fired: prunedFired } });
+        return;
+      }
+    }
+
+    if (changed) {
+      const prunedFired = [...fired].filter(ts => ts > now - FIRED_TTL_MS);
+      const prunedSchedule = record.schedule.filter(e => e.ts > now - GRACE_MS);
+      toWrite.push({ key, value: { ...record, fired: prunedFired, schedule: prunedSchedule } });
+    }
+  }));
 
   // Persist all changes to Supabase Storage (no Edge Config write-quota limits).
   await Promise.all([
-    ...st.toWrite.map(u => sbPut(`${STATE_PREFIX}${u.key}.json`, u.value)),
-    ...st.toDelete.map(k => sbDelete(`${STATE_PREFIX}${k}.json`)),
-    st.debug ? Promise.resolve() : sbPut(`${STATE_PREFIX}_heartbeat.json`, { ts: now, sent: st.sent }),
+    ...toWrite.map(u => sbPut(`${STATE_PREFIX}${u.key}.json`, u.value)),
+    ...toDelete.map(k => sbDelete(`${STATE_PREFIX}${k}.json`)),
+    debug ? Promise.resolve() : sbPut(`${STATE_PREFIX}_heartbeat.json`, { ts: now, sent }),
   ]);
 
   res.status(200).json({
     ok: true,
     devices: subKeys.length,
-    sent: st.sent,
-    errors: st.errors,
-    stale: st.toDelete.length,
+    sent,
+    errors,
+    stale: toDelete.length,
     serverTime: new Date(now).toISOString(),
     lastTriggerAgoSec: hb?.ts ? Math.round((now - hb.ts) / 1000) : null,
-    ...(st.debug ? { diag: st.diag } : {}),
+    ...(debug ? { diag } : {}),
   });
 }

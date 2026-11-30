@@ -1,6 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { useAuth } from './AuthContext';
-import { supabase } from '../lib/supabase';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { logoUrl } from '../utils/logos';
 import { deviceUses24h } from '../utils/prayerTime';
 
@@ -228,33 +226,33 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
   const [cloudSync, setCloudSync] = useState<'idle' | 'syncing' | 'ok' | 'error'>('idle');
 
-  // ── Cloud sync (/api/sync) ────────────────────────────────────────────────
-  // Tied to the Supabase account: the server verifies the session JWT and picks
-  // the storage key itself. Edge Config writes are capped (250/month on Hobby),
-  // so changes are debounced and the settings we just loaded are not echoed back.
-  const { user: supaUser } = useAuth();
-  const supaUserId = supaUser?.id ?? null;
-  const cloudReadyFor = useRef<string | null>(null); // user whose cloud copy was loaded
-  const skipNextPush = useRef(false);
-  const pendingPush = useRef<number | null>(null);
-  const latestSettings = useRef(settings);
-
-  const syncFetch = async (init: RequestInit = {}): Promise<Response | null> => {
-    const jwt = (await supabase?.auth.getSession())?.data.session?.access_token;
-    if (!jwt) return null;
-    return fetch('/api/sync', { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${jwt}` } });
+  // SHA-256 Hashing for anonymous bucket keys
+  const getHash = async (text: string) => {
+    try {
+      const msgUint8 = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch {
+      // Basic fallback hash for legacy browsers
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = (hash << 5) - hash + text.charCodeAt(i);
+        hash |= 0;
+      }
+      return 'fb_' + Math.abs(hash).toString(16);
+    }
   };
 
-  const pushSettingsToServer = async (currentSettings: ReminderSettings) => {
+  const syncSettingsToServer = async (currentSettings: ReminderSettings, email: string) => {
     setCloudSync('syncing');
     try {
-      const res = await syncFetch({
+      const emailHash = await getHash(email);
+      const res = await fetch(`/api/sync?email=${emailHash}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: currentSettings }),
-        keepalive: true,
+        body: JSON.stringify({ settings: currentSettings })
       });
-      if (!res) { setCloudSync('idle'); return; }
       const json = await res.json().catch(() => ({}));
       setCloudSync(res.ok && json.success ? 'ok' : 'error');
     } catch (e) {
@@ -263,64 +261,28 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const cancelPendingPush = () => {
-    if (pendingPush.current != null) { clearTimeout(pendingPush.current); pendingPush.current = null; }
+  const fetchSettingsFromServer = async (email: string): Promise<ReminderSettings | null> => {
+    try {
+      const emailHash = await getHash(email);
+      const res = await fetch(`/api/sync?email=${emailHash}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.settings) return json.settings;
+      }
+    } catch (e) {
+      console.warn("Failed to fetch cloud settings", e);
+    }
+    return null;
   };
 
-  // Load the cloud copy once per signed-in account, before any push is allowed.
-  useEffect(() => {
-    cloudReadyFor.current = null;
-    cancelPendingPush();
-    if (!supaUserId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await syncFetch();
-        const json = res?.ok ? await res.json() : null;
-        if (cancelled) return;
-        const cloud = json?.settings;
-        if (cloud && typeof cloud === 'object') {
-          skipNextPush.current = true; // don't echo what we just loaded
-          setSettings({ ...DEFAULT_SETTINGS, ...cloud, offsets: { ...DEFAULT_SETTINGS.offsets, ...cloud.offsets } });
-        }
-      } catch (e) {
-        console.warn('Failed to fetch cloud settings', e);
-      }
-      if (!cancelled) cloudReadyFor.current = supaUserId;
-    })();
-    return () => { cancelled = true; };
-  }, [supaUserId]);
-
-  // Save settings locally on every change.
+  // Save settings when changed
   useEffect(() => {
     localStorage.setItem('app_reminder_settings', JSON.stringify(settings));
     if (currentUser) {
       localStorage.setItem(`settings_user_${currentUser.email}`, JSON.stringify(settings));
+      syncSettingsToServer(settings, currentUser.email);
     }
   }, [settings, currentUser]);
-
-  // Push to the cloud ~2s after the last change.
-  useEffect(() => {
-    latestSettings.current = settings;
-    if (!supaUserId || cloudReadyFor.current !== supaUserId) return;
-    if (skipNextPush.current) { skipNextPush.current = false; return; }
-    cancelPendingPush();
-    pendingPush.current = window.setTimeout(() => {
-      pendingPush.current = null;
-      pushSettingsToServer(latestSettings.current);
-    }, 2000);
-  }, [settings, supaUserId]);
-
-  // Don't lose a debounced change when the app is backgrounded or closed.
-  useEffect(() => {
-    const flush = () => {
-      if (document.visibilityState !== 'hidden' || pendingPush.current == null) return;
-      cancelPendingPush();
-      pushSettingsToServer(latestSettings.current);
-    };
-    document.addEventListener('visibilitychange', flush);
-    return () => document.removeEventListener('visibilitychange', flush);
-  }, []);
 
   useEffect(() => {
     const logoUrl512 = logoUrl(settings.appLogo);
@@ -397,6 +359,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (e) {
         console.error("Error loading user settings:", e);
       }
+    }
+
+    // Load from cloud sync
+    const cloudSettings = await fetchSettingsFromServer(email);
+    if (cloudSettings) {
+      setSettings(cloudSettings);
+      localStorage.setItem(`settings_user_${email}`, JSON.stringify(cloudSettings));
     }
   };
 

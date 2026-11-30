@@ -112,23 +112,6 @@ export async function removeFriendship(friendshipId: string): Promise<{ error?: 
   return error ? { error: error.message } : {};
 }
 
-// Fire-and-forget push to a friend's devices. The server verifies the session
-// and friendship, and composes the notification text from `kind`.
-function notifyFriend(
-  recipientId: string,
-  payload: { kind: ShareKind | 'challenge'; challengeTitle?: string },
-): void {
-  (async () => {
-    const jwt = (await supabase?.auth.getSession())?.data.session?.access_token;
-    if (!jwt) return;
-    await fetch('/api/push/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
-      body: JSON.stringify({ recipientId, ...payload }),
-    });
-  })().catch(() => {});
-}
-
 export async function shareItem(
   uid: string,
   recipientId: string,
@@ -143,7 +126,14 @@ export async function shareItem(
     payload,
     note,
   });
-  if (!error) notifyFriend(recipientId, { kind });
+  if (!error) {
+    const bodyText = kind === 'nudge' ? '🤲 Alguien te anima a rezar' : `📬 Tienes un nuevo ${kind === 'verse' ? 'versículo' : 'duá'}`;
+    fetch('/api/push/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipientId, title: 'Al Nour', body: bodyText }),
+    }).catch(() => {});
+  }
   return error ? { error: error.message } : {};
 }
 
@@ -228,7 +218,13 @@ export async function createChallenge(
   const { error: mErr } = await db().from('challenge_members').insert(memberRows);
   if (mErr) return { error: mErr.message };
 
-  for (const fid of friendIds) notifyFriend(fid, { kind: 'challenge', challengeTitle: title });
+  for (const fid of friendIds) {
+    fetch('/api/push/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipientId: fid, title: 'Al Nour', body: `🏆 ${title}` }),
+    }).catch(() => {});
+  }
   return { id: data.id };
 }
 
