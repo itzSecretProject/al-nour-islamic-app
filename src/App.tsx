@@ -1,40 +1,42 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { AppLayout } from './components/AppLayout';
-import { HomeScreen } from './screens/HomeScreen';
-import { PrayerProvider, usePrayerData } from './context/PrayerContext';
-import { SettingsProvider } from './context/SettingsContext';
-import { SalahTrackerProvider } from './context/SalahTrackerContext';
-import { MemorizationProvider } from './context/MemorizationContext';
-import { UIProvider } from './context/UIContext';
-import { AuthProvider } from './context/AuthContext';
-import { useSettings } from './hooks/useSettings';
-import { useReminders } from './hooks/useReminders';
-import { usePushNotifications } from './hooks/usePushNotifications';
-import { useBackgroundDownloader } from './hooks/useBackgroundDownloader';
-import { useStatsSync } from './hooks/useStatsSync';
-import { useAdhanBridge } from './hooks/useAdhanBridge';
-import { usePushHeartbeat } from './hooks/usePushHeartbeat';
-import { LoadingScreen } from './components/LoadingScreen';
-import { IOSInstallPrompt } from './components/IOSInstallPrompt';
+import { AppLayout } from './app/AppLayout';
+import { HomeScreen } from './features/home/HomeScreen';
+import { PrayerProvider, usePrayerData } from './features/prayer/PrayerContext';
+import { SettingsProvider } from './features/settings/SettingsContext';
+import { SalahTrackerProvider } from './features/prayer/SalahTrackerContext';
+import { MemorizationProvider } from './features/dhikr/MemorizationContext';
+import { UIProvider } from './shared/UIContext';
+import { useSettings } from './features/settings/useSettings';
+import { useReminders } from './features/notifications/useReminders';
+import { usePushNotifications } from './features/notifications/usePushNotifications';
+import { useBackgroundDownloader } from './features/quran/useBackgroundDownloader';
+import { useAdhanBridge } from './features/notifications/useAdhanBridge';
+import { usePushHeartbeat } from './features/notifications/usePushHeartbeat';
+import { LoadingScreen } from './app/LoadingScreen';
+import { IOSInstallPrompt } from './app/IOSInstallPrompt';
 import { motion, AnimatePresence } from 'motion/react';
 
 // Keep the import factories so we can both lazy-load and warm them up after the
 // first paint — that way switching tabs never shows the loading screen again.
-const importQibla = () => import('./screens/QiblaScreen').then(m => ({ default: m.QiblaScreen }));
-const importTasbih = () => import('./screens/TasbihScreen').then(m => ({ default: m.TasbihScreen }));
-const importDuas = () => import('./screens/DuasScreen').then(m => ({ default: m.DuasScreen }));
-const importQuran = () => import('./screens/QuranScreen').then(m => ({ default: m.QuranScreen }));
-const importSettings = () => import('./screens/SettingsScreen').then(m => ({ default: m.SettingsScreen }));
+const importQibla = () => import('./features/qibla/QiblaScreen').then(m => ({ default: m.QiblaScreen }));
+const importTasbih = () => import('./features/dhikr/TasbihScreen').then(m => ({ default: m.TasbihScreen }));
+const importDuas = () => import('./features/dhikr/DuasScreen').then(m => ({ default: m.DuasScreen }));
+const importQuran = () => import('./features/quran/QuranScreen').then(m => ({ default: m.QuranScreen }));
+const importTools = () => import('./features/tools/ToolsScreen').then(m => ({ default: m.ToolsScreen }));
+const importCalendar = () => import('./features/prayer/HijriCalendarScreen').then(m => ({ default: m.HijriCalendarScreen }));
+const importSettings = () => import('./features/settings/SettingsScreen').then(m => ({ default: m.SettingsScreen }));
 
 const QiblaScreen = lazy(importQibla);
 const TasbihScreen = lazy(importTasbih);
 const DuasScreen = lazy(importDuas);
 const QuranScreen = lazy(importQuran);
 const SettingsScreen = lazy(importSettings);
+const ToolsScreen = lazy(importTools);
+const CalendarScreen = lazy(importCalendar);
 
 function preloadScreens() {
   // Fire all dynamic imports so the chunks are cached before the user navigates.
-  importQuran(); importQibla(); importTasbih(); importDuas(); importSettings();
+  importQuran(); importQibla(); importTasbih(); importDuas(); importSettings(); importTools(); importCalendar();
 }
 
 const RTL_LANGS = new Set(['ar', 'ur', 'fa']);
@@ -56,8 +58,6 @@ function MainApp() {
   usePushNotifications();
   // Initialize background Quran audio downloader
   useBackgroundDownloader();
-  // Mirror local streak / memorized stats to the Supabase profile (no-op if not signed in)
-  useStatsSync();
   // Play the chosen adhan when a background push arrives and the app is alive
   useAdhanBridge();
   // Catch up on any missed prayer notifications whenever the user opens the app
@@ -76,14 +76,18 @@ function MainApp() {
         return <HomeScreen onOpenSettings={() => setActiveTab('settings')} />;
       case 'quran':
         return <QuranScreen />;
+      case 'tools':
+        return <ToolsScreen onNavigate={setActiveTab} />;
+      case 'calendar':
+        return <CalendarScreen />;
       case 'qibla':
-        return <QiblaScreen onBack={() => setActiveTab('home')} />;
+        return <QiblaScreen onBack={() => setActiveTab('tools')} />;
       case 'tasbih':
-        return <TasbihScreen />;
+        return <TasbihScreen onBack={() => setActiveTab('tools')} />;
       case 'duas':
-        return <DuasScreen />;
+        return <DuasScreen onBack={() => setActiveTab('tools')} />;
       case 'settings':
-        return <SettingsScreen onBack={() => setActiveTab('home')} />;
+        return <SettingsScreen />;
       default:
         return <HomeScreen onOpenSettings={() => setActiveTab('settings')} />;
     }
@@ -107,7 +111,7 @@ function MainApp() {
           >
             <Suspense fallback={
               <div className="flex items-center justify-center py-32">
-                <div className="w-6 h-6 rounded-full border-[2.5px] border-white/10 border-t-gold animate-spin" />
+                <div className="w-6 h-6 rounded-full border-[2.5px] border-fg/10 border-t-gold animate-spin" />
               </div>
             }>
               {renderScreen()}
@@ -122,7 +126,6 @@ function MainApp() {
 export default function App() {
   return (
     <UIProvider>
-      <AuthProvider>
         <SettingsProvider>
           <PrayerProvider>
             <SalahTrackerProvider>
@@ -132,7 +135,6 @@ export default function App() {
             </SalahTrackerProvider>
           </PrayerProvider>
         </SettingsProvider>
-      </AuthProvider>
     </UIProvider>
   );
 }

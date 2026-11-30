@@ -6,16 +6,19 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-arabic: "Amiri", serif;
 
-  /* Al Nour palette — deep green, muted gold, sage text. */
-  --color-canvas: #06140f;
-  --color-ink: #0a241d;
-  --color-line: #1e4a3d;
-  --color-fg: #eef2ef;
-  --color-sage: #b4c7bd;
-  --color-gold: #dcbc72;
-  --color-accent: #2c7a5f;
-  --color-accent-bright: #3f9d7c;
-  --color-accent-deep: #22614b;
+  /* Al Nour palette — light canvas, plum/magenta primary. Token names are
+     roles: fg = text, sage = secondary text, gold = primary (accent text,
+     icons, active states), accent = primary fills, ink = text on fills. */
+  --color-canvas: #f5f1f6;
+  --color-surface: #ffffff;
+  --color-ink: #ffffff;
+  --color-line: #ebe3ee;
+  --color-fg: #23152a;
+  --color-sage: #7c6f84;
+  --color-gold: #8d2a8b;
+  --color-accent: #7f2584;
+  --color-accent-bright: #a8399f;
+  --color-accent-deep: #561560;
 
   --color-emerald-50: #ecfdf5;
   --color-emerald-100: #d1fae5;
@@ -27,7 +30,7 @@
 }
 
 html, body {
-  background-color: #06140f;
+  background-color: #f5f1f6;
   /* Native app feel: no rubber-band scroll on the page, no double-tap zoom delay */
   overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;

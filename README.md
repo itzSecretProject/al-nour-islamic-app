@@ -22,9 +22,11 @@ Progressive Web App for daily Islamic practice. Prayer times calculated locally 
 - Adjustable Arabic text size, word-by-word mode, offline surah downloads
 
 **More**
-- Qibla compass and map with bearing and distance to the Kaaba
+- Qibla compass (great-circle bearing, corrected for magnetic declination) and map, with distance to the Kaaba
 - Tasbih counter, 61 duas and morning/evening adhkar, translated into Spanish, French, German, Turkish and Portuguese
-- Prayer tracker with streaks, Khatmah plan, 99 Names, Hijri calendar, Hajj & Umrah guide
+- Tools: Qibla, Tasbih, Duas, Adhkar, 99 Names, Memorize, Khatmah plan, Hajj & Umrah, Learn to pray
+- Prayer tracker with streaks, Hijri calendar (Umm al-Qura)
+- No account needed: everything is stored on the device
 
 **PWA**
 - Installable on iOS and Android
@@ -40,10 +42,29 @@ Progressive Web App for daily Islamic practice. Prayer times calculated locally 
 | Styling | Tailwind CSS |
 | Animations | Framer Motion |
 | Push notifications | Web Push API + Vercel Edge Functions |
-| Storage | localStorage + KV (Vercel KV) |
+| Storage | localStorage on the device; push subscriptions in Supabase Storage (server only) |
 | Deploy | Vercel |
 
 ---
+
+## Project structure
+
+```
+src/
+  app/            app shell: layout, tab bar, loading screen
+  features/
+    home/         home screen
+    prayer/       prayer times, Hijri calendar, timetable, tracker
+    notifications/ push + in-app reminders
+    quran/        reader, word-by-word, khatmah
+    qibla/        compass + map
+    dhikr/        tasbih, duas, adhkar, memorize
+    learn/        learn to pray, Hajj & Umrah, 99 Names
+    tools/        tools hub
+    settings/     settings screen + store
+  shared/         cross-feature helpers (i18n, audio, storage, UI)
+api/push/         Vercel functions for background notifications
+```
 
 ## Getting started
 

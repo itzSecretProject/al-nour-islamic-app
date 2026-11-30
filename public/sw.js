@@ -91,8 +91,8 @@ self.addEventListener('fetch', (event) => {
             description: "Prayer times, Quran, Qibla, Tasbih & Duas",
             start_url: "/",
             display: "standalone",
-            background_color: "#022C22",
-            theme_color: "#022C22",
+            background_color: "#f5f1f6",
+            theme_color: "#f5f1f6",
             orientation: "portrait",
             icons: [
               { src: logoUrl192, sizes: "192x192", type: logoType, purpose: "any maskable" },
@@ -299,7 +299,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ---- IndexedDB bridge (must mirror src/utils/idb.ts) ----
+// ---- IndexedDB bridge (must mirror src/shared/idb.ts) ----
 const IDB_NAME = 'al-nour-db';
 const IDB_VERSION = 1;
 const IDB_STORE_PENDING = 'pendingPrayerLogs';
