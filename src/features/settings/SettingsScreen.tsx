@@ -13,8 +13,9 @@ import {
   ChevronsUpDown, Check, Calculator, SlidersHorizontal, Landmark, CalendarDays,
   UtensilsCrossed, Volume2, Sun, Sunrise, SunDim, Sunset, Moon, ListChecks, ListOrdered,
   Eye, CalendarClock, Headphones, Vibrate, Activity, User, Minus, Plus, ExternalLink, Zap,
-  Music, type LucideIcon,
+  Music, Download, Upload, type LucideIcon,
 } from 'lucide-react';
+import { exportBackup, importBackup } from './backup';
 import { LearnPrayerScreen } from '../learn/LearnPrayerScreen';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -266,6 +267,40 @@ const WALLPAPER_SWATCH: Record<string, { img?: string; bg?: string }> = {
 // Inset divider: every row after the first in a group draws a hairline above
 // its text column (not under the icon), like iOS grouped lists.
 const DIVIDER = 'border-line [.srow~.srow_&]:border-t';
+
+const BK: Record<string, { title: string; save: string; saveDesc: string; restore: string; restoreDesc: string; footer: string; invalid: string }> = {
+  es: { title: 'Tus datos', save: 'Guardar copia de seguridad', saveDesc: 'Rezos, marcadores, tasbih, ajustes…', restore: 'Restaurar una copia', restoreDesc: 'Desde un archivo .json de Al Nour', footer: 'No hay cuentas: todo vive en este dispositivo. Guarda una copia antes de cambiar de móvil o borrar el navegador.', invalid: 'Ese archivo no es una copia de Al Nour.' },
+  en: { title: 'Your data', save: 'Save a backup', saveDesc: 'Prayers, bookmarks, tasbih, settings…', restore: 'Restore a backup', restoreDesc: 'From an Al Nour .json file', footer: 'There are no accounts: everything lives on this device. Save a backup before changing phones or clearing the browser.', invalid: 'That file is not an Al Nour backup.' },
+  ar: { title: 'بياناتك', save: 'حفظ نسخة احتياطية', saveDesc: 'الصلوات والعلامات والتسبيح والإعدادات…', restore: 'استعادة نسخة', restoreDesc: 'من ملف ‎.json‎ من النور', footer: 'لا توجد حسابات: كل شيء محفوظ على هذا الجهاز. احفظ نسخة قبل تغيير الهاتف أو مسح المتصفح.', invalid: 'هذا الملف ليس نسخة من النور.' },
+  fr: { title: 'Vos données', save: 'Enregistrer une sauvegarde', saveDesc: 'Prières, favoris, tasbih, réglages…', restore: 'Restaurer une sauvegarde', restoreDesc: 'Depuis un fichier .json d’Al Nour', footer: 'Pas de compte : tout reste sur cet appareil. Sauvegardez avant de changer de téléphone ou de vider le navigateur.', invalid: 'Ce fichier n’est pas une sauvegarde Al Nour.' },
+  de: { title: 'Deine Daten', save: 'Sicherung speichern', saveDesc: 'Gebete, Lesezeichen, Tasbih, Einstellungen…', restore: 'Sicherung wiederherstellen', restoreDesc: 'Aus einer Al-Nour-.json-Datei', footer: 'Es gibt keine Konten: Alles liegt auf diesem Gerät. Sichere deine Daten, bevor du das Handy wechselst oder den Browser leerst.', invalid: 'Diese Datei ist keine Al-Nour-Sicherung.' },
+  tr: { title: 'Verilerin', save: 'Yedek kaydet', saveDesc: 'Namazlar, yer imleri, tesbih, ayarlar…', restore: 'Yedeği geri yükle', restoreDesc: 'Al Nour .json dosyasından', footer: 'Hesap yok: her şey bu cihazda. Telefon değiştirmeden veya tarayıcıyı temizlemeden önce yedek al.', invalid: 'Bu dosya bir Al Nour yedeği değil.' },
+  pt: { title: 'Seus dados', save: 'Salvar uma cópia', saveDesc: 'Orações, marcadores, tasbih, ajustes…', restore: 'Restaurar uma cópia', restoreDesc: 'De um arquivo .json do Al Nour', footer: 'Não há contas: tudo fica neste aparelho. Salve uma cópia antes de trocar de celular ou limpar o navegador.', invalid: 'Esse arquivo não é uma cópia do Al Nour.' },
+};
+
+function BackupSection({ lang }: { lang: string }) {
+  const b = BK[lang] || BK.en;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState(false);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      await importBackup(file);
+      window.location.reload();
+    } catch {
+      setError(true);
+    }
+  };
+  return (
+    <Section title={b.title} footer={error ? <span className="text-red-600">{b.invalid}</span> : b.footer}>
+      <Row icon={Download} label={b.save} sub={b.saveDesc} onClick={() => exportBackup()} />
+      <Row icon={Upload} label={b.restore} sub={b.restoreDesc} onClick={() => fileRef.current?.click()} />
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />
+    </Section>
+  );
+}
 
 function Section({ title, footer, children }: { title?: string; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -1118,6 +1153,8 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
             />
           )}
         </Section>
+
+        <BackupSection lang={lang} />
 
         {/* Reset */}
         <Section>

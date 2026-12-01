@@ -2,16 +2,15 @@ import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { usePrayerData } from '../prayer/PrayerContext';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
-import { CalendarDays, MapPin, Navigation, Loader2, X, Calendar, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, Moon, MoonStar, type LucideIcon } from 'lucide-react';
+import { CalendarDays, MapPin, Navigation, Loader2, X, Calendar, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, Moon, MoonStar, BookOpenText, type LucideIcon } from 'lucide-react';
 import { cleanTime, formatPrayerTime, hijriMonthName, toMinutes } from '../prayer/prayerTime';
 import type { PrayerData, PrayerTimes } from '../../shared/types';
 import { motion, AnimatePresence } from 'motion/react';
 import { getIslamicDayInfo, getSeasonalWallpaper } from '../prayer/islamicDays';
-import { dailyDuas } from '../dhikr/duas';
+import type { Dua } from '../../shared/types';
 import { MosqueSilhouette } from '../../shared/MosqueSilhouette';
 import { useNearbyMosques, directionsUrl } from '../prayer/nearbyMosques';
-import { localizeDua } from '../dhikr/localize';
-import { useSalahTracker, OBLIGATORY_PRAYERS } from '../prayer/SalahTrackerContext';
+import { useSalahTracker, OBLIGATORY_PRAYERS, localDateKey } from '../prayer/SalahTrackerContext';
 
 // Overlays stay out of the initial bundle; they are fetched in idle time after
 // the first paint so they open instantly and are cached for offline use.
@@ -32,6 +31,11 @@ const PRAYER_NAMES: Record<string, Record<string, string>> = {
   tr: { Imsak: 'İmsak', Fajr: 'Fajr', Sunrise: 'Güneş', Dhuhr: 'Öğle', Asr: 'İkindi', Sunset: 'Akşam (Gün Batımı)', Maghrib: 'Akşam', Isha: 'Yatsı' },
   pt: { Imsak: 'Imsak', Fajr: 'Fajr', Sunrise: 'Amanhecer', Dhuhr: 'Dhuhr', Asr: 'Asr', Sunset: 'Pôr do Sol', Maghrib: 'Maghrib', Isha: 'Isha' },
 };
+
+// On Friday the Dhuhr slot is the Jumu'ah prayer (two rak'at with the khutbah).
+const JUMUAH: Record<string, string> = { ar: 'الجمعة', tr: 'Cuma' };
+const prayerLabel = (name: string, lang: string, day: Date) =>
+  name === 'Dhuhr' && day.getDay() === 5 ? JUMUAH[lang] || 'Jumu‘ah' : PRAYER_NAMES[lang]?.[name] || name;
 
 const RAKAT_MAP: Record<string, number> = {
   Fajr: 2,
@@ -110,7 +114,13 @@ const FASTING_ALERT_TRANSLATIONS: Record<string, Record<string, string>> = {
     tomorrowFast: 'Recomenda-se jejuar amanhã',
   }
 };
-export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } = {}) {
+const KAHF: Record<string, [string, string, string, string]> = {
+  es: ['Viernes · Sura Al-Kahf', 'Quien la lee el viernes tendrá una luz que le ilumina hasta el viernes siguiente.', 'Leer', 'Ya la leí'],
+  en: ['Friday · Surat Al-Kahf', 'Whoever reads it on Friday is given a light that lasts until the next Friday.', 'Read', 'Done'],
+  ar: ['الجمعة · سورة الكهف', 'من قرأها يوم الجمعة أضاء له من النور ما بين الجمعتين.', 'اقرأ', 'قرأتها'],
+};
+
+export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: () => void; onOpenSurah?: (surah: number) => void } = {}) {
   const { prayerData, loading, error, resolvedCityName, loadDay } = usePrayerData();
   const { settings, updateSetting } = useSettings();
   const [now, setNow] = useState(new Date());
@@ -308,7 +318,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   // "always-visible" widget without needing native OS widgets.
   useEffect(() => {
     if (!nextPrayer) return;
-    const name = PRAYER_NAMES[lang]?.[nextPrayer.name] || nextPrayer.name;
+    const name = prayerLabel(nextPrayer.name, lang, new Date());
     document.title = `${formatCountdown(Math.max(0, countdownSeconds))} · ${name} — Al Nour`;
     return () => { document.title = 'Al Nour'; };
   }, [nextPrayer?.name, countdownSeconds, lang]);
@@ -331,12 +341,36 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
     return { mode: 'suhoor' as const, seconds: secsTo(fajrM) };
   })();
 
+  // Surat al-Kahf on Friday — the Islamic Friday runs from Thursday's Maghrib to Friday's.
+  const kahf = (() => {
+    if (!prayerData) return null;
+    const dow = now.getDay();
+    const maghrib = toMinutes(prayerData.timings.Maghrib);
+    if (!((dow === 4 && nowMinutes >= maghrib) || (dow === 5 && nowMinutes < maghrib))) return null;
+    const friday = new Date(now);
+    if (dow === 4) friday.setDate(friday.getDate() + 1);
+    return `kahf_read_${localDateKey(friday)}`;
+  })();
+  const [kahfDone, setKahfDone] = useState<string | null>(null);
+  const kahfRead = !!kahf && (kahfDone === kahf || localStorage.getItem(kahf) === '1');
+  const markKahfRead = () => {
+    if (!kahf) return;
+    try { localStorage.setItem(kahf, '1'); } catch {}
+    setKahfDone(kahf);
+  };
+
   // Dua of the Day — rotates by calendar day, recomputes once per day
   const todayDateStr = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-  const dailyDua = useMemo(() => {
-    const dayOfYear = Math.floor((Date.now() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
-    return localizeDua(dailyDuas[dayOfYear % dailyDuas.length], lang);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // The duas and their translations are ~100 KB, so they load after first paint.
+  const [dailyDua, setDailyDua] = useState<Dua | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([import('../dhikr/duas'), import('../dhikr/localize')]).then(([{ dailyDuas }, { localizeDua }]) => {
+      if (!alive) return;
+      const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+      setDailyDua(localizeDua(dailyDuas[dayOfYear % dailyDuas.length], lang));
+    });
+    return () => { alive = false; };
   }, [todayDateStr, lang]);
 
   // Islamic dates countdown based on current hijri
@@ -368,7 +402,7 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
   const hijriFull = prayerData ? `${hijriDay} ${hijriMonthName(hijriMonthNum, lang)} ${hijriYear} ${lang === 'ar' ? 'هـ' : 'AH'}` : '';
   const gregorianFull = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const clock = fmt(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
-  const nextName = PRAYER_NAMES[lang]?.[nextPrayer?.name ?? ''] || nextPrayer?.name || '';
+  const nextName = nextPrayer ? prayerLabel(nextPrayer.name, lang, now) : '';
   const leftText = lang === 'es' ? `Faltan ${countdownText} para ${nextName}`
     : lang === 'ar' ? `${countdownText} حتى ${nextName}`
     : lang === 'fr' ? `${countdownText} avant ${nextName}`
@@ -577,6 +611,31 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
 
 
 
+              {kahf && !kahfRead && (
+                <motion.section
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-3xl bg-surface p-5 shadow-[0_8px_24px_-12px_rgba(35,21,42,0.15)]"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="w-11 h-11 shrink-0 rounded-2xl bg-gold/10 text-gold flex items-center justify-center"><BookOpenText size={20} /></span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-semibold text-fg">{KAHF[lang]?.[0] || KAHF.en[0]}</p>
+                      <p className="text-[13px] text-sage leading-snug mt-0.5">{KAHF[lang]?.[1] || KAHF.en[1]}</p>
+                      <p className="text-[11px] text-sage/70 mt-1">Al-Hakim · Al-Bayhaqi</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <button onClick={() => onOpenSurah?.(18)} className="flex-1 py-2.5 rounded-xl bg-accent text-white text-[14px] font-semibold active:scale-[0.98] transition-transform">
+                      {KAHF[lang]?.[2] || KAHF.en[2]}
+                    </button>
+                    <button onClick={markKahfRead} className="flex-1 py-2.5 rounded-xl bg-gold/10 text-gold text-[14px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+                      <Check size={15} /> {KAHF[lang]?.[3] || KAHF.en[3]}
+                    </button>
+                  </div>
+                </motion.section>
+              )}
+
               {/* Prayer times */}
               <section className="rounded-3xl bg-surface p-5 shadow-[0_8px_24px_-12px_rgba(35,21,42,0.15)]">
                 <div className="flex items-center gap-2 mb-3">
@@ -609,13 +668,17 @@ export function HomeScreen({ onOpenSettings }: { onOpenSettings?: () => void } =
                       const f = fmt(prayer.time);
                       const tone = isNext ? 'text-gold font-semibold' : passed ? 'text-sage/60' : 'text-fg';
                       const Icon = PRAYER_ICONS[prayer.name] || Sun;
+                      const day = new Date(now);
+                      day.setDate(day.getDate() + dayOffset);
+                      const isJumuah = prayer.name === 'Dhuhr' && day.getDay() === 5;
+                      const rakats = isJumuah ? 2 : RAKAT_MAP[prayer.name];
                       return (
                         <li key={prayer.name} className={`flex items-center gap-3 min-h-[50px] ${tone}`}>
                           <Icon size={20} strokeWidth={1.75} className="shrink-0" />
                           <span className="flex-1 text-[16px]">
-                            {PRAYER_NAMES[lang]?.[prayer.name] || prayer.name}
-                            {settings.showRakats && RAKAT_MAP[prayer.name] && (
-                              <span className="text-[12px] text-sage font-normal"> · {RAKAT_MAP[prayer.name]} {lang === 'ar' ? 'ركعات' : 'rak.'}</span>
+                            {prayerLabel(prayer.name, lang, day)}
+                            {settings.showRakats && rakats && (
+                              <span className="text-[12px] text-sage font-normal"> · {rakats} {lang === 'ar' ? 'ركعات' : 'rak.'}</span>
                             )}
                           </span>
                           <span className="text-[16px] tabular-nums">

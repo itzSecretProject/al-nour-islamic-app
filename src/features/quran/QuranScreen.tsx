@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
-import { fetchAllSurahs, fetchSurahEditions, withAllah, SurahMeta, SurahData, Ayah } from './quranApi';
-import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus } from 'lucide-react';
+import { fetchAllSurahs, fetchSurahEditions, searchQuranText, withAllah, SurahMeta, SurahData, TextMatch } from './quranApi';
+import { ChevronLeft, ChevronRight, Play, Pause, Loader2, Download, CheckCircle2, Repeat, Repeat1, Share2, Languages, Search, Bookmark, BookmarkCheck, BookOpenText, X, Minus, Plus, ScrollText } from 'lucide-react';
 
 const WordByWordScreen = lazy(() => import('./WordByWordScreen').then(m => ({ default: m.WordByWordScreen })));
+const TafsirSheet = lazy(() => import('./TafsirSheet').then(m => ({ default: m.TafsirSheet })));
 import { motion, AnimatePresence } from 'motion/react';
 import { useSettings } from '../settings/useSettings';
 import { translations, LANGUAGE_TRANSLATION_EDITIONS } from '../../shared/translations';
@@ -43,17 +44,17 @@ const JUZ_STARTS: [number, number][] = [
   [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
 ];
 
-const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string; surahs: string; juz: string; sajda: string; translit: string; translation: string }> = {
-  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to', surahs: 'Surahs', juz: 'Juz', sajda: 'Sajda', translit: 'Transliteration', translation: 'Translation' },
-  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a', surahs: 'Suras', juz: 'Juz', sajda: 'Postración', translit: 'Pronunciación', translation: 'Traducción' },
-  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى', surahs: 'السور', juz: 'الأجزاء', sajda: 'سجدة', translit: 'النطق', translation: 'الترجمة' },
-  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à', surahs: 'Sourates', juz: 'Juz', sajda: 'Prosternation', translit: 'Translittération', translation: 'Traduction' },
-  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu', surahs: 'Suren', juz: 'Juz', sajda: 'Niederwerfung', translit: 'Umschrift', translation: 'Übersetzung' },
-  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git', surahs: 'Sureler', juz: 'Cüz', sajda: 'Secde', translit: 'Okunuş', translation: 'Meal' },
-  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para', surahs: 'Suratas', juz: 'Juz', sajda: 'Prostração', translit: 'Pronúncia', translation: 'Tradução' },
+const QT: Record<string, { search: string; cont: string; ayah: string; bookmarks: string; meccan: string; medinan: string; none: string; jump: string; surahs: string; juz: string; sajda: string; translit: string; translation: string; inText: string; showing: string; tafsir: string }> = {
+  en: { search: 'Search surah, number or 2:255', cont: 'Continue reading', ayah: 'Ayah', bookmarks: 'Bookmarks', meccan: 'Meccan', medinan: 'Medinan', none: 'No surah found', jump: 'Go to', surahs: 'Surahs', juz: 'Juz', sajda: 'Sajda', translit: 'Transliteration', translation: 'Translation', inText: 'In the text of the Quran', showing: 'Showing {n} of {total}', tafsir: 'Tafsir' },
+  es: { search: 'Busca sura, número o 2:255', cont: 'Seguir leyendo', ayah: 'Aleya', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'No se encontró ninguna sura', jump: 'Ir a', surahs: 'Suras', juz: 'Juz', sajda: 'Postración', translit: 'Pronunciación', translation: 'Traducción', inText: 'En el texto del Corán', showing: 'Mostrando {n} de {total}', tafsir: 'Tafsir' },
+  ar: { search: 'ابحث عن سورة أو رقم أو 2:255', cont: 'متابعة القراءة', ayah: 'آية', bookmarks: 'العلامات', meccan: 'مكية', medinan: 'مدنية', none: 'لا توجد سورة', jump: 'اذهب إلى', surahs: 'السور', juz: 'الأجزاء', sajda: 'سجدة', translit: 'النطق', translation: 'الترجمة', inText: 'في نص القرآن', showing: 'عرض {n} من {total}', tafsir: 'التفسير' },
+  fr: { search: 'Sourate, numéro ou 2:255', cont: 'Reprendre la lecture', ayah: 'Verset', bookmarks: 'Favoris', meccan: 'Mecquoise', medinan: 'Médinoise', none: 'Aucune sourate', jump: 'Aller à', surahs: 'Sourates', juz: 'Juz', sajda: 'Prosternation', translit: 'Translittération', translation: 'Traduction', inText: 'Dans le texte du Coran', showing: '{n} sur {total}', tafsir: 'Tafsir' },
+  de: { search: 'Sure, Nummer oder 2:255', cont: 'Weiterlesen', ayah: 'Vers', bookmarks: 'Lesezeichen', meccan: 'Mekkanisch', medinan: 'Medinensisch', none: 'Keine Sure gefunden', jump: 'Gehe zu', surahs: 'Suren', juz: 'Juz', sajda: 'Niederwerfung', translit: 'Umschrift', translation: 'Übersetzung', inText: 'Im Korantext', showing: '{n} von {total}', tafsir: 'Tafsir' },
+  tr: { search: 'Sure, numara veya 2:255', cont: 'Okumaya devam et', ayah: 'Ayet', bookmarks: 'Yer imleri', meccan: 'Mekki', medinan: 'Medeni', none: 'Sure bulunamadı', jump: 'Git', surahs: 'Sureler', juz: 'Cüz', sajda: 'Secde', translit: 'Okunuş', translation: 'Meal', inText: 'Kur’an metninde', showing: '{total} sonuçtan {n}', tafsir: 'Tefsir' },
+  pt: { search: 'Surata, número ou 2:255', cont: 'Continuar lendo', ayah: 'Versículo', bookmarks: 'Marcadores', meccan: 'Mecana', medinan: 'Medinense', none: 'Nenhuma surata', jump: 'Ir para', surahs: 'Suratas', juz: 'Juz', sajda: 'Prostração', translit: 'Pronúncia', translation: 'Tradução', inText: 'No texto do Alcorão', showing: 'Mostrando {n} de {total}', tafsir: 'Tafsir' },
 };
 
-export function QuranScreen() {
+export function QuranScreen({ openRequest }: { openRequest?: { surah: number; at: number } | null } = {}) {
   const { settings, updateSetting } = useSettings();
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
@@ -65,6 +66,8 @@ export function QuranScreen() {
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
   const q = QT[lang] || QT.en;
   const [query, setQuery] = useState('');
+  const [textSearch, setTextSearch] = useState<{ q: string; loading: boolean; count: number; matches: TextMatch[] }>({ q: '', loading: false, count: 0, matches: [] });
+  const [tafsirFor, setTafsirFor] = useState<{ surah: number; ayah: number; name: string } | null>(null);
   const [listMode, setListMode] = useState<'surah' | 'juz'>('surah');
   const [lastRead, setLastRead] = useState<AyahRef | null>(() => readJSON<AyahRef | null>(LAST_READ_KEY, null));
   const [bookmarks, setBookmarks] = useState<AyahRef[]>(() => readJSON<AyahRef[]>(BOOKMARKS_KEY, []));
@@ -258,42 +261,11 @@ export function QuranScreen() {
     
     const transEdition = LANGUAGE_TRANSLATION_EDITIONS[settings.language] || 'en.sahih';
     const reciterEdition = settings.reciter || 'ar.alafasy';
-    const isCustomReciter = reciterEdition === 'ar.yasseraddussari' || reciterEdition === 'ar.saadghamidi';
-    const apiReciter = isCustomReciter ? 'ar.alafasy' : reciterEdition;
-    
     clearBlobUrls();
-    fetchSurahEditions(selectedSurahNum, transEdition, apiReciter)
+    fetchSurahEditions(selectedSurahNum, transEdition, reciterEdition)
       .then(data => {
         if (active) {
-          if (isCustomReciter) {
-            const folder = reciterEdition === 'ar.yasseraddussari' ? 'Yasser_Ad-Dussary_128kbps' : 'Ghamadi_40kbps';
-            const mappedData = data.map(edData => {
-              if (edData.edition.format === 'audio') {
-                const mappedAyahs = edData.ayahs.map(ayah => {
-                  const surahStr = String(edData.number).padStart(3, '0');
-                  const ayahStr = String(ayah.numberInSurah).padStart(3, '0');
-                  return {
-                    ...ayah,
-                    audio: `https://everyayah.com/data/${folder}/${surahStr}${ayahStr}.mp3`
-                  };
-                });
-                return {
-                  ...edData,
-                  ayahs: mappedAyahs,
-                  edition: {
-                    ...edData.edition,
-                    identifier: reciterEdition,
-                    name: reciterEdition === 'ar.yasseraddussari' ? 'Yasser Al-Dossari' : 'Saad Al-Ghamdi',
-                    englishName: reciterEdition === 'ar.yasseraddussari' ? 'Yasser Al-Dossari' : 'Saad Al-Ghamdi'
-                  }
-                };
-              }
-              return edData;
-            });
-            setSurahData(mappedData);
-          } else {
-            setSurahData(data);
-          }
+          setSurahData(data);
           setLoadingSurah(false);
         }
       })
@@ -349,6 +321,11 @@ export function QuranScreen() {
     setSelectedSurah(num);
   };
 
+  // Another screen (e.g. the Friday Al-Kahf card) asked to open a surah.
+  useEffect(() => {
+    if (openRequest) openSurah(openRequest.surah);
+  }, [openRequest?.at]);
+
   const isBookmarked = (surah: number, ayah: number) => bookmarks.some(b => b.surah === surah && b.ayah === ayah);
   const toggleBookmark = (surah: number, ayah: number, name: string) => {
     setBookmarks(prev => {
@@ -375,6 +352,21 @@ export function QuranScreen() {
       norm(x.name).includes(n),
     );
   })();
+
+  // Full-text search in the reader's translation (or the Arabic), debounced.
+  const textQuery = query.trim();
+  const wantsTextSearch = textQuery.length >= 3 && !/^\d+$/.test(textQuery) && !refMatch;
+  useEffect(() => {
+    if (!wantsTextSearch) return;
+    let alive = true;
+    setTextSearch(s => ({ ...s, q: textQuery, loading: true }));
+    const timer = setTimeout(() => {
+      searchQuranText(textQuery, lang)
+        .then(r => alive && setTextSearch({ q: textQuery, loading: false, ...r }))
+        .catch(() => alive && setTextSearch({ q: textQuery, loading: false, count: 0, matches: [] }));
+    }, 450);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [textQuery, wantsTextSearch, lang]);
 
   const closeSurah = () => {
     stopPlayback();
@@ -427,8 +419,15 @@ export function QuranScreen() {
     const cached = prefetchRef.current.get(url);
     if (cached) return cached;
     // Fetch via the service worker and play from a Blob URL to dodge Safari range bugs.
-    const response = await fetch(url);
-    const blob = await response.blob();
+    // If the fetch fails (no CORS, flaky network), let the audio element stream it.
+    let blob: Blob;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(String(response.status));
+      blob = await response.blob();
+    } catch {
+      return url;
+    }
     const blobUrl = URL.createObjectURL(blob);
     blobUrlsRef.current.push(blobUrl);
     prefetchRef.current.set(url, blobUrl);
@@ -745,6 +744,14 @@ export function QuranScreen() {
                          {isBookmarked(arabic.number, ayah.numberInSurah) ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
                        </button>
                        <button
+                         onClick={() => setTafsirFor({ surah: arabic.number, ayah: ayah.numberInSurah, name: arabic.englishName })}
+                         className="p-2.5 rounded-full bg-ink text-sage hover:text-gold transition-all active:scale-90"
+                         title={q.tafsir}
+                         aria-label={`${q.tafsir} ${arabic.number}:${ayah.numberInSurah}`}
+                       >
+                         <ScrollText size={15} />
+                       </button>
+                       <button
                          onClick={() => shareAyahCard({
                            arabic: ayah.text,
                            transliteration: translitAyah?.text,
@@ -812,6 +819,21 @@ export function QuranScreen() {
             />
           </Suspense>
         )}
+
+        <Suspense fallback={null}>
+          <AnimatePresence>
+            {tafsirFor && (
+              <TafsirSheet
+                key="tafsir"
+                surah={tafsirFor.surah}
+                ayah={tafsirFor.ayah}
+                surahName={tafsirFor.name}
+                lang={lang}
+                onClose={() => setTafsirFor(null)}
+              />
+            )}
+          </AnimatePresence>
+        </Suspense>
       </motion.div>
     );
   }
@@ -967,7 +989,7 @@ export function QuranScreen() {
         <div className="flex-1 flex flex-col items-center justify-center py-40">
           <Loader2 className="animate-spin text-gold mb-4" size={32} />
         </div>
-      ) : (
+      ) : filteredSurahs.length === 0 && wantsTextSearch ? null : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pb-8">
           {filteredSurahs.length === 0 && (
             <p className="col-span-full text-center text-sm text-sage/60 py-10">{q.none}</p>
@@ -1003,7 +1025,60 @@ export function QuranScreen() {
           ))}
         </div>
       )}
+
+      {wantsTextSearch && (
+        <section className="pb-8" aria-live="polite">
+          <div className="flex items-center justify-between mb-2 px-1">
+            <p className="text-[11px] font-bold text-fg/60">{q.inText}</p>
+            {textSearch.loading ? (
+              <Loader2 size={14} className="animate-spin text-gold" />
+            ) : textSearch.count > textSearch.matches.length ? (
+              <p className="text-[11px] text-sage tabular-nums">
+                {q.showing.replace('{n}', String(textSearch.matches.length)).replace('{total}', String(textSearch.count))}
+              </p>
+            ) : null}
+          </div>
+          {!textSearch.loading && textSearch.q === textQuery && textSearch.matches.length === 0 && filteredSurahs.length === 0 && (
+            <p className="text-center text-sm text-sage/60 py-10">{q.none}</p>
+          )}
+          <div className={`space-y-2 transition-opacity ${textSearch.loading ? 'opacity-50' : ''}`}>
+            {textSearch.matches.map(m => (
+              <button
+                key={`${m.surah}:${m.ayah}`}
+                onClick={() => openSurah(m.surah, m.ayah)}
+                className="w-full text-left bg-fg/[0.04] hover:bg-fg/[0.07] rounded-2xl p-4 transition-colors"
+              >
+                <span className="block text-[12px] font-semibold text-gold mb-1">
+                  {surahs.find(x => x.number === m.surah)?.englishName || m.surah} · {m.surah}:{m.ayah}
+                </span>
+                <span
+                  className={`block text-fg/85 leading-relaxed line-clamp-3 ${lang === 'ar' ? 'font-arabic text-lg text-right' : 'text-[13px]'}`}
+                  dir={lang === 'ar' ? 'rtl' : undefined}
+                >
+                  <Highlight text={m.text} term={textSearch.q} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </motion.div>
+    </>
+  );
+}
+
+function Highlight({ text, term }: { text: string; term: string }) {
+  // Accent-insensitive: compare on a folded copy, slice the original at the same offsets.
+  const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const plain = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const at = plain.toLowerCase().indexOf(fold(term));
+  if (at < 0 || plain.length !== text.normalize('NFC').length) return <>{text}</>;
+  const nfc = text.normalize('NFC');
+  return (
+    <>
+      {nfc.slice(0, at)}
+      <mark className="bg-gold/15 text-gold rounded px-0.5">{nfc.slice(at, at + term.length)}</mark>
+      {nfc.slice(at + term.length)}
     </>
   );
 }

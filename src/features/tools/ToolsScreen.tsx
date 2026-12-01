@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, Play, ScrollText, Sun, Tent } from 'lucide-react';
+import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, HandCoins, Play, ScrollText, Sun, Tent } from 'lucide-react';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
 
@@ -11,6 +11,7 @@ const overlayImports = {
   khatmah: () => import('../quran/KhatmahScreen').then(m => ({ default: m.KhatmahScreen })),
   hajj: () => import('../learn/HajjUmrahScreen').then(m => ({ default: m.HajjUmrahScreen })),
   learn: () => import('../learn/LearnPrayerScreen').then(m => ({ default: m.LearnPrayerScreen })),
+  zakat: () => import('./ZakatScreen').then(m => ({ default: m.ZakatScreen })),
 };
 const overlays = {
   adhkar: lazy(overlayImports.adhkar),
@@ -19,6 +20,7 @@ const overlays = {
   khatmah: lazy(overlayImports.khatmah),
   hajj: lazy(overlayImports.hajj),
   learn: lazy(overlayImports.learn),
+  zakat: lazy(overlayImports.zakat),
 };
 type OverlayId = keyof typeof overlays;
 export type ToolRoute = 'qibla' | 'tasbih' | 'duas';
@@ -37,6 +39,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Khatmah Plan', sub: 'Finish the Quran on schedule' },
     hajj: { title: 'Hajj & Umrah', sub: 'Step-by-step guide' },
     learn: { title: 'Learn to Pray', sub: 'Salah · Wudu · Ghusl' },
+    zakat: { title: 'Zakat', sub: 'Calculate what you owe' },
   },
   es: {
     heading: 'Herramientas', open: 'Abrir',
@@ -49,6 +52,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Plan de Khatmah', sub: 'Termina el Corán a tu ritmo' },
     hajj: { title: 'Hajj y Umrah', sub: 'Guía paso a paso' },
     learn: { title: 'Aprende a Rezar', sub: 'Salah · Wudu · Ghusl' },
+    zakat: { title: 'Zakat', sub: 'Calcula lo que te toca pagar' },
   },
   ar: {
     heading: 'الأدوات', open: 'افتح',
@@ -61,6 +65,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'خطة الختمة', sub: 'أكمل القرآن في موعده' },
     hajj: { title: 'الحج والعمرة', sub: 'دليل خطوة بخطوة' },
     learn: { title: 'تعلّم الصلاة', sub: 'الصلاة · الوضوء · الغسل' },
+    zakat: { title: 'الزكاة', sub: 'احسب زكاة مالك' },
   },
   fr: {
     heading: 'Outils', open: 'Ouvrir',
@@ -73,6 +78,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Plan de Khatmah', sub: 'Terminer le Coran à temps' },
     hajj: { title: 'Hajj et Omra', sub: 'Guide étape par étape' },
     learn: { title: 'Apprendre à Prier', sub: 'Salat · Woudou · Ghusl' },
+    zakat: { title: 'Zakat', sub: 'Calculez votre zakat' },
   },
   de: {
     heading: 'Werkzeuge', open: 'Öffnen',
@@ -85,6 +91,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Khatmah-Plan', sub: 'Den Koran planmäßig beenden' },
     hajj: { title: 'Hadsch & Umra', sub: 'Schritt für Schritt' },
     learn: { title: 'Beten lernen', sub: 'Salah · Wudu · Ghusl' },
+    zakat: { title: 'Zakat', sub: 'Deine Zakat berechnen' },
   },
   tr: {
     heading: 'Araçlar', open: 'Aç',
@@ -97,6 +104,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Hatim Planı', sub: "Kur'an'ı planlı bitir" },
     hajj: { title: 'Hac ve Umre', sub: 'Adım adım rehber' },
     learn: { title: 'Namaz Öğren', sub: 'Namaz · Abdest · Gusül' },
+    zakat: { title: 'Zekât', sub: 'Zekâtını hesapla' },
   },
   pt: {
     heading: 'Ferramentas', open: 'Abrir',
@@ -109,6 +117,7 @@ const T: Record<string, ToolCopy> = {
     khatmah: { title: 'Plano de Khatmah', sub: 'Termine o Alcorão no prazo' },
     hajj: { title: 'Hajj e Umrah', sub: 'Guia passo a passo' },
     learn: { title: 'Aprenda a Rezar', sub: 'Salah · Wudu · Ghusl' },
+    zakat: { title: 'Zakat', sub: 'Calcule o seu zakat' },
   },
 };
 
@@ -144,6 +153,7 @@ export function ToolsScreen({ onNavigate }: { onNavigate: (route: ToolRoute) => 
       badge: settings.khatmahActive ? `${Math.round(((settings.khatmahPagesRead || 0) / 604) * 100)}%` : undefined,
     },
     { id: 'hajj', icon: <Tent strokeWidth={1.6} /> },
+    { id: 'zakat', icon: <HandCoins strokeWidth={1.6} /> },
     ...(settings.showLearnOnHome ? [{ id: 'learn' as const, icon: <GraduationCap strokeWidth={1.6} /> }] : []),
   ];
 

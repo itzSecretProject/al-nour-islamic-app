@@ -43,6 +43,16 @@ const RTL_LANGS = new Set(['ar', 'ur', 'fa']);
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('home');
+  const [quranRequest, setQuranRequest] = useState<{ surah: number; at: number } | null>(null);
+  // Forget a surah request once the user leaves the Quran tab, so coming back
+  // shows the list (or whatever they had open) instead of reopening it.
+  useEffect(() => {
+    if (activeTab !== 'quran') setQuranRequest(null);
+  }, [activeTab]);
+  const openSurah = (surah: number) => {
+    setQuranRequest({ surah, at: Date.now() });
+    setActiveTab('quran');
+  };
   const { loading } = usePrayerData();
   const { settings } = useSettings();
 
@@ -73,9 +83,9 @@ function MainApp() {
   const renderScreen = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeScreen onOpenSettings={() => setActiveTab('settings')} />;
+        return <HomeScreen onOpenSettings={() => setActiveTab('settings')} onOpenSurah={openSurah} />;
       case 'quran':
-        return <QuranScreen />;
+        return <QuranScreen openRequest={quranRequest} />;
       case 'tools':
         return <ToolsScreen onNavigate={setActiveTab} />;
       case 'calendar':
