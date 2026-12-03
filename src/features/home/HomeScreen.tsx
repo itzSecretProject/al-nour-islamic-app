@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { usePrayerData } from '../prayer/PrayerContext';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
-import { CalendarDays, MapPin, Navigation, Loader2, X, Calendar, Bell, BellOff, Flame, Star, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, Moon, MoonStar, BookOpenText, type LucideIcon } from 'lucide-react';
+import { CalendarDays, MapPin, Navigation, Loader2, X, Calendar, Bell, BellOff, Flame, Heart, Check, ChevronRight, ChevronLeft, Sun, SunDim, Sunrise, Sunset, LampCeiling, Lamp, Hourglass, BookOpenText, type LucideIcon } from 'lucide-react';
 import { cleanTime, formatPrayerTime, hijriMonthName, toMinutes } from '../prayer/prayerTime';
 import type { PrayerData, PrayerTimes } from '../../shared/types';
 import { motion, AnimatePresence } from 'motion/react';
@@ -37,12 +37,21 @@ const JUMUAH: Record<string, string> = { ar: 'الجمعة', tr: 'Cuma' };
 const prayerLabel = (name: string, lang: string, day: Date) =>
   name === 'Dhuhr' && day.getDay() === 5 ? JUMUAH[lang] || 'Jumu‘ah' : PRAYER_NAMES[lang]?.[name] || name;
 
+// Obligatory (fard) rak'at.
 const RAKAT_MAP: Record<string, number> = {
   Fajr: 2,
   Dhuhr: 4,
   Asr: 4,
   Maghrib: 3,
   Isha: 4,
+};
+const RAKAT_WORD: Record<string, string> = { es: 'rakats', en: "rak'at", fr: "rak'at", de: "Rak'at", tr: 'rekât', pt: 'rakats' };
+// Arabic counts: two is the dual form, three to ten take the plural.
+const rakatLabel = (n: number, lang: string) =>
+  lang === 'ar' ? (n === 2 ? 'ركعتان' : `${n} ركعات`) : `${n} ${RAKAT_WORD[lang] || RAKAT_WORD.en}`;
+
+const LAST_THIRD: Record<string, string> = {
+  es: 'último tercio', en: 'last third', ar: 'الثلث الأخير', fr: 'dernier tiers', de: 'letztes Drittel', tr: 'son üçte bir', pt: 'último terço',
 };
 
 const TRACKER_T: Record<string, { title: string; streak: string; kidStreak: string }> = {
@@ -678,7 +687,7 @@ export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: (
                           <span className="flex-1 text-[16px]">
                             {prayerLabel(prayer.name, lang, day)}
                             {settings.showRakats && rakats && (
-                              <span className="text-[12px] text-sage font-normal"> · {rakats} {lang === 'ar' ? 'ركعات' : 'rak.'}</span>
+                              <span className="text-[12px] text-sage font-normal"> · {rakatLabel(rakats, lang)}</span>
                             )}
                           </span>
                           <span className="text-[16px] tabular-nums">
@@ -689,9 +698,9 @@ export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: (
                     })}
                     {viewData.timings?.Lastthird && (
                       <li className="flex items-center gap-3 min-h-[50px] text-sage">
-                        <Moon size={20} strokeWidth={1.75} className="shrink-0" />
+                        <Lamp size={20} strokeWidth={1.75} className="shrink-0" />
                         <span className="flex-1 text-[16px]">
-                          Tahajjud <span className="text-[12px]">· {lang === 'es' ? 'último tercio' : lang === 'ar' ? 'الثلث الأخير' : 'last third'}</span>
+                          Tahajjud <span className="text-[12px]">· {LAST_THIRD[lang] || LAST_THIRD.en}</span>
                         </span>
                         <span className="text-[16px] tabular-nums">
                           {fmt(viewData.timings.Lastthird).time}{fmt(viewData.timings.Lastthird).suffix && <span className="ml-1">{fmt(viewData.timings.Lastthird).suffix}</span>}
@@ -751,7 +760,7 @@ export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: (
                   <button onClick={() => setShowTracker(true)} className="w-full flex items-center justify-between mb-4 group">
                     <span className="text-[19px] font-semibold text-fg">{TRACKER_T[lang]?.title || TRACKER_T.en.title}</span>
                     <span className="flex items-center gap-1 text-[13px] text-sage group-hover:text-fg">
-                      {accountable ? <Flame size={14} className="text-gold" /> : <Star size={14} className="text-gold" />}
+                      {accountable ? <Flame size={14} className="text-gold" /> : <Heart size={14} className="text-gold" />}
                       {streak} {accountable ? (TRACKER_T[lang]?.streak || TRACKER_T.en.streak) : (TRACKER_T[lang]?.kidStreak || TRACKER_T.en.kidStreak)}
                       <ChevronRight size={15} className="rtl:rotate-180" />
                     </span>
@@ -856,12 +865,12 @@ const HERO_GRADIENTS: Record<string, string> = {
 };
 
 const PRAYER_ICONS: Record<string, LucideIcon> = {
-  Imsak: MoonStar,
+  Imsak: Hourglass,
   Fajr: Sunrise,
   Sunrise: Sun,
   Dhuhr: Sun,
   Asr: SunDim,
   Sunset: Sunset,
   Maghrib: Sunset,
-  Isha: Moon,
+  Isha: LampCeiling,
 };

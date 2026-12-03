@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, BookText, CalendarDays, ChevronDown,
-  CircleDot, Compass, Download, Smartphone, GraduationCap, HandHeart, Languages, MapPin, Moon, Sun,
+  CircleDot, Compass, Download, Smartphone, GraduationCap, HandHeart, Languages, MapPin, LampCeiling, Sun,
   Sunrise, Sunset, WifiOff, Clock, SunDim,
 } from 'lucide-react';
 import { MosqueSilhouette } from '../shared/MosqueSilhouette';
@@ -78,7 +78,7 @@ function MiniHome({ es }: { es: boolean }) {
     [Sun, 'Dhuhr', '13:58'],
     [SunDim, 'Asr', '16:41', true],
     [Sunset, 'Maghrib', '19:07'],
-    [Moon, 'Isha', '20:32'],
+    [LampCeiling, 'Isha', '20:32'],
   ];
   return (
     <div className="pt-8 px-3 pb-3 text-left">

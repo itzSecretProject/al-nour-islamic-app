@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Star, Check, Brain, Eye, RotateCcw, Sparkles, GraduationCap, Trophy } from 'lucide-react';
+import { X, Plus, Check, Brain, Eye, RotateCcw, ListChecks, GraduationCap, Trophy } from 'lucide-react';
 import { dailyDuas, RECOMMENDED_DUA_IDS, duaDifficulty } from './duas';
 import { localizeDua } from './localize';
 import { Dua } from '../../shared/types';
@@ -138,7 +138,7 @@ export function MemorizeScreen({ onClose }: Props) {
                 mode === m ? 'bg-accent text-white shadow' : 'text-sage/60 hover:text-fg'
               }`}
             >
-              {m === 'library' ? <GraduationCap size={14} /> : <Sparkles size={14} />}
+              {m === 'library' ? <GraduationCap size={14} /> : <ListChecks size={14} />}
               {m === 'library' ? t.library : t.quiz}
             </button>
           ))}
@@ -217,7 +217,7 @@ function LibraryView({
                   mem ? 'bg-accent text-white' : 'bg-fg/5 border border-fg/15 text-sage'
                 }`}
               >
-                {mem ? <Check size={18} strokeWidth={3} /> : <Star size={16} />}
+                {mem ? <Check size={18} strokeWidth={3} /> : <Plus size={16} />}
               </button>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -270,7 +270,7 @@ function QuizView({
   if (!started) {
     return (
       <div className="text-center py-12">
-        <Sparkles size={40} className="text-gold mx-auto mb-4" />
+        <ListChecks size={40} className="text-gold mx-auto mb-4" />
         <p className="text-sm text-sage/80 leading-relaxed mb-6 px-4">{t.hint}</p>
         <button
           onClick={restart}

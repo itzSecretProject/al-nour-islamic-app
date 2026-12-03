@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import { X, Moon } from 'lucide-react';
+import { X, Lamp } from 'lucide-react';
 import { useSettings } from '../settings/useSettings';
 import { useScrollLock } from '../../shared/useScrollLock';
 import { usePrayerData } from './PrayerContext';
@@ -95,7 +95,7 @@ export function MonthlyTimetableScreen({ onClose }: Props) {
               return (
                 <div className="flex items-center justify-between px-4 py-3 bg-fg/[0.02] border-t border-fg/10">
                   <span className="text-xs font-bold text-sage/70 flex items-center gap-1.5">
-                    <Moon size={12} className="text-gold" /> {c.qiyam}
+                    <Lamp size={12} className="text-gold" /> {c.qiyam}
                   </span>
                   <span className="text-xs tabular-nums font-bold text-gold tabular-nums">{lastThird}</span>
                 </div>

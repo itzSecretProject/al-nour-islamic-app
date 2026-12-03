@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Flame, Check, Star, ChevronLeft, ChevronRight, Pencil, Download, Share2, RotateCcw } from 'lucide-react';
+import { X, Flame, Check, Heart, ChevronLeft, ChevronRight, Pencil, Download, Share2, RotateCcw } from 'lucide-react';
 import { shareStreakCard } from '../../shared/shareCard';
 import { useSettings } from '../settings/useSettings';
 import { isAccountable } from '../settings/SettingsContext';
@@ -158,7 +158,7 @@ export function PrayerTrackerScreen({ onClose }: Props) {
         <div className="relative overflow-hidden bg-gradient-to-br from-gold/15 via-accent/10 to-transparent border border-gold/25 rounded-3xl p-6 mb-5 shadow-lg">
           <div className="flex items-center gap-4 relative">
             <div className="w-16 h-16 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center shrink-0">
-              {isKid ? <Star size={30} className="text-gold fill-gold/40" /> : <Flame size={30} className="text-gold" />}
+              {isKid ? <Heart size={30} className="text-gold fill-gold/40" /> : <Flame size={30} className="text-gold" />}
             </div>
             <div className="flex-1">
               <div className="text-5xl font-bold text-fg tabular-nums leading-none">{streak}</div>

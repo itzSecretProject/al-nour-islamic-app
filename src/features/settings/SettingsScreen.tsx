@@ -8,11 +8,11 @@ import { playAdhanSound } from '../../shared/audio';
 import { ScreenHeader, ui } from '../../shared/ScreenHeader';
 import { useScrollLock } from '../../shared/useScrollLock';
 import {
-  BellOff, BellRing, Clock, MapPin, Play, Pause, RefreshCw, Navigation,
+  BellOff, BellRing, Clock, MapPin, Play, Pause, RefreshCw,
   Map, Search, Globe, RotateCcw, ShieldCheck, ShieldAlert, BookOpen, ChevronRight,
   ChevronsUpDown, Check, Calculator, SlidersHorizontal, Landmark, CalendarDays,
-  UtensilsCrossed, Volume2, Sun, Sunrise, SunDim, Sunset, Moon, ListChecks, ListOrdered,
-  Eye, CalendarClock, Headphones, Vibrate, Activity, User, Minus, Plus, ExternalLink, Zap,
+  UtensilsCrossed, Volume2, Sun, Sunrise, SunDim, Sunset, LampCeiling, ListChecks, ListOrdered,
+  Eye, CalendarClock, Headphones, Vibrate, Activity, User, ExternalLink, Zap,
   Music, Download, Upload, type LucideIcon,
 } from 'lucide-react';
 import { exportBackup, importBackup } from './backup';
@@ -55,8 +55,8 @@ const S: Record<string, Strings> = {
     afterFajr: n => `${n} min after Fajr`, afterAsr: n => `${n} min after Asr`,
     home: 'Home screen', tracker: 'Prayer tracker', trackerDesc: 'The "did you pray?" card and notification buttons',
     learn: 'Learn to pray', learnDesc: 'Salah · Wudu · Ghusl, step by step', learnOnHome: 'Show "Learn to pray" on Home',
-    wallpaperDesc: 'Tints the card on the Home screen.', autoWp: 'Auto wallpaper on holy days',
-    autoWpDesc: 'Switches itself (Arafah, Ramadan, Eid…)',
+    wallpaperDesc: 'Tints the card on the Home screen.', autoWp: 'Automatic wallpaper',
+    autoWpDesc: 'Changes by itself on Arafah, Ramadan and Eid',
     logoNote: 'Changes the in-app logo instantly. The iPhone home-screen icon only updates when you re-add the app (an iOS limitation).',
     quran: 'Quran', tasbih: 'Tasbih', profile: 'Profile', searchResults: 'Results',
     resetQ: 'Reset all settings to their defaults?', cancel: 'Cancel',
@@ -66,7 +66,7 @@ const S: Record<string, Strings> = {
     noAdjust: 'Ninguno', adjusted: n => `${n} ${n === 1 ? 'ajustado' : 'ajustados'}`,
     notifications: 'Notificaciones', permTitle: 'Notificaciones desactivadas',
     permDesc: 'Permite las notificaciones para recibir los avisos de oración.', enable: 'Activar',
-    preAlert: 'Alerta previa', preAlertDesc: 'Aviso anticipado antes del rezo', off: 'Desactivado', min: 'min',
+    preAlert: 'Alerta previa', preAlertDesc: 'Un aviso antes de la hora del rezo', off: 'Desactivada', min: 'min',
     jumuah: "Recordatorio Jumu'ah", jumuahDesc: 'Aviso 30 min antes del Dhuhr del viernes',
     islamicDates: 'Fechas islámicas', islamicDatesDesc: 'Ramadán, Eid, Laylatul Qadr, Ashura…',
     silent: 'Modo silencio nocturno', silentDesc: 'Sin notificaciones de noche (Fajr siempre activo)', from: 'Desde', until: 'Hasta',
@@ -75,8 +75,8 @@ const S: Record<string, Strings> = {
     afterFajr: n => `${n} min después del Fajr`, afterAsr: n => `${n} min después del Asr`,
     home: 'Pantalla de inicio', tracker: 'Registro de rezos', trackerDesc: 'La tarjeta de "¿has rezado?" y los botones de la notificación',
     learn: 'Aprende a rezar', learnDesc: 'Salah · Wudu · Ghusl, paso a paso', learnOnHome: 'Mostrar "Aprende a rezar" en inicio',
-    wallpaperDesc: 'Da color a la tarjeta de la pantalla de inicio.', autoWp: 'Fondo automático en días sagrados',
-    autoWpDesc: 'Cambia solo (Arafah, Ramadán, Eid…)',
+    wallpaperDesc: 'Da color a la tarjeta de la pantalla de inicio.', autoWp: 'Fondo automático',
+    autoWpDesc: 'Cambia solo en Arafah, Ramadán y Eid',
     logoNote: 'Cambia el logo dentro de la app al instante. El icono de la pantalla de inicio del iPhone solo se actualiza al volver a añadir la app (limitación de iOS).',
     quran: 'Corán', tasbih: 'Tasbih', profile: 'Perfil', searchResults: 'Resultados',
     resetQ: '¿Restablecer todos los ajustes a sus valores por defecto?', cancel: 'Cancelar',
@@ -95,7 +95,7 @@ const S: Record<string, Strings> = {
     afterFajr: n => `بعد الفجر بـ ${n} دقيقة`, afterAsr: n => `بعد العصر بـ ${n} دقيقة`,
     home: 'الشاشة الرئيسية', tracker: 'سجل الصلوات', trackerDesc: 'بطاقة "هل صليت؟" وأزرار الإشعار',
     learn: 'تعلّم الصلاة', learnDesc: 'الصلاة · الوضوء · الغسل خطوة بخطوة', learnOnHome: 'إظهار "تعلّم الصلاة" في الرئيسية',
-    wallpaperDesc: 'يلوّن بطاقة الشاشة الرئيسية.', autoWp: 'خلفية تلقائية في الأيام المباركة',
+    wallpaperDesc: 'يلوّن بطاقة الشاشة الرئيسية.', autoWp: 'خلفية تلقائية',
     autoWpDesc: 'يتغيّر تلقائياً (عرفة، رمضان، العيد…)',
     logoNote: 'يتغيّر شعار التطبيق فوراً داخل التطبيق. أما أيقونة الشاشة الرئيسية في الآيفون فلا تتحدّث إلا بإعادة إضافة التطبيق (قيد من iOS).',
     quran: 'القرآن', tasbih: 'التسبيح', profile: 'الملف الشخصي', searchResults: 'النتائج',
@@ -106,7 +106,7 @@ const S: Record<string, Strings> = {
     noAdjust: 'Aucun', adjusted: n => `${n} ajusté${n > 1 ? 's' : ''}`,
     notifications: 'Notifications', permTitle: 'Notifications désactivées',
     permDesc: 'Autorisez les notifications pour recevoir les alertes de prière.', enable: 'Activer',
-    preAlert: 'Alerte anticipée', preAlertDesc: 'Rappel supplémentaire avant la prière', off: 'Désactivé', min: 'min',
+    preAlert: 'Alerte anticipée', preAlertDesc: 'Rappel supplémentaire avant la prière', off: 'Désactivée', min: 'min',
     jumuah: 'Rappel du Jumu‘ah', jumuahDesc: '30 min avant le Dhuhr du vendredi',
     islamicDates: 'Dates islamiques', islamicDatesDesc: 'Ramadan, Aïd, Laylat al-Qadr, Achoura…',
     silent: 'Mode nuit silencieux', silentDesc: 'Pas de notifications la nuit (Fajr toujours actif)', from: 'De', until: 'À',
@@ -115,8 +115,8 @@ const S: Record<string, Strings> = {
     afterFajr: n => `${n} min après Fajr`, afterAsr: n => `${n} min après Asr`,
     home: 'Écran d’accueil', tracker: 'Suivi des prières', trackerDesc: 'La carte « as-tu prié ? » et les boutons de notification',
     learn: 'Apprendre à prier', learnDesc: 'Salah · Wudu · Ghusl, pas à pas', learnOnHome: 'Afficher « Apprendre à prier » sur l’accueil',
-    wallpaperDesc: 'Colore la carte de l’écran d’accueil.', autoWp: 'Fond automatique les jours saints',
-    autoWpDesc: 'Change tout seul (Arafat, Ramadan, Aïd…)',
+    wallpaperDesc: 'Colore la carte de l’écran d’accueil.', autoWp: 'Fond automatique',
+    autoWpDesc: 'Change tout seul à Arafat, au Ramadan et à l’Aïd',
     logoNote: 'Change le logo dans l’app instantanément. L’icône de l’écran d’accueil de l’iPhone ne se met à jour qu’en réajoutant l’app (limite d’iOS).',
     quran: 'Coran', tasbih: 'Tasbih', profile: 'Profil', searchResults: 'Résultats',
     resetQ: 'Rétablir tous les réglages par défaut ?', cancel: 'Annuler',
@@ -135,7 +135,7 @@ const S: Record<string, Strings> = {
     afterFajr: n => `${n} Min. nach Fadschr`, afterAsr: n => `${n} Min. nach Asr`,
     home: 'Startbildschirm', tracker: 'Gebets-Tracker', trackerDesc: 'Die Karte „Hast du gebetet?“ und Benachrichtigungs-Buttons',
     learn: 'Beten lernen', learnDesc: 'Salah · Wudu · Ghusl, Schritt für Schritt', learnOnHome: '„Beten lernen“ auf Start zeigen',
-    wallpaperDesc: 'Färbt die Karte auf dem Startbildschirm.', autoWp: 'Automatischer Hintergrund an heiligen Tagen',
+    wallpaperDesc: 'Färbt die Karte auf dem Startbildschirm.', autoWp: 'Automatischer Hintergrund',
     autoWpDesc: 'Wechselt von selbst (Arafat, Ramadan, Eid…)',
     logoNote: 'Ändert das Logo in der App sofort. Das iPhone-Homescreen-Symbol ändert sich erst, wenn du die App neu hinzufügst (iOS-Einschränkung).',
     quran: 'Koran', tasbih: 'Tasbih', profile: 'Profil', searchResults: 'Ergebnisse',
@@ -155,7 +155,7 @@ const S: Record<string, Strings> = {
     afterFajr: n => `İmsaktan ${n} dk sonra`, afterAsr: n => `İkindiden ${n} dk sonra`,
     home: 'Ana ekran', tracker: 'Namaz takibi', trackerDesc: '"Kıldın mı?" kartı ve bildirim düğmeleri',
     learn: 'Namaz öğren', learnDesc: 'Namaz · Abdest · Gusül, adım adım', learnOnHome: '"Namaz öğren"i ana ekranda göster',
-    wallpaperDesc: 'Ana ekrandaki kartı renklendirir.', autoWp: 'Mübarek günlerde otomatik arka plan',
+    wallpaperDesc: 'Ana ekrandaki kartı renklendirir.', autoWp: 'Otomatik arka plan',
     autoWpDesc: 'Kendiliğinden değişir (Arefe, Ramazan, Bayram…)',
     logoNote: 'Uygulama içi logo hemen değişir. iPhone ana ekran simgesi yalnızca uygulamayı yeniden eklediğinde güncellenir (iOS sınırlaması).',
     quran: 'Kuran', tasbih: 'Tesbih', profile: 'Profil', searchResults: 'Sonuçlar',
@@ -175,8 +175,8 @@ const S: Record<string, Strings> = {
     afterFajr: n => `${n} min depois do Fajr`, afterAsr: n => `${n} min depois do Asr`,
     home: 'Tela inicial', tracker: 'Registro de orações', trackerDesc: 'O cartão "você rezou?" e os botões da notificação',
     learn: 'Aprenda a rezar', learnDesc: 'Salah · Wudu · Ghusl, passo a passo', learnOnHome: 'Mostrar "Aprenda a rezar" no início',
-    wallpaperDesc: 'Dá cor ao cartão da tela inicial.', autoWp: 'Fundo automático em dias sagrados',
-    autoWpDesc: 'Muda sozinho (Arafat, Ramadã, Eid…)',
+    wallpaperDesc: 'Dá cor ao cartão da tela inicial.', autoWp: 'Fundo automático',
+    autoWpDesc: 'Muda sozinho em Arafat, Ramadã e Eid',
     logoNote: 'Muda o logo dentro do app na hora. O ícone da tela inicial do iPhone só atualiza ao adicionar o app de novo (limitação do iOS).',
     quran: 'Alcorão', tasbih: 'Tasbih', profile: 'Perfil', searchResults: 'Resultados',
     resetQ: 'Restaurar todos os ajustes para o padrão?', cancel: 'Cancelar',
@@ -244,7 +244,7 @@ const PRAYER_KEYS = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as co
 type PrayerKey = typeof PRAYER_KEYS[number];
 
 const PRAYER_ICONS: Record<PrayerKey, LucideIcon> = {
-  Fajr: Sunrise, Sunrise: Sun, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: Moon,
+  Fajr: Sunrise, Sunrise: Sun, Dhuhr: Sun, Asr: SunDim, Maghrib: Sunset, Isha: LampCeiling,
 };
 
 // Swatches mirror the Home card tints (image wallpapers use their own photo).
@@ -413,11 +413,14 @@ interface SelectRowProps extends Keyed {
   options: { value: string | number; label: string }[];
   onChange: (raw: string) => void;
   trailing?: React.ReactNode;
+  stacked?: boolean;
 }
 
 // A row whose value opens the native picker (wheel on iOS) via an invisible <select>.
-function SelectRow({ icon, inset, label, sub, value, options, onChange, trailing }: SelectRowProps) {
+// `stacked` puts the current choice under the label instead of on the right.
+function SelectRow({ icon, inset, label, sub, value, options, onChange, trailing, stacked }: SelectRowProps) {
   const current = options.find(o => String(o.value) === String(value))?.label ?? '';
+  const below = stacked ? current : sub;
   return (
     <div className="srow flex items-center gap-3 ps-4 min-h-[52px]">
       {icon ? <IconBox icon={icon} /> : inset ? <span className="w-8 shrink-0" /> : null}
@@ -425,9 +428,9 @@ function SelectRow({ icon, inset, label, sub, value, options, onChange, trailing
         <label className="relative flex-1 min-w-0 flex items-center gap-2 self-stretch py-3 cursor-pointer rounded-lg has-[select:focus-visible]:bg-gold/[0.06]">
           <span className="flex-1 min-w-0 text-start">
             <span className="block text-[15px] leading-snug text-fg">{label}</span>
-            {sub && <span className="block text-[13px] leading-snug text-sage mt-0.5">{sub}</span>}
+            {below && <span className={`block text-[13px] leading-snug mt-0.5 ${stacked ? 'text-gold' : 'text-sage'}`}>{below}</span>}
           </span>
-          <span className="text-[15px] text-sage truncate max-w-[50%] text-end">{current}</span>
+          {!stacked && <span className="text-[15px] text-sage truncate max-w-[50%] text-end">{current}</span>}
           <ChevronsUpDown size={16} className="text-sage/60 shrink-0" />
           <select
             aria-label={label}
@@ -724,58 +727,13 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
           }
         >
           <Row icon={Globe} label={s.language} value={languageLabel} chevron onClick={() => setPage('language')} />
-          <Row
+          <SelectRow
             icon={User}
             label={ageT.label}
-            sub={settings.age == null ? ageT.notSet : undefined}
-            trailing={
-              <span className="flex items-center gap-1.5 shrink-0">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  aria-label="−"
-                  onClick={() => updateSetting('age', Math.max(4, (settings.age ?? 15) - 1))}
-                  className="w-11 h-11 rounded-full bg-fg/[0.06] text-gold flex items-center justify-center"
-                >
-                  <Minus size={18} />
-                </motion.button>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={4}
-                  max={120}
-                  value={settings.age ?? ''}
-                  placeholder="—"
-                  aria-label={ageT.label}
-                  onChange={e => {
-                    const v = e.target.value;
-                    updateSetting('age', v === '' ? null : Math.max(4, Math.min(120, parseInt(v) || 0)));
-                  }}
-                  className="w-12 h-11 rounded-xl bg-transparent text-center text-base font-semibold tabular-nums text-fg placeholder:text-sage focus:outline-none focus:bg-gold/[0.06] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  aria-label="+"
-                  onClick={() => updateSetting('age', Math.min(120, (settings.age ?? 14) + 1))}
-                  className="w-11 h-11 rounded-full bg-fg/[0.06] text-gold flex items-center justify-center"
-                >
-                  <Plus size={18} />
-                </motion.button>
-              </span>
-            }
+            value={settings.age ?? ''}
+            onChange={v => updateSetting('age', v === '' ? null : parseInt(v))}
+            options={[{ value: '', label: ageT.notSet }, ...Array.from({ length: 96 }, (_, i) => ({ value: i + 4, label: String(i + 4) }))]}
           />
-        </Section>
-
-        <Section title={th.title} footer={th.footer}>
-          <div className="srow p-3">
-            <Segmented
-              id="theme"
-              value={settings.theme || 'system'}
-              onChange={v => updateSetting('theme', v)}
-              options={(['system', 'light', 'dark'] as const).map(v => ({ value: v, label: th[v] }))}
-            />
-          </div>
         </Section>
 
         {/* Location */}
@@ -855,9 +813,6 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
             onClick={handleOpenOnMap}
             trailing={<ExternalLink size={16} className="text-sage/60 shrink-0" />}
           />
-          {settings.locationMode === 'auto' && (
-            <Row icon={Navigation} label={t.locateMeNow} onClick={() => refreshPrayerTimes()} />
-          )}
           <SwitchRow
             icon={Zap}
             label={t.smartUpdates}
@@ -907,7 +862,6 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
           {notificationPermission !== 'granted' ? (
             <Row
               icon={ShieldAlert}
-              danger
               label={s.permTitle}
               sub={s.permDesc}
               onClick={requestNotificationPermission}
@@ -1000,6 +954,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
           <SelectRow
             icon={Volume2}
             label={t.fajrSound}
+            stacked
             value={settings.soundFajr}
             onChange={v => updateSetting('soundFajr', v)}
             options={fajrSoundOptions}
@@ -1008,6 +963,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
           <SelectRow
             icon={Music}
             label={t.generalSound}
+            stacked
             value={settings.soundGeneral}
             onChange={v => updateSetting('soundGeneral', v)}
             options={generalSoundOptions}
@@ -1066,42 +1022,53 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
         </Section>
 
         {/* Appearance */}
-        <Section title={t.appearance}>
+        <Section title={th.title}>
           <div className="srow p-4">
-            <p className="text-[15px] text-fg">{t.wallpaper}</p>
-            <p className="text-[13px] text-sage mt-0.5 mb-3">{s.wallpaperDesc}</p>
-            <div role="radiogroup" aria-label={t.wallpaper} className="grid grid-cols-3 gap-3">
-              {wallpapers.map(wp => {
-                const selected = settings.wallpaper === wp.id;
-                const sw = WALLPAPER_SWATCH[wp.id];
-                return (
-                  <motion.button
-                    key={wp.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => updateSetting('wallpaper', wp.id)}
-                    className="flex flex-col items-stretch gap-1.5 text-center min-w-0"
-                  >
-                    <span
-                      className={`relative block aspect-[4/3] rounded-2xl overflow-hidden ring-offset-2 ring-offset-surface transition-shadow ${
-                        selected ? 'ring-2 ring-gold' : 'ring-1 ring-line'
-                      } ${sw?.bg ?? ''}`}
+            <Segmented
+              id="theme"
+              value={settings.theme || 'system'}
+              onChange={v => updateSetting('theme', v)}
+              options={(['system', 'light', 'dark'] as const).map(v => ({ value: v, label: th[v] }))}
+            />
+            <p className="text-[12px] text-sage mt-2 px-1">{th.footer}</p>
+          </div>
+          <div className="srow ps-4">
+            <div className={`py-4 pe-4 ${DIVIDER}`}>
+              <p className="text-[15px] text-fg">{t.wallpaper}</p>
+              <p className="text-[13px] text-sage mt-0.5 mb-3">{s.wallpaperDesc}</p>
+              <div role="radiogroup" aria-label={t.wallpaper} className="grid grid-cols-3 gap-3">
+                {wallpapers.map(wp => {
+                  const selected = settings.wallpaper === wp.id;
+                  const sw = WALLPAPER_SWATCH[wp.id];
+                  return (
+                    <motion.button
+                      key={wp.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => updateSetting('wallpaper', wp.id)}
+                      className="flex flex-col items-stretch gap-1.5 text-center min-w-0"
                     >
-                      {sw?.img && <img src={sw.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                      {selected && (
-                        <span className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full bg-accent text-white flex items-center justify-center shadow-md">
-                          <Check size={14} strokeWidth={3} />
-                        </span>
-                      )}
-                    </span>
-                    <span className={`text-[12px] leading-tight truncate ${selected ? 'text-gold font-semibold' : 'text-sage'}`}>
-                      {wp.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
+                      <span
+                        className={`relative block aspect-[4/3] rounded-2xl overflow-hidden ring-offset-2 ring-offset-surface transition-shadow ${
+                          selected ? 'ring-2 ring-gold' : 'ring-1 ring-line'
+                        } ${sw?.bg ?? ''}`}
+                      >
+                        {sw?.img && <img src={sw.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                        {selected && (
+                          <span className="absolute top-1.5 end-1.5 w-6 h-6 rounded-full bg-accent text-white flex items-center justify-center shadow-md">
+                            <Check size={14} strokeWidth={3} />
+                          </span>
+                        )}
+                      </span>
+                      <span className={`text-[12px] leading-tight truncate ${selected ? 'text-gold font-semibold' : 'text-sage'}`}>
+                        {wp.label}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
             </div>
           </div>
           <SwitchRow
@@ -1114,7 +1081,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
           <div className="srow ps-4">
             <div className={`py-4 pe-4 ${DIVIDER}`}>
               <p className="text-[15px] text-fg mb-3">{t.appLogo}</p>
-              <div role="radiogroup" aria-label={t.appLogo} className="grid grid-cols-2 gap-3">
+              <div role="radiogroup" aria-label={t.appLogo} className="grid grid-cols-3 gap-3">
                 {logos.map(logo => {
                   const selected = settings.appLogo === logo.id;
                   return (
@@ -1125,12 +1092,12 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
                       aria-checked={selected}
                       whileTap={{ scale: 0.96 }}
                       onClick={() => updateSetting('appLogo', logo.id)}
-                      className={`flex items-center gap-3 p-2.5 rounded-2xl text-start transition-colors ${
+                      className={`flex flex-col items-center gap-2 p-3 rounded-2xl transition-colors ${
                         selected ? 'bg-gold/10 ring-2 ring-gold' : 'bg-fg/[0.04] ring-1 ring-line'
                       }`}
                     >
                       <img src={logo.src} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
-                      <span className={`text-[13px] leading-tight min-w-0 ${selected ? 'text-gold font-semibold' : 'text-fg'}`}>
+                      <span className={`text-[12px] leading-tight ${selected ? 'text-gold font-semibold' : 'text-fg'}`}>
                         {logo.label}
                       </span>
                     </motion.button>
