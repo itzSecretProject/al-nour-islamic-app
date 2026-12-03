@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { usePrayerData } from '../prayer/PrayerContext';
 import { useSettings } from '../settings/useSettings';
 import { playAdhanSound } from '../../shared/audio';
+import { FAST_LABEL, fastKind } from '../fasting/fastingDays';
 
 const RAKAT_MAP: Record<string, number> = {
   Fajr: 2,
@@ -213,35 +214,16 @@ export const useReminders = () => {
         if (!notifiedSet.current.has(fastingKey)) {
           const hijriDay = parseInt(prayerData.date.hijri.day);
           const hijriMonth = prayerData.date.hijri.month.number;
-          const dayOfWeek = now.getDay();
-          let isFastingDay = false;
-          let fastName = '';
-
-          if (hijriMonth !== 9 && (hijriDay === 13 || hijriDay === 14 || hijriDay === 15)) {
-            if (!(hijriMonth === 12 && hijriDay === 13)) {
-              isFastingDay = true;
-              fastName = lang === 'es' ? `Día Blanco (${hijriDay})` : `White Day (${hijriDay})`;
-            }
-          } else if (hijriMonth !== 9 && (dayOfWeek === 1 || dayOfWeek === 4)) {
-            isFastingDay = true;
-            fastName = dayOfWeek === 1
-              ? (lang === 'es' ? 'Lunes (Sunnah)' : 'Monday (Sunnah)')
-              : (lang === 'es' ? 'Jueves (Sunnah)' : 'Thursday (Sunnah)');
-          } else if (hijriMonth === 12 && hijriDay === 9) {
-            isFastingDay = true;
-            fastName = lang === 'es' ? 'Día de Arafah' : 'Day of Arafah';
-          } else if (hijriMonth === 1 && (hijriDay === 9 || hijriDay === 10)) {
-            isFastingDay = true;
-            fastName = hijriDay === 9
-              ? (lang === 'es' ? "Día de Tasu'a" : "Day of Tasu'a")
-              : (lang === 'es' ? 'Día de Ashura' : 'Day of Ashura');
-          }
+          // Eid and Tashreeq come before Monday/Thursday: fasting on them is forbidden.
+          const kind = fastKind(hijriDay, hijriMonth, now.getDay());
+          const isFastingDay = !!kind && kind !== 'ramadan' && kind !== 'forbidden' && kind !== 'shawwal';
+          const fastName = kind ? (FAST_LABEL[lang] || FAST_LABEL.en)[kind] : '';
 
           if (isFastingDay) {
             const fTitle = lang === 'es' ? 'Día de Ayuno Recomendado' : 'Recommended Fasting Day';
             const fBody = lang === 'es'
-              ? `Hoy es ${fastName}. Recuerda que es muy recomendado ayunar hoy.`
-              : `Today is ${fastName}. Remember that it is highly recommended to fast today.`;
+              ? `${fastName}: hoy se recomienda ayunar.`
+              : `${fastName}: fasting today is recommended.`;
             showSwNotification(fTitle, {
               body: fBody, icon: '/icon-192.png', badge: '/icon-192.png', vibrate: [200, 100, 200],
             } as NotificationOptions);

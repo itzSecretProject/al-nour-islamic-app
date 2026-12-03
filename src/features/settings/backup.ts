@@ -16,6 +16,8 @@ const BACKUP_KEYS = [
   'app_pilgrimage_completed',
   'learn_prayer_gender',
   'zakat_v1',
+  'fasting_log_v1',
+  'fasting_owed_v1',
   'alnour.calendarView',
 ] as const;
 

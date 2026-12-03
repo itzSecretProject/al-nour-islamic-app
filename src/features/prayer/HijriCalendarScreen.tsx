@@ -9,17 +9,7 @@ import { translations } from '../../shared/translations';
 import { ScreenHeader, ui } from '../../shared/ScreenHeader';
 import { useScrollLock } from '../../shared/useScrollLock';
 import { getIslamicDayInfo } from './islamicDays';
-
-const hijriFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
-  day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC',
-});
-
-/** Gregorian → Hijri (Umm al-Qura), using the browser's Islamic calendar. */
-export function g2h(gYear: number, gMonth: number, gDay: number): { day: number; month: number; year: number } {
-  const parts = hijriFormatter.formatToParts(new Date(Date.UTC(gYear, gMonth - 1, gDay, 12)));
-  const get = (type: string) => parseInt(parts.find(p => p.type === type)?.value || '0', 10);
-  return { day: get('day'), month: get('month'), year: get('year') };
-}
+import { FAST_LABEL, fastKind, hijriOf, isDatedSunnah } from '../fasting/fastingDays';
 
 const HIJRI_MONTHS: Record<'es' | 'en' | 'ar', string[]> = {
   es: ["", "Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadán", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"],
@@ -50,19 +40,7 @@ const VIEW_KEY = 'alnour.calendarView';
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const hOf = (d: Date) => g2h(d.getFullYear(), d.getMonth() + 1, d.getDate());
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-// Days on which fasting is forbidden: Eid al-Fitr and Eid al-Adha + the days of Tashreeq.
-const isForbiddenFast = (d: number, m: number) => (m === 10 && d === 1) || (m === 12 && d >= 10 && d <= 13);
-
-// Specific (non-weekly) recommended fasts: Arafah, Tasu'a, Ashura, White Days.
-const isSpecialFast = (d: number, m: number) => {
-  if (m === 9 || isForbiddenFast(d, m)) return false;
-  if (m === 12 && d === 9) return true;
-  if (m === 1 && (d === 9 || d === 10)) return true;
-  return d === 13 || d === 14 || d === 15;
-};
 
 /** All the days of the month containing `anchor`, Gregorian or Hijri. */
 function buildMonth(anchor: Date, view: View): DayCell[] {
@@ -72,19 +50,19 @@ function buildMonth(anchor: Date, view: View): DayCell[] {
     const len = new Date(y, m + 1, 0).getDate();
     return Array.from({ length: len }, (_, i) => {
       const date = new Date(y, m, i + 1);
-      return { date, h: hOf(date) };
+      return { date, h: hijriOf(date) };
     });
   }
-  const target = hOf(anchor);
+  const target = hijriOf(anchor);
   let start = anchor;
   for (let i = 0; i < 31; i++) {
     const prev = addDays(start, -1);
-    if (hOf(prev).month !== target.month) break;
+    if (hijriOf(prev).month !== target.month) break;
     start = prev;
   }
   const days: DayCell[] = [];
   for (let d = start, i = 0; i < 31; i++, d = addDays(d, 1)) {
-    const h = hOf(d);
+    const h = hijriOf(d);
     if (h.month !== target.month) break;
     days.push({ date: d, h });
   }
@@ -127,33 +105,9 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
   const monthKey = `${view}-${first.date.toDateString()}`;
   const containsToday = days.some(d => sameDay(d.date, today));
 
-  const getFastingReason = (d: number, m: number, gregDayIndex: number) => {
-    if (m === 9) return null; // Ramadan (obligatory, handled separately)
-    if (isForbiddenFast(d, m)) return null; // Eid / Tashreeq: fasting is not allowed
-
-    // Day of Arafah
-    if (m === 12 && d === 9) {
-      return lang === 'es' ? 'Día de Arafah (Ayuno muy recomendado)' : 'Day of Arafah (Highly recommended)';
-    }
-    // Ashura & Tasua
-    if (m === 1 && d === 9) {
-      return lang === 'es' ? 'Día de Tasu\'a (Ayuno recomendado)' : 'Day of Tasu\'a (Recommended)';
-    }
-    if (m === 1 && d === 10) {
-      return lang === 'es' ? 'Día de Ashura (Ayuno muy recomendado)' : 'Day of Ashura (Highly recommended)';
-    }
-    // Ayyam al-Bidh (White Days - 13, 14, 15 except 13th of Dhul-Hijjah)
-    if ((d === 13 || d === 14 || d === 15) && !(m === 12 && d === 13)) {
-      return lang === 'es' ? 'Día Blanco (Ayuno recomendado)' : 'White Day (Recommended)';
-    }
-    // Mondays and Thursdays
-    if (gregDayIndex === 1) {
-      return lang === 'es' ? 'Lunes (Ayuno de Sunnah)' : 'Monday (Sunnah Fast)';
-    }
-    if (gregDayIndex === 4) {
-      return lang === 'es' ? 'Jueves (Ayuno de Sunnah)' : 'Thursday (Sunnah Fast)';
-    }
-    return null;
+  const getFastingReason = (d: number, m: number, weekday: number) => {
+    const kind = fastKind(d, m, weekday);
+    return kind && kind !== 'ramadan' && kind !== 'forbidden' && kind !== 'shawwal' ? (FAST_LABEL[lang] || FAST_LABEL.en)[kind] : null;
   };
 
   const fastingExplanation = (d: number, m: number) => {
@@ -236,7 +190,7 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
   const monthHasRamadan = days.some(d => d.h.month === 9);
 
   // ---- selected day details ----
-  const sh = hOf(selected);
+  const sh = hijriOf(selected);
   const info = getIslamicDayInfo(sh.day, sh.month);
   const fastingReason = getFastingReason(sh.day, sh.month, selected.getDay());
   const arabicHijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
@@ -379,7 +333,7 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
                   const isSelected = sameDay(date, selected);
                   const isToday = sameDay(date, today);
                   const isRamadan = h.month === 9;
-                  const fast = isSpecialFast(h.day, h.month);
+                  const fast = isDatedSunnah(fastKind(h.day, h.month, date.getDay()));
                   const event = getIslamicDayInfo(h.day, h.month).today !== null;
                   const num = view === 'greg' ? date.getDate() : h.day;
                   return (

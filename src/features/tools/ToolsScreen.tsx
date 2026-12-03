@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, HandCoins, Play, ScrollText, Sun, Tent } from 'lucide-react';
+import { BookMarked, BookOpen, Brain, CircleDot, Compass, GraduationCap, HandCoins, Play, ScrollText, Sun, Tent, UtensilsCrossed } from 'lucide-react';
 import { useSettings } from '../settings/useSettings';
 import { translations } from '../../shared/translations';
 
@@ -12,6 +12,7 @@ const overlayImports = {
   hajj: () => import('../learn/HajjUmrahScreen').then(m => ({ default: m.HajjUmrahScreen })),
   learn: () => import('../learn/LearnPrayerScreen').then(m => ({ default: m.LearnPrayerScreen })),
   zakat: () => import('./ZakatScreen').then(m => ({ default: m.ZakatScreen })),
+  fasting: () => import('../fasting/FastingScreen').then(m => ({ default: m.FastingScreen })),
 };
 const overlays = {
   adhkar: lazy(overlayImports.adhkar),
@@ -21,6 +22,7 @@ const overlays = {
   hajj: lazy(overlayImports.hajj),
   learn: lazy(overlayImports.learn),
   zakat: lazy(overlayImports.zakat),
+  fasting: lazy(overlayImports.fasting),
 };
 type OverlayId = keyof typeof overlays;
 export type ToolRoute = 'qibla' | 'tasbih' | 'duas';
@@ -40,6 +42,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hajj & Umrah', sub: 'Step-by-step guide' },
     learn: { title: 'Learn to Pray', sub: 'Salah · Wudu · Ghusl' },
     zakat: { title: 'Zakat', sub: 'Calculate what you owe' },
+    fasting: { title: 'Fasting', sub: 'Suhoor, iftar & your log' },
   },
   es: {
     heading: 'Herramientas', open: 'Abrir',
@@ -53,6 +56,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hajj y Umrah', sub: 'Guía paso a paso' },
     learn: { title: 'Aprende a Rezar', sub: 'Salah · Wudu · Ghusl' },
     zakat: { title: 'Zakat', sub: 'Calcula lo que te toca pagar' },
+    fasting: { title: 'Ayuno', sub: 'Suhoor, iftar y tu registro' },
   },
   ar: {
     heading: 'الأدوات', open: 'افتح',
@@ -66,6 +70,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'الحج والعمرة', sub: 'دليل خطوة بخطوة' },
     learn: { title: 'تعلّم الصلاة', sub: 'الصلاة · الوضوء · الغسل' },
     zakat: { title: 'الزكاة', sub: 'احسب زكاة مالك' },
+    fasting: { title: 'الصيام', sub: 'السحور والإفطار وسجلك' },
   },
   fr: {
     heading: 'Outils', open: 'Ouvrir',
@@ -79,6 +84,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hajj et Omra', sub: 'Guide étape par étape' },
     learn: { title: 'Apprendre à Prier', sub: 'Salat · Woudou · Ghusl' },
     zakat: { title: 'Zakat', sub: 'Calculez votre zakat' },
+    fasting: { title: 'Jeûne', sub: 'Suhour, iftar et suivi' },
   },
   de: {
     heading: 'Werkzeuge', open: 'Öffnen',
@@ -92,6 +98,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hadsch & Umra', sub: 'Schritt für Schritt' },
     learn: { title: 'Beten lernen', sub: 'Salah · Wudu · Ghusl' },
     zakat: { title: 'Zakat', sub: 'Deine Zakat berechnen' },
+    fasting: { title: 'Fasten', sub: 'Suhur, Iftar & Verlauf' },
   },
   tr: {
     heading: 'Araçlar', open: 'Aç',
@@ -105,6 +112,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hac ve Umre', sub: 'Adım adım rehber' },
     learn: { title: 'Namaz Öğren', sub: 'Namaz · Abdest · Gusül' },
     zakat: { title: 'Zekât', sub: 'Zekâtını hesapla' },
+    fasting: { title: 'Oruç', sub: 'Sahur, iftar ve kayıt' },
   },
   pt: {
     heading: 'Ferramentas', open: 'Abrir',
@@ -118,6 +126,7 @@ const T: Record<string, ToolCopy> = {
     hajj: { title: 'Hajj e Umrah', sub: 'Guia passo a passo' },
     learn: { title: 'Aprenda a Rezar', sub: 'Salah · Wudu · Ghusl' },
     zakat: { title: 'Zakat', sub: 'Calcule o seu zakat' },
+    fasting: { title: 'Jejum', sub: 'Suhoor, iftar e registro' },
   },
 };
 
@@ -153,6 +162,7 @@ export function ToolsScreen({ onNavigate }: { onNavigate: (route: ToolRoute) => 
       badge: settings.khatmahActive ? `${Math.round(((settings.khatmahPagesRead || 0) / 604) * 100)}%` : undefined,
     },
     { id: 'hajj', icon: <Tent strokeWidth={1.6} /> },
+    { id: 'fasting', icon: <UtensilsCrossed strokeWidth={1.6} /> },
     { id: 'zakat', icon: <HandCoins strokeWidth={1.6} /> },
     ...(settings.showLearnOnHome ? [{ id: 'learn' as const, icon: <GraduationCap strokeWidth={1.6} /> }] : []),
   ];
