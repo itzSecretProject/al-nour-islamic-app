@@ -507,7 +507,7 @@ export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: (
                               className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                                 settings.fastingReminders
                                   ? 'bg-accent/35 border border-accent/40 text-accent'
-                                  : 'bg-gold text-ink border border-gold hover:bg-[#fcd960]'
+                                  : 'bg-gold text-ink border border-gold hover:opacity-90'
                               }`}
                             >
                               {settings.fastingReminders ? <BellOff size={11} /> : <Bell size={11} />}
@@ -770,7 +770,7 @@ export function HomeScreen({ onOpenSettings, onOpenSurah }: { onOpenSettings?: (
                           className="flex flex-col items-center gap-1.5"
                         >
                           <span className={`w-11 h-11 rounded-full flex items-center justify-center transition active:scale-90 ${
-                            st === 'prayed' ? 'bg-gold text-white' : st === 'missed' ? 'border-2 border-red-400 text-red-500' : 'bg-gold/10 text-gold/40'
+                            st === 'prayed' ? 'bg-gold text-ink' : st === 'missed' ? 'border-2 border-red-400 text-red-500' : 'bg-gold/10 text-gold/40'
                           }`}>
                             {st === 'prayed' ? <Check size={18} strokeWidth={2.5} /> : st === 'missed' ? <X size={16} strokeWidth={2.5} /> : null}
                           </span>

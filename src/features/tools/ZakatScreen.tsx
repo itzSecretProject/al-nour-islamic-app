@@ -262,7 +262,7 @@ export function ZakatScreen({ onClose }: { onClose: () => void }) {
                   role="radio"
                   aria-checked={state.basis === b}
                   onClick={() => setState(s => ({ ...s, basis: b }))}
-                  className={`py-2 rounded-xl text-[13px] font-semibold transition-colors ${state.basis === b ? 'bg-surface text-gold shadow-sm' : 'text-sage'}`}
+                  className={`py-2 rounded-xl text-[13px] font-semibold transition-colors ${state.basis === b ? 'bg-raised text-gold shadow-sm' : 'text-sage'}`}
                 >
                   {b === 'silver' ? `${t.silver} · ${NISAB_SILVER_G} g` : `${t.gold} · ${NISAB_GOLD_G} g`}
                 </button>

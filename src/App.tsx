@@ -10,6 +10,7 @@ import { useSettings } from './features/settings/useSettings';
 import { useReminders } from './features/notifications/useReminders';
 import { usePushNotifications } from './features/notifications/usePushNotifications';
 import { useBackgroundDownloader } from './features/quran/useBackgroundDownloader';
+import { useTheme } from './app/useTheme';
 import { useAdhanBridge } from './features/notifications/useAdhanBridge';
 import { usePushHeartbeat } from './features/notifications/usePushHeartbeat';
 import { LoadingScreen } from './app/LoadingScreen';
@@ -62,6 +63,7 @@ function MainApp() {
     document.documentElement.lang = settings.language || 'en';
   }, [settings.language]);
 
+  useTheme();
   // Fallback in-app reminders (when app is open)
   useReminders();
   // Background push notifications via server (when app is closed)

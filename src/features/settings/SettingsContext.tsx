@@ -65,6 +65,7 @@ export interface ReminderSettings {
   wbwHighlightColor: string;      // word-by-word active word highlight color (hex)
   use24h: boolean;                // show prayer times as 24h (05:23) or 12h (5:23 AM)
   quranFontScale: number;         // Arabic text size multiplier in the Quran reader (0.8–1.6)
+  theme: 'system' | 'light' | 'dark';
 }
 
 // Maturity model based on age. Under 15 (Islamic age of accountability / baligh)
@@ -156,6 +157,7 @@ export const DEFAULT_SETTINGS: ReminderSettings = {
   wbwHighlightColor: '#FCD34D',
   use24h: deviceUses24h(),
   quranFontScale: 1,
+  theme: 'system',
 };
 
 interface SettingsContextType {

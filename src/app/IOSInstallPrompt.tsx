@@ -162,14 +162,7 @@ export function IOSInstallPrompt({ lang = 'en' }: Props) {
           className="fixed bottom-0 inset-x-0 z-[9999] pointer-events-auto"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="mx-4 mb-4 rounded-3xl overflow-hidden"
-            style={{
-              background: 'rgba(15, 40, 30, 0.96)',
-              backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              boxShadow: '0 -8px 48px rgba(0,0,0,0.4)',
-            }}>
-            {/* green accent bar at top */}
+          <div className="mx-4 mb-4 rounded-3xl overflow-hidden bg-surface border border-line shadow-[0_-8px_48px_rgba(35,21,42,0.28)]">
             <div className="h-[3px] bg-gradient-to-r from-accent via-gold to-accent" />
 
             <div className="p-5">

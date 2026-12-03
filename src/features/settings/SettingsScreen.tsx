@@ -268,6 +268,16 @@ const WALLPAPER_SWATCH: Record<string, { img?: string; bg?: string }> = {
 // its text column (not under the icon), like iOS grouped lists.
 const DIVIDER = 'border-line [.srow~.srow_&]:border-t';
 
+const THEME_T: Record<string, { title: string; system: string; light: string; dark: string; footer: string }> = {
+  es: { title: 'Apariencia', system: 'Automático', light: 'Claro', dark: 'Oscuro', footer: 'Automático sigue el modo de tu móvil.' },
+  en: { title: 'Appearance', system: 'Automatic', light: 'Light', dark: 'Dark', footer: 'Automatic follows your phone’s setting.' },
+  ar: { title: 'المظهر', system: 'تلقائي', light: 'فاتح', dark: 'داكن', footer: 'التلقائي يتبع وضع هاتفك.' },
+  fr: { title: 'Apparence', system: 'Automatique', light: 'Clair', dark: 'Sombre', footer: 'Automatique suit le réglage de votre téléphone.' },
+  de: { title: 'Darstellung', system: 'Automatisch', light: 'Hell', dark: 'Dunkel', footer: 'Automatisch folgt der Einstellung deines Handys.' },
+  tr: { title: 'Görünüm', system: 'Otomatik', light: 'Açık', dark: 'Koyu', footer: 'Otomatik, telefonunun ayarını izler.' },
+  pt: { title: 'Aparência', system: 'Automático', light: 'Claro', dark: 'Escuro', footer: 'Automático segue o modo do seu celular.' },
+};
+
 const BK: Record<string, { title: string; save: string; saveDesc: string; restore: string; restoreDesc: string; footer: string; invalid: string }> = {
   es: { title: 'Tus datos', save: 'Guardar copia de seguridad', saveDesc: 'Rezos, marcadores, tasbih, ajustes…', restore: 'Restaurar una copia', restoreDesc: 'Desde un archivo .json de Al Nour', footer: 'No hay cuentas: todo vive en este dispositivo. Guarda una copia antes de cambiar de móvil o borrar el navegador.', invalid: 'Ese archivo no es una copia de Al Nour.' },
   en: { title: 'Your data', save: 'Save a backup', saveDesc: 'Prayers, bookmarks, tasbih, settings…', restore: 'Restore a backup', restoreDesc: 'From an Al Nour .json file', footer: 'There are no accounts: everything lives on this device. Save a backup before changing phones or clearing the browser.', invalid: 'That file is not an Al Nour backup.' },
@@ -455,7 +465,7 @@ function Segmented<T extends string | boolean>({
             {active && (
               <motion.span
                 layoutId={`seg-${id}`}
-                className="absolute inset-0 rounded-[9px] bg-surface shadow-sm"
+                className="absolute inset-0 rounded-[9px] bg-raised shadow-sm"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
@@ -528,6 +538,7 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
   const lang = settings.language || 'es';
   const t = translations[lang] || translations.es;
   const s = S[lang] || S.en;
+  const th = THEME_T[lang] || THEME_T.en;
   const ageT = AGE_T[lang] || AGE_T.en;
   const prayerName = (p: string) => (LOCALIZED_PRAYERS[lang] || LOCALIZED_PRAYERS.en)[p] || p;
 
@@ -754,6 +765,17 @@ export function SettingsScreen({ onBack }: { onBack?: () => void } = {}) {
               </span>
             }
           />
+        </Section>
+
+        <Section title={th.title} footer={th.footer}>
+          <div className="srow p-3">
+            <Segmented
+              id="theme"
+              value={settings.theme || 'system'}
+              onChange={v => updateSetting('theme', v)}
+              options={(['system', 'light', 'dark'] as const).map(v => ({ value: v, label: th[v] }))}
+            />
+          </div>
         </Section>
 
         {/* Location */}

@@ -629,7 +629,7 @@ export function QuranScreen({ openRequest }: { openRequest?: { surah: number; at
                     onClick={handlePlaySurahToggle}
                     className={`flex-1 font-bold text-xs py-2.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md ${
                       playingAyah !== null 
-                        ? 'bg-gold text-ink hover:bg-[#fbbf24]' 
+                        ? 'bg-gold text-ink hover:opacity-90' 
                         : 'bg-accent text-white hover:bg-accent-deep'
                     }`}
                   >

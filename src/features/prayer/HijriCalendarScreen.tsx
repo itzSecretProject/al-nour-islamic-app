@@ -289,7 +289,7 @@ export function HijriCalendarScreen({ onClose }: HijriCalendarScreenProps) {
                   {active && (
                     <motion.span
                       layoutId="cal-view"
-                      className="absolute inset-0 rounded-[9px] bg-surface shadow-sm"
+                      className="absolute inset-0 rounded-[9px] bg-raised shadow-sm"
                       transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                     />
                   )}
